@@ -26,6 +26,7 @@ import {
   shuruqLift,
   skyClock,
   skyMoment,
+  stripColumns,
 } from "../lib/realSky";
 import type { RealSkyRenderer } from "../lib/realSkyRenderer";
 import StarField from "./StarField";
@@ -124,22 +125,11 @@ function measure(card: HTMLElement): {
     horizonY = rowBox.top + rowBox.height / 2;
   else if (strip != null) horizonY = strip.top;
   else return null;
-  const dots = Array.from(
-    card.querySelectorAll(".PrayerDayCard__dot[data-shown=true]")
-  );
-  let columns: number[];
-  if (dots.length === 6 && rowBox != null && rowBox.height > 0) {
-    columns = dots.map((d) => {
-      const r = d.getBoundingClientRect();
-      return (r.left + r.width / 2 - box.left) / box.width;
-    });
-  } else {
-    const across = strip ?? box;
-    columns = [0, 1, 2, 3, 4, 5].map(
-      (i) =>
-        (across.left + ((i + 0.5) / 6) * across.width - box.left) / box.width
-    );
-  }
+  // The strip's own grid, which never moves - not the dots, which slide with
+  // their row: measured mid-slide, as Fajr came in, they put the dawn on the
+  // wrong side of the card (stripColumns).
+  const across = strip ?? box;
+  const columns = stripColumns(across.left - box.left, across.width, box.width);
   return {
     horizon: box.bottom - horizonY,
     columns,
@@ -231,8 +221,20 @@ const RealSky: React.FC<Props> = ({
         ? null
         : new ResizeObserver(() => relayout());
     if (card != null) observer?.observe(card);
+    // When the strip's row has slid, its words are somewhere new: measure and
+    // judge them again where they have come to rest.
+    const settled = (event: Event) => {
+      if (
+        (event.target as Element | null)?.classList?.contains(
+          "PrayerDayCard__row"
+        )
+      )
+        relayout();
+    };
+    card?.addEventListener("transitionend", settled);
     return () => {
       cancelled = true;
+      card?.removeEventListener("transitionend", settled);
       observer?.disconnect();
       made?.dispose();
       renderer.current = null;
@@ -361,6 +363,7 @@ const RealSky: React.FC<Props> = ({
       style.setProperty("--real-sky-horizon", `${box.horizon.toFixed(1)}px`);
     }
     card.dataset.realSkyHorizon = box.horizon.toFixed(1);
+    card.dataset.realSkyBearing = moment.bearing.toFixed(2);
     // How many frames the water has had, for the e2e specs: none with
     // reduce motion. Written once a second, not every frame.
     el!.dataset.waterFrames = String(waterFrames.current);

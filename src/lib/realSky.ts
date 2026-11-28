@@ -243,6 +243,18 @@ export function viewBearing(
   return lerp(facing(isha, columns[5]), facing(fajr, columns[0]), clamp((now - isha) / (fajr - isha), 0, 1));
 }
 
+/**
+ * The six dots' places across the card, as shares of its width, from the
+ * strip's fixed grid - six columns with 2px between them, as the highlight's
+ * pane is placed (PrayerDayCard.css) - never from the dots themselves, which
+ * slide with their row. `left` is the strip's left edge from the card's.
+ */
+export function stripColumns(left: number, stripWidth: number, cardWidth: number): number[] {
+  return [0, 1, 2, 3, 4, 5].map(
+    (i) => (left + (i * (stripWidth + 2)) / 6 + (stripWidth - 10) / 12) / cardWidth
+  );
+}
+
 /** Where a direction in the sky is on the card, in px from its top left. */
 export function onCard(
   el: number,

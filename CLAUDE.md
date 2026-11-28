@@ -829,7 +829,14 @@ Rayleigh, Mie and ozone - lit by the real sun over the timetable's place
   its time (`viewBearing`); only its direction changes, never its scale.
 - **The horizon is measured**: the middle of the timeline's row, or the top
   of the times when two rows of three hide the timeline. The card writes it
-  to `data-real-sky-horizon`.
+  to `data-real-sky-horizon`. The dots' places across the card come from
+  the strip's fixed grid (`stripColumns`), never from the dots: they slide
+  with their row, and measured mid-slide as Fajr came in they swung the view
+  about 100 degrees, the dawn from one side of the card to the other, for
+  the rest of the moment. When a slide ends the card measures and judges
+  its words again, where they have come to rest. The card writes its
+  bearing to `data-real-sky-bearing`; `sky-v2.spec.ts` samples it through
+  Fajr.
 - **Text is one colour**, black or white, judged from the pixels drawn
   (`chooseTone`): each word against the worst 5% under it, kept until the
   other colour is clearly better. Then the sky gives way behind the words

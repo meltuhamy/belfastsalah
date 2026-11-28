@@ -193,3 +193,35 @@ test.describe("without WebGL", () => {
     await expect(card(page)).not.toHaveClass(/PrayerDayCard--real-sky/);
   });
 });
+
+/** The bearing the sky is drawn facing, sampled every 50ms for `ms`. */
+async function bearingsFor(page: Page, ms: number): Promise<number[]> {
+  return page.evaluate(async (ms) => {
+    const card = document.querySelector<HTMLElement>(".PrayerDayCard")!;
+    const seen: number[] = [];
+    const end = performance.now() + ms;
+    while (performance.now() < end) {
+      seen.push(Number(card.dataset.realSkyBearing));
+      await new Promise((r) => setTimeout(r, 50));
+    }
+    return seen;
+  }, ms);
+}
+
+// The strip slides five columns as Fajr comes in. The sky's view was once
+// measured off the sliding dots, and swung the dawn from one side of the
+// card to the other for the rest of the moment.
+test("keeps the sky still as Fajr comes in and the strip slides", async ({ page }) => {
+  // Fajr is 06:28 in Istanbul on 27 November: 03:28 UTC.
+  await pinDate(page, "2026-11-27T03:27:57Z");
+  await setUpIstanbul(page);
+  await judged(page);
+  const before = Number(await card(page).getAttribute("data-real-sky-bearing"));
+
+  await page.clock.setFixedTime(new Date("2026-11-27T03:28:01Z"));
+  await expect(page.getByTestId("adhan-now")).toBeVisible();
+  // Through the slide and after it: four seconds of the moment, which moves
+  // the sun by about a sixtieth of a degree.
+  const during = await bearingsFor(page, 2500);
+  for (const bearing of during) expect(Math.abs(bearing - before)).toBeLessThan(1);
+});

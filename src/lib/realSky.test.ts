@@ -29,6 +29,7 @@ import {
   WaterPace,
   onCard,
   prayerInstants,
+  stripColumns,
   shownSun,
   shuruqLift,
   skyClock,
@@ -370,5 +371,16 @@ describe("nextWaterPace", () => {
     expect(run(late).fps).toBe(15);
     expect(run([...late, ...Array(12).fill(45)]).fps).toBe(8);
     expect(run([...late, ...Array(24).fill(45)]).fps).toBe(0);
+  });
+});
+
+describe("stripColumns", () => {
+  it("puts each column's middle where the strip's grid has it", () => {
+    // A 348px strip 16px into a 380px card: six columns (348 - 10) / 6 wide,
+    // 2px apart, so one every 350 / 6 px.
+    const columns = stripColumns(16, 348, 380);
+    expect(columns[0] * 380).toBeCloseTo(16 + 338 / 12, 6);
+    expect(columns[5] * 380).toBeCloseTo(16 + (5 * 350) / 6 + 338 / 12, 6);
+    expect(columns[3] - columns[2]).toBeCloseTo(columns[1] - columns[0], 9);
   });
 });
