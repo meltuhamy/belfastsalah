@@ -842,20 +842,39 @@ Rayleigh, Mie and ozone - lit by the real sun over the timetable's place
   other colour is clearly better. Then the sky gives way behind the words
   (`giveWayMask`, read by the shader), and only what is still short gets a
   halo. The card writes `data-real-sky-tone` and `data-real-sky-contrast`.
-- **Drawn with three.js**, loaded as its own chunk once the card mounts
-  (`realSkyRenderer.ts` is the only module that imports three); until then,
-  and where WebGL 2 is missing or the shader will not build, the card is the
-  Sky theme's painted card. The atmosphere goes into a half-resolution
-  render target, redrawn only when `skyClock` moves on - once a minute, every
-  five seconds around Fajr. The water is a cheap pass, drawn only while the
-  card is on screen and the page visible, at most 30 times a second, and
-  less if it makes the page's frames late (`nextWaterPace`) - in headless
-  Chrome's software WebGL it starved the keep-awake pill's animation. Reduce
-  motion keeps it still. three counts vertices from an attribute named
-  `position`: a full-screen triangle with any other name draws nothing,
-  silently.
-- **The once-a-second render** hands RealSky a new `now`; the water's loop
-  and the rays' CSS animations do not restart. Halos are put back on words
+- **Drawn with three.js**, a chunk of its own (`realSkyRenderer.ts` is the
+  only module that imports three), fetched at start-up when the theme is
+  Sky V2 (`preloadRealSky`, from `App`). The drawn sky fades in over the Sky
+  theme's painted card, which goes once it has (`FADE_IN_MS`); where WebGL 2
+  is missing or the shader will not build, the painted card stays.
+- **Nothing steps.** The atmosphere is drawn into one of two half-resolution
+  render targets when `skyClock` moves on - once a minute, every five
+  seconds around Fajr - and fades in over the last one (`SKY_FADE_MS`).
+  Every frame the sun's disc and the view's bearing are worked out from the
+  clock to the millisecond (`viewAt`), and each atmosphere frame is read
+  panned by the difference between the bearing it was drawn at and the one
+  now, so the sky turns smoothly between redraws. The give-way mask fades to
+  each new one (`MASK_FADE_MS`), in step with the text's colour transition.
+- **One frame loop** (RealSky.tsx) draws the water and any fade still under
+  way, only while the card is on screen and the page visible. The water is
+  drawn every frame the screen draws, slowing to 30, 15, 8 and then none if
+  that makes the page's frames late (`nextWaterPace`); with reduce motion it
+  is still, but fades still run. Where WebGL is drawn by the CPU
+  (`renderer.software`: SwiftShader, llvmpipe - headless Chrome, so CI and
+  this sandbox) it starts at 15: every frame of water there is processor
+  time the rest of the page needs, and at the screen's rate it starved the
+  keep-awake pill's animation on CI.
+- **The text is judged on a small copy of a frame**, drawn off screen at the
+  card's CSS size and read back with `readRenderTargetPixelsAsync`, so the
+  minute's judging does not stall the GPU. A software GPU still logs "GPU
+  stall due to ReadPixels"; a phone's does not stall.
+- **The day card preview** hands the card its own clock (`clock`, read every
+  frame) and, from a minute a second, `racing`: the atmosphere at a quarter
+  resolution, no fades, the text judged at most twice a second.
+- three counts vertices from an attribute named `position`: a full-screen
+  triangle with any other name draws nothing, silently.
+- **The once-a-second render** hands RealSky a new `now`; the frame loop and
+  the rays' CSS animations do not restart. Halos are put back on words
   React redrew, each second.
 - e2e: `e2e/sky-v2.spec.ts`. `playwright.config.ts` launches Chrome with
   `--enable-unsafe-swiftshader`, without which newer headless Chrome has no

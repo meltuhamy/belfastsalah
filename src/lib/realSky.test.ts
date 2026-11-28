@@ -353,24 +353,26 @@ describe("nextWaterPace", () => {
   const run = (gaps: number[], from: WaterPace = WATER_START) =>
     gaps.reduce(nextWaterPace, from);
 
-  it("draws the water at 30 a second while the frames keep time", () => {
-    expect(run(Array(600).fill(16.7)).fps).toBe(30);
+  it("draws the water every frame while the frames keep time", () => {
+    expect(run(Array(600).fill(16.7)).fps).toBe(Infinity);
+    expect(run(Array(600).fill(8.3)).fps).toBe(Infinity);
   });
 
   it("takes a 30 Hz screen's own pace as on time", () => {
-    expect(run(Array(600).fill(33.3)).fps).toBe(30);
+    expect(run(Array(600).fill(33.3)).fps).toBe(Infinity);
   });
 
   it("ignores a hitch now and then", () => {
     const gaps = Array.from({ length: 600 }, (_, i) => (i % 10 === 0 ? 60 : 16.7));
-    expect(run(gaps).fps).toBe(30);
+    expect(run(gaps).fps).toBe(Infinity);
   });
 
   it("steps down when frames come late, and stills the water if they stay late", () => {
     const late = [16.7, ...Array(12).fill(45)];
-    expect(run(late).fps).toBe(15);
-    expect(run([...late, ...Array(12).fill(45)]).fps).toBe(8);
-    expect(run([...late, ...Array(24).fill(45)]).fps).toBe(0);
+    expect(run(late).fps).toBe(30);
+    expect(run([...late, ...Array(12).fill(45)]).fps).toBe(15);
+    expect(run([...late, ...Array(24).fill(45)]).fps).toBe(8);
+    expect(run([...late, ...Array(36).fill(45)]).fps).toBe(0);
   });
 });
 

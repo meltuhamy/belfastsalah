@@ -280,6 +280,9 @@ async function slides(page: Page): Promise<string[]> {
 test("opens on the night's strip without sliding to it", async ({ page }) => {
   await page.addInitScript(listenForSlides);
   await page.clock.setFixedTime(new Date("2026-02-15T20:00:00Z"));
+  // Setup's answers are written through a 500ms debounce: cleared sooner,
+  // they were written back after, and the app opened set up, not on setup.
+  await page.waitForTimeout(700);
   await page.evaluate(() => localStorage.clear());
   await completeSetup(page);
   await expect.poll(() => todayTimes(page)).toEqual(LONDON_15_FEB_NIGHT);

@@ -147,6 +147,10 @@ const DayCardPreviewPage: React.FC = () => {
     return () => window.clearInterval(timer);
   }, [clock.speed]);
 
+  // The card's sky reads the clock every frame, between renders.
+  const clockRef = useRef(clock);
+  clockRef.current = clock;
+  const readClock = useMemo(() => () => clockNow(clockRef.current, performance.now()), []);
   const nowMs = clockNow(clock, performance.now());
   const now = new Date(Math.floor(nowMs));
   const asr = supportsHanafiAsr(location)
@@ -202,6 +206,10 @@ const DayCardPreviewPage: React.FC = () => {
               prev={times?.prev ?? null}
               next={times?.next ?? null}
               now={now}
+              clock={readClock}
+              // From a minute a second, the sky is drawn coarser and without
+              // fades: a new one is due at every redraw.
+              racing={clock.speed >= 60}
             />
           </SettingsOverride.Provider>
 

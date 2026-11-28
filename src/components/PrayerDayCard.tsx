@@ -208,6 +208,13 @@ type Props = {
   next: PrayerTime | null;
   prev: PrayerTime | null;
   now: Date;
+  /**
+   * Sky V2's clock, read every frame: the real one, or the day card
+   * preview's own, which runs at its chosen speed between renders.
+   */
+  clock?: () => number;
+  /** The day card preview at a fast speed (RealSky's `racing`). */
+  racing?: boolean;
 };
 
 /**
@@ -217,7 +224,14 @@ type Props = {
  * is tall on purpose, so in the Sky theme the sun has an arc to travel and the
  * stars room to be seen.
  */
-const PrayerDayCard: React.FC<Props> = ({ today, next, prev, now }) => {
+const PrayerDayCard: React.FC<Props> = ({
+  today,
+  next,
+  prev,
+  now,
+  clock,
+  racing,
+}) => {
   const timeZone = useDisplayTimeZone();
   const [settings] = useSettings();
   const uses24 = useUses24Hour(settings);
@@ -372,20 +386,6 @@ const PrayerDayCard: React.FC<Props> = ({ today, next, prev, now }) => {
         stars and the flare listen to the phone's tilt and run a frame loop,
         which would be wasted work behind a card that hides them.
       */}
-        {skyV2 &&
-          realSkyState !== "failed" &&
-          skyTimes != null &&
-          settings?.location != null && (
-          <RealSky
-            times={skyTimes}
-            place={SKY_PLACES[settings.location]}
-            now={now}
-            rays={rays}
-            contentKey={`${current?.prayer ?? "-"}|${upcoming?.prayer ?? "-"}|${nextIndex}|${offset}|${twoRows}|${metaOutside}|${uses24}|${strip == null}`}
-            onReady={() => setRealSkyState("ready")}
-            onFail={() => setRealSkyState("failed")}
-          />
-        )}
         {paintedSky && (
           <span className="PrayerDayCard__sky" aria-hidden="true">
             <span className="PrayerDayCard__stars">
@@ -445,6 +445,26 @@ const PrayerDayCard: React.FC<Props> = ({ today, next, prev, now }) => {
             </span>
             <LensFlare />
           </span>
+        )}
+        {/*
+        Sky V2's drawn sky, over the painted one while it fades in; the
+        painted one goes once it has (RealSky.tsx).
+      */}
+        {skyV2 &&
+          realSkyState !== "failed" &&
+          skyTimes != null &&
+          settings?.location != null && (
+          <RealSky
+            times={skyTimes}
+            place={SKY_PLACES[settings.location]}
+            now={now}
+            clock={clock}
+            racing={racing}
+            rays={rays}
+            contentKey={`${current?.prayer ?? "-"}|${upcoming?.prayer ?? "-"}|${nextIndex}|${offset}|${twoRows}|${metaOutside}|${uses24}|${strip == null}`}
+            onReady={() => setRealSkyState("ready")}
+            onFail={() => setRealSkyState("failed")}
+          />
         )}
         <IonCardContent className="PrayerDayCard__content">
           {/*

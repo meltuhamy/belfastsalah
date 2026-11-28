@@ -13,9 +13,18 @@
   pointer-events: none;
 }
 
-/* Hidden until three.js has loaded and drawn: the Sky theme's sky shows till then. */
-.RealSky:not(.RealSky--ready) {
-  visibility: hidden;
+/*
+  Over the Sky theme's painted sky, which shows until three.js has loaded and
+  drawn; then it fades in, and the painted sky goes once it has
+  (FADE_IN_MS in RealSky.tsx).
+*/
+.RealSky {
+  opacity: 0;
+  transition: opacity 600ms ease;
+}
+
+.RealSky--ready {
+  opacity: 1;
 }
 
 .RealSky__canvas {
@@ -56,6 +65,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .RealSky,
   .RealSky__stars {
     transition: none;
   }

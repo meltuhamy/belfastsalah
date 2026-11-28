@@ -9,9 +9,11 @@
  *   twilight. Drawn into a texture, at half the card's resolution - the sky
  *   has no detail finer than that - and only when the moment changes, about
  *   once a minute.
- * - Pass 1, every frame: the sky read back from that texture, the sun's disc,
- *   the sea below the horizon with its small waves and the sun's glint, and
- *   the sky giving way behind the words. The only pass that moves.
+ * - Pass 1, every frame: the sky read back from that texture - the last two
+ *   drawn, faded one into the other and panned to the view's bearing now -
+ *   the sun's disc where it is now, the sea below the horizon with its small
+ *   waves and the sun's glint, and the sky giving way behind the words. The
+ *   only pass that moves.
  *
  * Coordinates: x across the card, y up from its bottom edge, in device px.
  * The horizon is `uHorizon` px up; one px is `uDegPx` degrees of sky either
@@ -31,7 +33,12 @@ uniform vec3 uSun;
 uniform vec3 uDisc;
 uniform float uAzC, uDegPx, uHorizon, uExposure, uSunR, uHaze, uBloom, uGive, uWind, uTime, uFajrAge, uDusk, uPass;
 uniform sampler2D uMask;
+uniform sampler2D uMaskPrev;
+uniform float uMaskFade;
 uniform sampler2D uSky;
+uniform sampler2D uSkyPrev;
+uniform float uSkyFade;
+uniform float uAzSky, uAzSkyPrev;
 
 #define PI 3.14159265359
 #define RG 6360.0
@@ -106,13 +113,29 @@ vec3 sunLight(vec3 rd, vec3 trans) {
 vec4 enc(vec3 c) { c /= 8.0; float m = clamp(max(max(c.r, c.g), max(c.b, 1e-6)), 0.0, 1.0); m = ceil(m * 255.0) / 255.0; return vec4(c / m, m); }
 vec3 dec(vec4 t) { return t.rgb * t.a * 8.0; }
 
-/* The sky in direction r, read from the texture. */
+/*
+  The sky at a point of the card as it faces now (bearing uAzC), read from
+  the atmosphere's two frames: each was drawn facing its own bearing, so it
+  is read that much to the side, which pans the sky smoothly as the view
+  turns between redraws; and the new frame is faded in over the old one
+  (uSkyFade), so a redraw never shows as a step.
+*/
+vec3 skyFrame(sampler2D tex, float az, vec2 p) {
+  vec2 q = vec2(p.x + (uAzC - az) / uDegPx, max(p.y, uHorizon + 1.0));
+  return dec(texture2D(tex, clamp(q / uRes, vec2(0.0, (uHorizon + 1.0) / uRes.y), vec2(1.0))));
+}
+vec3 skyOnCard(vec2 p) {
+  vec3 now = skyFrame(uSky, uAzSky, p);
+  return uSkyFade >= 1.0 ? now : mix(skyFrame(uSkyPrev, uAzSkyPrev, p), now, uSkyFade);
+}
+
+/* The sky in direction r. */
 vec3 skyAt(vec3 r) {
   float azr = atan(r.x, -r.z) * 180.0 / PI;
   float d = mod(azr - uAzC + 180.0, 360.0) - 180.0;
   float x = d / uDegPx + uRes.x * 0.5;
   float y = uHorizon + asin(clamp(r.y, 0.0, 1.0)) * 180.0 / PI / uDegPx;
-  return dec(texture2D(uSky, clamp(vec2(x, y) / uRes, vec2(0.0, (uHorizon + 1.0) / uRes.y), vec2(1.0))));
+  return skyOnCard(vec2(x, y));
 }
 
 /* Fajr: the false dawn's pillar of zodiacal light, then the true dawn's band and white thread (realSky.ts, fajrAge). */
@@ -177,7 +200,7 @@ void main() {
   vec3 col;
   vec3 sT = sunTrans();
   if (el >= 0.0) {
-    col = dec(texture2D(uSky, vec2(f.x, max(f.y, uHorizon + 1.0)) / uRes));
+    col = skyOnCard(f);
     col += sunLight(dirOf(el, az), sT) * smoothstep(-0.5, 0.5, el * 180.0 / PI / uDegPx) * uExposure;
   } else {
     /* The sea: twelve trains of small wind waves, metres to centimetres long. A train longer than a few px at that
@@ -240,7 +263,8 @@ void main() {
   col = max(col, night);
   /* Give way to the text: behind white words pull the sky down toward 0.15 luminance, behind black words lift it
      toward 0.24, only where it is past that. The mask is soft-edged. */
-  vec2 mk = texture2D(uMask, gl_FragCoord.xy / uRes).rg * uGive;
+  /* The mask fades from the words' last places and colour to their new ones. */
+  vec2 mk = mix(texture2D(uMaskPrev, gl_FragCoord.xy / uRes).rg, texture2D(uMask, gl_FragCoord.xy / uRes).rg, uMaskFade) * uGive;
   if (mk.r + mk.g > 0.001) {
     vec3 lc = pow(col, vec3(2.2));
     float L = dot(lc, vec3(0.2126, 0.7152, 0.0722));

@@ -11,8 +11,11 @@ test("opens on the preview, not on setup, and sets up the link's place", async (
   await expect(page.getByTestId("preview-time")).toHaveText("17:44:00");
   await expect(page.getByRole("button", { name: "Done" })).toHaveCount(0);
 
-  // Settings are written through a 500ms debounce.
-  await page.waitForTimeout(700);
+  // Settings are written through a 500ms debounce: wait until they are in
+  // storage, however long a busy machine takes.
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem("CapacitorStorage.settings")))
+    .toContain("istanbul");
   await page.goto("/");
   await expect(page.locator(PRAYER_STRIP)).toBeVisible();
   await expect(page.locator(".PrayerDayCard").first()).toContainText("Istanbul");

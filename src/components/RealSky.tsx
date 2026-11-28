@@ -23,10 +23,11 @@ import {
   luminancesUnder,
   nextWaterPace,
   onCard,
-  shuruqLift,
+  shownSun,
   skyClock,
   skyMoment,
   stripColumns,
+  viewBearing,
 } from "../lib/realSky";
 import type { RealSkyRenderer } from "../lib/realSkyRenderer";
 import StarField from "./StarField";
@@ -141,18 +142,53 @@ function measure(card: HTMLElement): {
 const reduceMotion = () =>
   window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
+type RendererModule = typeof import("../lib/realSkyRenderer");
+let loading: Promise<RendererModule> | null = null;
+
+/**
+ * The renderer and three.js, fetched once. Called at start-up when the theme
+ * is Sky V2 (App), so they are usually here before the card asks for them.
+ */
+export function preloadRealSky(): Promise<RendererModule> {
+  loading ??= import("../lib/realSkyRenderer");
+  return loading;
+}
+
+/** How long the drawn sky takes to fade in over the painted one. */
+const FADE_IN_MS = 600;
+
+/** At the preview's fast speeds, the text is judged at most this often. */
+const RACING_JUDGE_MS = 500;
+
 type Props = {
   times: SkyTimes;
   place: Place;
   now: Date;
+  /**
+   * The time now, in epoch ms, read every frame: the real clock, or the day
+   * card preview's own. The sun and the view follow it between renders.
+   */
+  clock?: () => number;
+  /**
+   * The day card preview at a fast speed: a coarser atmosphere, drawn
+   * without fades, and the text judged at most twice a second.
+   */
+  racing?: boolean;
   /** Changes whenever the words on the card do, so their colour is judged again. */
   contentKey: string;
   /** Duhr's rays' strength, from sunRays.ts. */
   rays: number;
-  /** Called once the sky is drawn: until then the card shows the Sky theme's. */
+  /** Called once the sky has faded in: until then the card shows the Sky theme's. */
   onReady: () => void;
   /** Called once if the sky cannot be drawn here: no WebGL 2, or the shader will not build. */
   onFail: () => void;
+};
+
+type Inputs = {
+  times: SkyTimes;
+  place: Place;
+  columns: number[];
+  clock: () => number;
 };
 
 /**
@@ -160,20 +196,30 @@ type Props = {
  * the card's words, with the stars, the lens flare and Duhr's rays over it.
  *
  * realSky.ts decides everything; this measures the card, hands the renderer
- * the moment, and judges the text colour from the pixels drawn. The
- * atmosphere is redrawn only when skyClock moves on, about once a minute;
- * the water every frame, only while the card is on screen and the page is
- * visible, and not at all with reduce motion on. The once-a-second render
- * hands it a new `now`, which changes nothing the water's loop holds.
+ * the moment, and judges the text colour from the pixels drawn.
  *
- * The renderer, and three.js with it, is loaded when the card first mounts,
- * as a chunk of its own; the canvas and the layers over it show once it has
- * drawn.
+ * - The atmosphere is drawn again when skyClock moves on, about once a
+ *   minute, and fades in over the last one. Every frame the sun and the
+ *   view follow the clock exactly, so nothing steps.
+ * - One frame loop draws the water - every frame the screen draws, slowing
+ *   if that makes the page's frames late, never with reduce motion - and any
+ *   fade still under way. It runs only while the card is on screen and the
+ *   page visible.
+ * - The text colour is judged on a small copy of a frame, read back without
+ *   stalling the GPU, so the minute's judging costs no frame.
+ * - The renderer, and three.js with it, is a chunk of its own, usually
+ *   fetched at start-up (preloadRealSky). The drawn sky fades in over the
+ *   painted one, which goes once it has.
+ *
+ * The once-a-second render hands it a new `now`, which changes nothing the
+ * frame loop holds.
  */
 const RealSky: React.FC<Props> = ({
   times,
   place,
   now,
+  clock = Date.now,
+  racing = false,
   contentKey,
   rays,
   onReady,
@@ -182,12 +228,14 @@ const RealSky: React.FC<Props> = ({
   const canvas = useRef<HTMLCanvasElement>(null);
   const layer = useRef<HTMLSpanElement>(null);
   const renderer = useRef<RealSkyRenderer | null>(null);
-  const looping = useRef(false);
-  const drawn = useRef("");
+  const inputs = useRef<Inputs | null>(null);
+  const kick = useRef<() => void>(() => {});
   const waterFrames = useRef(0);
   const waterTime = useRef(0);
   const judged = useRef({
     key: "",
+    at: -Infinity,
+    run: 0,
     tone: null as Tone | null,
     halos: new Map<string, string>(),
   });
@@ -200,7 +248,7 @@ const RealSky: React.FC<Props> = ({
     if (el == null) return;
     let cancelled = false;
     let made: RealSkyRenderer | null = null;
-    import("../lib/realSkyRenderer").then(
+    preloadRealSky().then(
       ({ RealSkyRenderer }) => {
         if (cancelled) return;
         made = RealSkyRenderer.create(el);
@@ -243,49 +291,53 @@ const RealSky: React.FC<Props> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // The water's frame loop: once the renderer is ready, only while the card
-  // is on screen and the page is visible, never with reduce motion.
+  // The frame loop: the water, every frame the screen draws unless that
+  // makes the page's frames late (nextWaterPace), never with reduce motion;
+  // and any fade under way, motion or not. Each frame the sun and the view
+  // are worked out from the clock, so they move smoothly between the
+  // once-a-second renders. Only while the card is on screen and the page is
+  // visible.
   useEffect(() => {
     const el = canvas.current;
-    if (!ready || el == null || reduceMotion()) return;
+    if (!ready || el == null) return;
+    const still = reduceMotion();
     let visible = true;
     let frame = 0;
     let last = 0;
     let previous = 0;
-    let pace = WATER_START;
+    // Drawn by the CPU, the water starts at fifteen frames a second rather
+    // than the screen's rate, and slows from there as anywhere else.
+    let pace = renderer.current?.software ? { ...WATER_START, fps: 15 } : WATER_START;
+    const flowing = () => !still && pace.fps > 0;
     const tick = (t: number) => {
       frame = 0;
-      if (!visible || document.hidden || renderer.current == null) {
-        looping.current = false;
-        return;
-      }
-      // The waves are slow, so at most 30 frames a second; fewer if drawing
-      // them makes the page's frames late (nextWaterPace), and none - the
-      // water still - if even 8 a second does.
-      if (previous !== 0) pace = nextWaterPace(pace, t - previous);
+      const r = renderer.current;
+      if (!visible || document.hidden || r == null) return;
+      if (flowing() && previous !== 0) pace = nextWaterPace(pace, t - previous);
       previous = t;
-      if (pace.fps === 0) {
-        looping.current = false;
-        return;
-      }
-      if (last === 0 || t - last >= 1000 / pace.fps - 2) {
-        waterTime.current += Math.min(
-          0.1,
-          Math.max(0, (t - (last || t)) / 1000)
-        );
+      const water = flowing();
+      if (!water || last === 0 || t - last >= 1000 / pace.fps - 2) {
+        if (water) {
+          waterTime.current += Math.min(
+            0.1,
+            Math.max(0, (t - (last || t)) / 1000)
+          );
+          waterFrames.current++;
+        }
         last = t;
-        renderer.current.draw(waterTime.current, SKY_LOOK.give);
-        waterFrames.current++;
+        const at = inputs.current;
+        if (at != null) r.setView(viewAt(at));
+        r.draw(waterTime.current, SKY_LOOK.give);
       }
-      frame = requestAnimationFrame(tick);
+      if (water || r.settling()) frame = requestAnimationFrame(tick);
     };
     const start = () => {
-      if (frame !== 0 || !visible || document.hidden || pace.fps === 0) return;
-      looping.current = true;
+      if (frame !== 0 || !visible || document.hidden) return;
       last = 0;
       previous = 0;
       frame = requestAnimationFrame(tick);
     };
+    kick.current = start;
     const io =
       typeof IntersectionObserver === "undefined"
         ? null
@@ -294,79 +346,76 @@ const RealSky: React.FC<Props> = ({
             if (visible) start();
           });
     io?.observe(el);
-    const onVisibility = () => start();
-    document.addEventListener("visibilitychange", onVisibility);
+    document.addEventListener("visibilitychange", start);
     start();
     return () => {
       io?.disconnect();
-      document.removeEventListener("visibilitychange", onVisibility);
+      document.removeEventListener("visibilitychange", start);
       if (frame !== 0) cancelAnimationFrame(frame);
-      looping.current = false;
+      kick.current = () => {};
     };
   }, [ready]);
 
   const lit = skyClock(now.getTime(), times);
 
-  // Every render, which is once a second: the moment as the renderer and the
-  // layers over it need it. Cheap unless the sky's minute, the layout or the
-  // words have changed, when the text colour is judged again.
+  // Every render, which is once a second (ten times a second in a racing
+  // preview): the atmosphere's moment, the layers over the sky, and the text
+  // judged again when the sky's minute, the layout or the words change.
   useLayoutEffect(() => {
     const r = renderer.current;
     const el = canvas.current;
     const card = el?.closest<HTMLElement>(".PrayerDayCard");
-    if (r == null || card == null) return;
+    if (r == null || el == null || card == null) return;
     const box = measure(card);
     if (box == null) return;
+    inputs.current = { times, place, columns: box.columns, clock };
+    r.setQuality(racing ? 0.25 : 0.5, racing ? 0 : 2000);
     const moment = skyMoment(lit, times, place, box.columns);
-    // The disc follows the clock to the second, for its lift at Shuruq; the
-    // atmosphere stays on the sky's minute.
-    const sun = {
-      ...moment.sun,
-      discEl:
-        moment.sun.el + shuruqLift((now.getTime() - times.shuruq) / 60_000),
-    };
     r.setScene({
-      sun,
+      sun: moment.sun,
       bearing: moment.bearing,
       exposure: moment.exposure,
       fajrAge: moment.fajrAge,
       dusk: moment.dusk,
       horizon: box.horizon,
     });
+    const view = viewAt(inputs.current);
+    r.setView(view);
 
-    const key = `${lit}|${layoutVersion}|${contentKey}|${box.width}x${box.height}|${box.horizon}`;
-    // Without the water's loop, a frame is drawn only when it would differ:
-    // the canvas keeps showing the last one.
-    const frame = `${key}|${sun.discEl.toFixed(3)}`;
-    if (key !== judged.current.key) {
-      judge(r, card, box);
+    const key = `${lit}|${layoutVersion}|${contentKey}|${box.width}x${box.height}|${box.horizon}|${racing}`;
+    const due =
+      !racing || performance.now() - judged.current.at >= RACING_JUDGE_MS;
+    if (key !== judged.current.key && due) {
       judged.current.key = key;
-      drawn.current = frame;
-    } else if (!looping.current && frame !== drawn.current) {
-      r.draw(waterTime.current, SKY_LOOK.give);
-      drawn.current = frame;
+      judged.current.at = performance.now();
+      void judge(r, card, box);
     }
+    // The frame loop draws what changed, and stops again when nothing moves.
+    r.draw(waterTime.current, SKY_LOOK.give);
+    kick.current();
+
     if (!announced.current) {
       announced.current = true;
-      onReady();
+      // Once the drawn sky has faded in over the painted one.
+      window.setTimeout(onReady, reduceMotion() ? 0 : FADE_IN_MS);
     }
 
-    // The layers over the sky: the stars below the horizon cut off, and the
+    // The layers over the sky: the stars, cut off at the horizon, and the
     // lens flare and rays centred on the disc as drawn.
     const style = layer.current?.style;
     if (style != null) {
-      const at = onCard(sun.discEl, sun.az, moment.bearing, box);
+      const at = onCard(view.discEl, view.az, view.bearing, box);
       style.setProperty("--sun-left", `${at.x.toFixed(1)}px`);
       style.setProperty("--sun-top", `${at.y.toFixed(1)}px`);
-      style.setProperty("--sky-sun-on", discShowing(sun.discEl).toFixed(3));
+      style.setProperty("--sky-sun-on", discShowing(view.discEl).toFixed(3));
       style.setProperty("--real-sky-stars", moment.stars.toFixed(3));
       style.setProperty("--real-sky-horizon", `${box.horizon.toFixed(1)}px`);
     }
     card.dataset.realSkyHorizon = box.horizon.toFixed(1);
-    card.dataset.realSkyBearing = moment.bearing.toFixed(2);
+    card.dataset.realSkyBearing = view.bearing.toFixed(2);
     // How many frames the water has had, for the e2e specs: none with
     // reduce motion. Written once a second, not every frame.
-    el!.dataset.waterFrames = String(waterFrames.current);
+    el.dataset.waterFrames = String(waterFrames.current);
     // Words redrawn by React since they were judged get their halos back.
     for (const word of wordsOn(card)) {
       word.el.style.textShadow = judged.current.halos.get(word.role) ?? "none";
@@ -375,34 +424,33 @@ const RealSky: React.FC<Props> = ({
 
   /**
    * The text colour, from the pixels: one colour for every word, chosen on
-   * the sky as it is; then the sky gives way behind those words, and anything
-   * still short gets a halo, judged on the sky as shown.
+   * the sky as it is; then the sky gives way behind those words (fading
+   * there), and anything still short gets a halo, judged on the sky as it
+   * will be once the give-way has settled. Read back asynchronously: a
+   * newer judging, begun meanwhile, wins.
    */
-  function judge(
+  async function judge(
     r: RealSkyRenderer,
     card: HTMLElement,
     box: { width: number; height: number }
   ) {
+    const run = ++judged.current.run;
     const words = wordsOn(card);
-    r.setMask(null);
-    r.draw(waterTime.current, 0);
-    const raw = r.read();
-    const scaled = (b: Box): Box => ({
-      left: b.left * raw.scale,
-      right: b.right * raw.scale,
-      top: b.top * raw.scale,
-      bottom: b.bottom * raw.scale,
-    });
-    const judgeOn = (pixels: typeof raw.pixels, word: Word) => {
-      const b = scaled(word.box);
-      const forBlack = luminancesUnder(pixels, b, word.onPane ? PANE.black : 0);
+    const raw = await r.judgeFrame(waterTime.current, 0);
+    if (raw == null || run !== judged.current.run) return;
+    const judgeOn = (pixels: typeof raw, word: Word) => {
+      const forBlack = luminancesUnder(
+        pixels,
+        word.box,
+        word.onPane ? PANE.black : 0
+      );
       const forWhite = word.onPane
-        ? luminancesUnder(pixels, b, PANE.white)
+        ? luminancesUnder(pixels, word.box, PANE.white)
         : forBlack;
       return contrastOn(forBlack, forWhite);
     };
     const scored: JudgedWord[] = words.map((word) => ({
-      contrast: judgeOn(raw.pixels, word),
+      contrast: judgeOn(raw, word),
       weight: Math.sqrt(
         Math.max(
           1,
@@ -412,31 +460,9 @@ const RealSky: React.FC<Props> = ({
     }));
     const tone = chooseTone(scored, judged.current.tone);
     judged.current.tone = tone;
-
-    r.setMask(
-      giveWayMask(
-        box,
-        words.map((w) => ({ box: w.box, tone }))
-      )
-    );
-    r.draw(waterTime.current, SKY_LOOK.give);
-    const shown = r.read();
-    const halos = new Map<string, string>();
-    let lowest = Infinity;
-    words.forEach((word) => {
-      const got = judgeOn(shown.pixels, word)[tone];
-      lowest = Math.min(lowest, got);
-      halos.set(word.role, haloShadow(tone, haloFor(got)));
-    });
-    judged.current.halos = halos;
-
     const colour = tone === "black" ? "#000" : "#fff";
     card.dataset.realSkyTone = tone;
-    card.dataset.realSkyContrast = Number.isFinite(lowest)
-      ? lowest.toFixed(2)
-      : "";
     card.style.setProperty("--real-sky-text", colour);
-    card.style.setProperty("--real-sky-dim", String(dimFor(lowest)));
     card.style.setProperty(
       "--real-sky-pane",
       `rgba(255, 255, 255, ${PANE[tone]})`
@@ -447,6 +473,31 @@ const RealSky: React.FC<Props> = ({
         ? "rgba(255, 255, 255, 0.32)"
         : "rgba(255, 255, 255, 0.65)"
     );
+    r.setMask(
+      giveWayMask(
+        box,
+        words.map((w) => ({ box: w.box, tone }))
+      )
+    );
+    kick.current();
+
+    const shown = await r.judgeFrame(waterTime.current, SKY_LOOK.give, true);
+    if (shown == null || run !== judged.current.run) return;
+    const halos = new Map<string, string>();
+    let lowest = Infinity;
+    words.forEach((word) => {
+      const got = judgeOn(shown, word)[tone];
+      lowest = Math.min(lowest, got);
+      halos.set(word.role, haloShadow(tone, haloFor(got)));
+    });
+    judged.current.halos = halos;
+    for (const word of wordsOn(card)) {
+      word.el.style.textShadow = halos.get(word.role) ?? "none";
+    }
+    card.dataset.realSkyContrast = Number.isFinite(lowest)
+      ? lowest.toFixed(2)
+      : "";
+    card.style.setProperty("--real-sky-dim", String(dimFor(lowest)));
   }
 
   return (
@@ -487,5 +538,17 @@ const RealSky: React.FC<Props> = ({
     </span>
   );
 };
+
+/** Where the disc is and the card faces, at the clock's time to the millisecond. */
+function viewAt({ times, place, columns, clock }: Inputs) {
+  const t = clock();
+  const sun = shownSun(t, times, place);
+  return {
+    // shownSun lifts the disc at Shuruq.
+    discEl: sun.discEl,
+    az: sun.az,
+    bearing: viewBearing(t, times, place, columns),
+  };
+}
 
 export default RealSky;

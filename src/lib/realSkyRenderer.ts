@@ -20,16 +20,20 @@ import { Pixels, SKY_LOOK, ShownSun } from "./realSky";
 
 /*
   three.js is only imported from here, and this module only from RealSky.tsx,
-  by a dynamic import: three is a chunk of its own, fetched once the card is
-  on screen, and not in the main bundle.
+  by a dynamic import: three is a chunk of its own, and not in the main
+  bundle.
 */
 
 const RAD = Math.PI / 180;
 
-/** The atmosphere is drawn at this share of the canvas's resolution. */
-const SKY_SCALE = 0.5;
+/** The atmosphere is drawn at this share of the canvas's resolution, normally. */
+export const SKY_SCALE = 0.5;
+/** How long a new frame of the atmosphere takes to fade in over the last. */
+export const SKY_FADE_MS = 2000;
+/** How long the give-way mask takes to move to the words' new places and colour. */
+export const MASK_FADE_MS = 500;
 
-/** What the card tells the renderer, all in CSS px where it is a length. */
+/** The atmosphere's inputs: what pass 0 is drawn from, about once a minute. */
 export type SkyScene = {
   sun: ShownSun;
   bearing: number;
@@ -40,56 +44,73 @@ export type SkyScene = {
   horizon: number;
 };
 
+/** Where the card faces and where the disc is, this frame. */
+export type SkyView = { discEl: number; az: number; bearing: number };
+
 function direction(el: number, az: number, out: Vector3): Vector3 {
   const e = el * RAD;
   const a = az * RAD;
-  return out.set(
-    Math.cos(e) * Math.sin(a),
-    Math.sin(e),
-    -Math.cos(e) * Math.cos(a)
-  );
+  return out.set(Math.cos(e) * Math.sin(a), Math.sin(e), -Math.cos(e) * Math.cos(a));
 }
 
-/** A one-pixel texture: the mask when there is none, and the sky's stand-in while the sky is drawn. */
+/** A one-pixel texture: no mask, and the stand-in for a sky not drawn yet. */
 function blank(): DataTexture {
-  const t = new DataTexture(
-    new Uint8Array(4),
-    1,
-    1,
-    RGBAFormat,
-    UnsignedByteType
-  );
+  const t = new DataTexture(new Uint8Array(4), 1, 1, RGBAFormat, UnsignedByteType);
   t.needsUpdate = true;
   return t;
 }
 
+const ease = (x: number) => {
+  const t = Math.min(1, Math.max(0, x));
+  return t * t * (3 - 2 * t);
+};
+
 /**
- * Draws Sky V2 into a canvas with three.js. One full-screen triangle and the
- * shaders in realSkyShader.ts, used as they are (a RawShaderMaterial: three
- * adds nothing to them), in two passes:
+ * Draws Sky V2 into a canvas with three.js: one full-screen triangle and the
+ * shaders in realSkyShader.ts, used as they are (a RawShaderMaterial).
  *
- * - the atmosphere, into a render target at half the canvas's resolution,
- *   only when the scene or the canvas's size has changed;
- * - the frame itself - the sky read back from that target, the disc, the
- *   sea, the sky giving way behind the words - which is all the water's
- *   frame loop draws.
+ * - The atmosphere (pass 0) is drawn into one of two render targets when the
+ *   scene changes, at half the canvas's resolution. The other keeps the last
+ *   one, and the new one fades in over it (SKY_FADE_MS), so a redraw never
+ *   shows as a step.
+ * - Each frame (pass 1) reads them back, panned to where the card faces now
+ *   (setView), with the disc where it is now; then the sea, and the sky
+ *   giving way behind the words, through a mask that fades to each new one.
+ * - The text colour is judged on a small copy of a frame, drawn off screen
+ *   and read back without stalling the GPU (judgeFrame).
  *
  * `create` returns null where three cannot start WebGL 2 or the shader will
- * not build, and the card falls back to the Sky theme's painted sky. If the
- * GPU takes the context away (Android can, with the app in the background),
- * drawing pauses, and three rebuilds what it needs when it is given back.
+ * not build. If the GPU takes the context away, drawing pauses, and three
+ * rebuilds what it needs when it is given back.
  */
 export class RealSkyRenderer {
   private readonly renderer: WebGLRenderer;
   private readonly scene = new Scene();
   private readonly camera = new OrthographicCamera();
   private readonly material: RawShaderMaterial;
-  private readonly skyTarget: WebGLRenderTarget;
+  /** The atmosphere's frames: [the one fading in, the one before]. */
+  private sky: [WebGLRenderTarget, WebGLRenderTarget];
+  private readonly judgeTarget: WebGLRenderTarget;
   private readonly standIn = blank();
   private mask: DataTexture = blank();
+  private maskPrev: DataTexture = blank();
   private current: SkyScene | null = null;
+  private view: SkyView | null = null;
   private skyKey = "";
+  private skyDrawn = false;
+  private skyBearing = 0;
+  private skyFadeFrom = -Infinity;
+  private maskFadeFrom = -Infinity;
+  private skyScale = SKY_SCALE;
+  private fadeMs = SKY_FADE_MS;
   private lost = false;
+  /**
+   * Whether WebGL is drawn by the CPU here (SwiftShader, llvmpipe and the
+   * like: headless browsers, and the odd phone without a working GPU
+   * driver), where every frame of water is processor time taken from
+   * everything else.
+   */
+  readonly software: boolean;
 
   private readonly uniforms = {
     uRes: { value: new Vector2() },
@@ -110,7 +131,13 @@ export class RealSkyRenderer {
     uDusk: { value: 0 },
     uPass: { value: 1 },
     uMask: { value: this.mask as Texture },
+    uMaskPrev: { value: this.maskPrev as Texture },
+    uMaskFade: { value: 1 },
     uSky: { value: this.standIn as Texture },
+    uSkyPrev: { value: this.standIn as Texture },
+    uSkyFade: { value: 1 },
+    uAzSky: { value: 0 },
+    uAzSkyPrev: { value: 0 },
   };
 
   static create(canvas: HTMLCanvasElement): RealSkyRenderer | null {
@@ -150,11 +177,11 @@ export class RealSkyRenderer {
       depthTest: false,
       depthWrite: false,
     });
-    // One triangle that covers the whole canvas, in clip space: the vertex
-    // shader passes it straight through, so the camera is never used.
+    // One triangle over the whole canvas, in clip space; the camera is never
+    // used. three counts the vertices to draw from the attribute named
+    // `position`: under any other name it draws nothing, silently.
     const geometry = new BufferGeometry();
     geometry.setAttribute(
-      // three counts the vertices to draw from the attribute named position.
       "position",
       new BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)
     );
@@ -162,18 +189,24 @@ export class RealSkyRenderer {
     const triangle = new Mesh(geometry, this.material);
     triangle.frustumCulled = false;
     this.scene.add(triangle);
-    this.skyTarget = new WebGLRenderTarget(1, 1, {
-      minFilter: LinearFilter,
-      magFilter: LinearFilter,
-      depthBuffer: false,
-      generateMipmaps: false,
-    });
+    const target = () =>
+      new WebGLRenderTarget(1, 1, {
+        minFilter: LinearFilter,
+        magFilter: LinearFilter,
+        depthBuffer: false,
+        generateMipmaps: false,
+      });
+    this.sky = [target(), target()];
+    this.judgeTarget = target();
     // Build the shader now, so one this GPU cannot run is found here and the
     // card falls back, rather than drawing nothing.
     this.renderer.compile(this.scene, this.camera);
     if (shaderError != null) throw new Error(shaderError);
-    if (this.renderer.getContext().isContextLost())
-      throw new Error("no context");
+    const gl = this.renderer.getContext();
+    if (gl.isContextLost()) throw new Error("no context");
+    const info = gl.getExtension("WEBGL_debug_renderer_info");
+    const name = String(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+    this.software = /swiftshader|llvmpipe|software|softpipe/i.test(name);
     canvas.addEventListener("webglcontextlost", this.onLost);
     canvas.addEventListener("webglcontextrestored", this.onRestored);
   }
@@ -184,11 +217,66 @@ export class RealSkyRenderer {
 
   private readonly onRestored = () => {
     this.lost = false;
-    // The atmosphere's target went with the context.
+    // The atmosphere's frames went with the context.
     this.skyKey = "";
+    this.skyDrawn = false;
   };
 
-  /** Matches the canvas to its CSS size, at up to 2 device px per px. */
+  /**
+   * How the atmosphere is drawn: its share of the canvas's resolution, and
+   * how long a new frame fades in. The day card preview lowers both at its
+   * fast speeds, where a new frame is due every tenth of a second.
+   */
+  setQuality(skyScale: number, fadeMs: number): void {
+    if (skyScale !== this.skyScale) {
+      this.skyScale = skyScale;
+      this.skyKey = "";
+    }
+    this.fadeMs = fadeMs;
+  }
+
+  setScene(scene: SkyScene): void {
+    this.current = scene;
+  }
+
+  setView(view: SkyView): void {
+    this.view = view;
+  }
+
+  /**
+   * The give-way mask (realSky.ts giveWayMask), or null for none: RGBA, rows
+   * top-down, stretched over the card. The last one fades into it.
+   */
+  setMask(mask: { data: Uint8Array; width: number; height: number } | null): void {
+    this.maskPrev.dispose();
+    this.maskPrev = this.mask;
+    if (mask == null) {
+      this.mask = blank();
+    } else {
+      // GL's rows run bottom-up.
+      const rows = new Uint8Array(mask.data.length);
+      const row = mask.width * 4;
+      for (let y = 0; y < mask.height; y++) {
+        rows.set(mask.data.subarray((mask.height - 1 - y) * row, (mask.height - y) * row), y * row);
+      }
+      this.mask = new DataTexture(rows, mask.width, mask.height, RGBAFormat, UnsignedByteType);
+      this.mask.minFilter = LinearFilter;
+      this.mask.magFilter = LinearFilter;
+      this.mask.needsUpdate = true;
+    }
+    this.maskFadeFrom = performance.now();
+  }
+
+  /** Whether a fade - of the sky or the mask - is still under way, and wants frames. */
+  settling(): boolean {
+    const now = performance.now();
+    return (
+      (this.fadeMs > 0 && now - this.skyFadeFrom < this.fadeMs) ||
+      now - this.maskFadeFrom < MASK_FADE_MS
+    );
+  }
+
+  /** The canvas's size in device px, at up to 2 per CSS px, fitted to its CSS size. */
   private fit(): { w: number; h: number; scale: number } {
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
     const w = Math.max(1, Math.round(this.canvas.clientWidth * ratio));
@@ -200,125 +288,123 @@ export class RealSkyRenderer {
     return { w, h, scale: h / Math.max(1, this.canvas.clientHeight) };
   }
 
-  setScene(scene: SkyScene): void {
-    this.current = scene;
-  }
-
-  /**
-   * The give-way mask (realSky.ts giveWayMask), or null for none. RGBA, rows
-   * top-down, at any size: it is stretched over the card.
-   */
-  setMask(
-    mask: { data: Uint8Array; width: number; height: number } | null
-  ): void {
-    this.mask.dispose();
-    if (mask == null) {
-      this.mask = blank();
-    } else {
-      // GL's rows run bottom-up.
-      const rows = new Uint8Array(mask.data.length);
-      const row = mask.width * 4;
-      for (let y = 0; y < mask.height; y++) {
-        rows.set(
-          mask.data.subarray(
-            (mask.height - 1 - y) * row,
-            (mask.height - y) * row
-          ),
-          y * row
-        );
-      }
-      this.mask = new DataTexture(
-        rows,
-        mask.width,
-        mask.height,
-        RGBAFormat,
-        UnsignedByteType
-      );
-      this.mask.minFilter = LinearFilter;
-      this.mask.magFilter = LinearFilter;
-      this.mask.needsUpdate = true;
-    }
-    this.uniforms.uMask.value = this.mask;
-  }
-
-  /**
-   * Draws a frame: the atmosphere first if the scene or size has changed
-   * since it was last drawn, then the rest. `time` is the water's clock, in
-   * seconds; `give` how far the sky gives way behind the words.
-   */
-  draw(time: number, give: number): void {
-    const scene = this.current;
-    if (scene == null || this.lost) return;
-    const { w, h, scale } = this.fit();
-    const horizon = scene.horizon * scale;
+  /** Sets the uniforms that depend on the size drawn at. */
+  private sized(w: number, h: number, cssScale: number): void {
     const u = this.uniforms;
+    const scene = this.current!;
     u.uRes.value.set(w, h);
-    direction(scene.sun.el, scene.sun.az, u.uSun.value);
-    direction(scene.sun.discEl, scene.sun.az, u.uDisc.value);
-    u.uAzC.value = scene.bearing;
     u.uDegPx.value = SKY_LOOK.fieldOfView / w;
-    u.uHorizon.value = horizon;
+    u.uHorizon.value = scene.horizon * cssScale;
+  }
+
+  /** Draws the atmosphere again if its scene or the canvas has changed. */
+  private refreshSky(w: number, h: number, scale: number): void {
+    const scene = this.current!;
+    const u = this.uniforms;
+    const horizon = scene.horizon * scale;
+    const key = [
+      scene.sun.el, scene.sun.az, scene.bearing, scene.exposure, horizon, w, h,
+      scene.fajrAge.toFixed(2), scene.dusk.toFixed(4), this.skyScale,
+    ].join("|");
+    if (key === this.skyKey) return;
+    const sw = Math.max(1, Math.round(w * this.skyScale));
+    const sh = Math.max(1, Math.round(h * this.skyScale));
+    // A size change has nothing to fade from: both frames start again.
+    const resized = this.sky[0].width !== sw || this.sky[0].height !== sh;
+    if (resized) {
+      this.sky.forEach((t) => t.setSize(sw, sh));
+      this.skyDrawn = false;
+    }
+    // The frame on show becomes the one fading out; the new one is drawn
+    // into the other.
+    this.sky = [this.sky[1], this.sky[0]];
+    u.uAzSkyPrev.value = this.skyBearing;
+    this.sized(w, h, scale);
+    u.uSkyScale.value = this.skyScale;
+    direction(scene.sun.el, scene.sun.az, u.uSun.value);
+    u.uAzC.value = scene.bearing;
     u.uExposure.value = scene.exposure;
     u.uFajrAge.value = scene.fajrAge;
     u.uDusk.value = scene.dusk;
+    // Only the sky above the horizon, and a row or two under it for the
+    // linear filter to blend with.
+    const y0 = Math.max(0, Math.floor(horizon * this.skyScale) - 2);
+    const target = this.sky[0];
+    target.scissor.set(0, y0, sw, sh - y0);
+    target.scissorTest = true;
+    // Never sample a target while drawing into it.
+    u.uSky.value = this.standIn;
+    u.uSkyPrev.value = this.standIn;
+    u.uPass.value = 0;
+    this.renderer.setRenderTarget(target);
+    this.renderer.render(this.scene, this.camera);
+    this.renderer.setRenderTarget(null);
+    this.skyBearing = scene.bearing;
+    this.skyFadeFrom = this.skyDrawn ? performance.now() : -Infinity;
+    this.skyDrawn = true;
+    this.skyKey = key;
+  }
+
+  /** The frame's own uniforms: the view now, the fades, the water's clock. */
+  private framed(time: number, give: number, maskFade?: number): void {
+    const u = this.uniforms;
+    const scene = this.current!;
+    const view = this.view ?? { discEl: scene.sun.discEl, az: scene.sun.az, bearing: scene.bearing };
+    const now = performance.now();
+    u.uPass.value = 1;
+    u.uSky.value = this.sky[0].texture;
+    u.uSkyPrev.value = this.sky[1].texture;
+    u.uAzSky.value = this.skyBearing;
+    u.uSkyFade.value = this.fadeMs > 0 ? ease((now - this.skyFadeFrom) / this.fadeMs) : 1;
+    u.uAzC.value = view.bearing;
+    direction(view.discEl, view.az, u.uDisc.value);
+    u.uExposure.value = scene.exposure;
+    u.uMask.value = this.mask;
+    u.uMaskPrev.value = this.maskPrev;
+    u.uMaskFade.value = maskFade ?? ease((now - this.maskFadeFrom) / MASK_FADE_MS);
     u.uTime.value = time;
     u.uGive.value = give;
+  }
 
-    const key = [
-      scene.sun.el,
-      scene.sun.az,
-      scene.bearing,
-      scene.exposure,
-      horizon,
-      w,
-      h,
-      scene.fajrAge.toFixed(2),
-      scene.dusk.toFixed(4),
-    ].join("|");
-    if (key !== this.skyKey) {
-      const sw = Math.max(1, Math.round(w * SKY_SCALE));
-      const sh = Math.max(1, Math.round(h * SKY_SCALE));
-      if (this.skyTarget.width !== sw || this.skyTarget.height !== sh) {
-        this.skyTarget.setSize(sw, sh);
-      }
-      // Only the sky above the horizon, and a row or two under it for the
-      // linear filter to blend with.
-      const y0 = Math.max(0, Math.floor(horizon * SKY_SCALE) - 2);
-      this.skyTarget.scissor.set(0, y0, sw, sh - y0);
-      this.skyTarget.scissorTest = true;
-      // Never sample the target while drawing into it.
-      u.uSky.value = this.standIn;
-      u.uPass.value = 0;
-      this.renderer.setRenderTarget(this.skyTarget);
-      this.renderer.render(this.scene, this.camera);
-      this.renderer.setRenderTarget(null);
-      this.skyKey = key;
-    }
-    u.uSky.value = this.skyTarget.texture;
-    u.uPass.value = 1;
+  /**
+   * Draws a frame on screen. `time` is the water's clock, in seconds; `give`
+   * how far the sky gives way behind the words.
+   */
+  draw(time: number, give: number): void {
+    if (this.current == null || this.lost) return;
+    const { w, h, scale } = this.fit();
+    this.refreshSky(w, h, scale);
+    this.sized(w, h, scale);
+    this.framed(time, give);
     this.renderer.render(this.scene, this.camera);
   }
 
   /**
-   * The frame just drawn, rows top-down, with the scale from CSS px to its
-   * pixels. Must follow `draw` in the same task: the drawing buffer is not
-   * kept after the browser has shown it.
+   * A frame as the text colour is judged on, drawn off screen at the card's
+   * CSS size and read back without stalling the GPU: rows top-down, one
+   * pixel per CSS px. With `settled`, the mask as it will be once its fade
+   * is over, not as it is this instant.
    */
-  read(): { pixels: Pixels; scale: number } {
-    const gl = this.renderer.getContext();
-    const w = this.canvas.width;
-    const h = this.canvas.height;
-    const raw = new Uint8Array(w * h * 4);
-    gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, raw);
-    const data = new Uint8Array(w * h * 4);
-    const row = w * 4;
-    for (let y = 0; y < h; y++) {
-      data.set(raw.subarray((h - 1 - y) * row, (h - y) * row), y * row);
+  async judgeFrame(time: number, give: number, settled = false): Promise<Pixels | null> {
+    if (this.current == null || this.lost) return null;
+    const { w, h, scale } = this.fit();
+    this.refreshSky(w, h, scale);
+    const jw = Math.max(1, this.canvas.clientWidth);
+    const jh = Math.max(1, this.canvas.clientHeight);
+    if (this.judgeTarget.width !== jw || this.judgeTarget.height !== jh) this.judgeTarget.setSize(jw, jh);
+    this.sized(jw, jh, 1);
+    this.framed(time, give, settled ? 1 : undefined);
+    this.renderer.setRenderTarget(this.judgeTarget);
+    this.renderer.render(this.scene, this.camera);
+    this.renderer.setRenderTarget(null);
+    const raw = new Uint8Array(jw * jh * 4);
+    await this.renderer.readRenderTargetPixelsAsync(this.judgeTarget, 0, 0, jw, jh, raw);
+    const data = new Uint8Array(jw * jh * 4);
+    const row = jw * 4;
+    for (let y = 0; y < jh; y++) {
+      data.set(raw.subarray((jh - 1 - y) * row, (jh - y) * row), y * row);
     }
-    return {
-      pixels: { data, width: w, height: h },
-      scale: h / Math.max(1, this.canvas.clientHeight),
-    };
+    return { data, width: jw, height: jh };
   }
 
   /**
@@ -330,8 +416,10 @@ export class RealSkyRenderer {
   dispose(): void {
     this.canvas.removeEventListener("webglcontextlost", this.onLost);
     this.canvas.removeEventListener("webglcontextrestored", this.onRestored);
-    this.skyTarget.dispose();
+    this.sky.forEach((t) => t.dispose());
+    this.judgeTarget.dispose();
     this.mask.dispose();
+    this.maskPrev.dispose();
     this.standIn.dispose();
     this.material.dispose();
     this.renderer.dispose();

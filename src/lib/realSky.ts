@@ -559,7 +559,8 @@ function boxBlur(src: Float32Array, w: number, h: number, r: number): Float32Arr
  */
 export type WaterPace = { fps: number; best: number; slow: number };
 
-export const WATER_START: WaterPace = { fps: 30, best: Infinity, slow: 0 };
+/** Every frame the screen draws, to begin with: Infinity is no cap. */
+export const WATER_START: WaterPace = { fps: Infinity, best: Infinity, slow: 0 };
 
 /** Late frames, net of on-time ones, that make the water slow down a step. */
 const LATE_FRAMES = 12;
@@ -568,15 +569,16 @@ const LATE_FRAMES = 12;
  * The pace after one more frame, `gap` ms after the last. The water is
  * every frame's work for the GPU, so if frames start coming late - more than
  * 1.8 times the screen's own gap, which a 30 Hz screen in battery saving has
- * as much as a 120 Hz one - it is drawn half as often: 30, 15, 8 times a
- * second, and then not at all, the water still, as with reduce motion. A
- * frame on time takes one late one back, so a hitch now and then changes
- * nothing.
+ * as much as a 120 Hz one - it is drawn less often: 30, 15, 8 times a
+ * second, and then not at all, the water still, as with reduce motion. Until
+ * then it is drawn every frame the screen draws, at 60 or 120 Hz alike, so
+ * it moves as smoothly as everything else. A frame on time takes one late
+ * one back, so a hitch now and then changes nothing.
  */
 export function nextWaterPace(pace: WaterPace, gap: number): WaterPace {
   const best = Math.min(pace.best, gap);
   const slow = gap > best * 1.8 ? pace.slow + 1 : Math.max(0, pace.slow - 1);
   if (slow < LATE_FRAMES) return { fps: pace.fps, best, slow };
-  const fps = pace.fps > 15 ? 15 : pace.fps > 8 ? 8 : 0;
+  const fps = pace.fps > 30 ? 30 : pace.fps > 15 ? 15 : pace.fps > 8 ? 8 : 0;
   return { fps, best, slow: 0 };
 }
