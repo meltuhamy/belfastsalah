@@ -89,6 +89,8 @@ struct WidgetColors {
     let onAccent: Color
     /** The sky to draw behind the widget, for the Sky palette; nil otherwise. */
     let sky: SkyState?
+    /** How strong the strip's cells but the next are drawn (stripCellOpacity). */
+    let stripFade: Double
 
     init(settings: WidgetSettings, systemScheme: ColorScheme, sky: SkyState? = nil) {
         if settings.palette == .sky, let sky {
@@ -96,6 +98,7 @@ struct WidgetColors {
             // contrast it guarantees is for those two exactly.
             let text: Color = sky.lightText ? .white : .black
             self.sky = sky
+            stripFade = sky.stripFade
             background = Color(hex: sky.top)
             primary = text
             secondary = text
@@ -114,6 +117,7 @@ struct WidgetColors {
         case .dark, .sky: dark = true
         }
         self.sky = nil
+        stripFade = SkyState.stripFade
         background = dark ? Color(white: 0x1E / 255) : .white
         primary = dark ? .white : Color(white: 0x1B / 255)
         secondary = dark ? Color(white: 0xB3 / 255) : Color(red: 0x5F / 255, green: 0x63 / 255, blue: 0x68 / 255)

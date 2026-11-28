@@ -495,6 +495,15 @@ private struct NextPill: View {
     }
 }
 
+/**
+ * The app fades every strip cell but the next prayer, name and time together
+ * (PrayerDayCard.css) - the passed ones and the ones still to come alike: to
+ * 0.6, or on Sea only as far as its words can spare. The widgets have the
+ * same rule; keeping it in one place makes the value testable and the two
+ * home-screen strips agree.
+ */
+func stripCellOpacity(isNext: Bool, fade: Double = SkyState.stripFade) -> Double { isNext ? 1 : fade }
+
 /** "London · Thu 15 Jan", or whichever half is wanted, or nothing. */
 private func placeLine(_ times: PrayerEntry.Times, _ settings: WidgetSettings) -> String? {
     let parts = [
@@ -624,6 +633,7 @@ private struct MediumContent: View {
                     }
                     .lineLimit(1)
                     .foregroundStyle(next && colors.accent != nil ? colors.onAccent : colors.primary)
+                    .opacity(stripCellOpacity(isNext: next, fade: colors.stripFade))
                     .padding(.vertical, 5)
                     .frame(maxWidth: .infinity)
                     .background {
@@ -658,6 +668,7 @@ private struct LargeContent: View {
                     }
                     .lineLimit(1)
                     .foregroundStyle(next && colors.accent != nil ? colors.onAccent : colors.primary)
+                    .opacity(stripCellOpacity(isNext: next, fade: colors.stripFade))
                     .padding(.horizontal, 12)
                     .padding(.vertical, 8)
                     .background {

@@ -200,6 +200,14 @@ struct SkyState: Equatable {
     let light: SkyLight
     /** Sea's real sky, when the app is on Sea; nil for the painted one. */
     var sea: SeaScene? = nil
+    /**
+     * How strong the prayers that are not next are drawn: the card's 0.6, or
+     * on Sea only as far as the words can spare (SeaText.dimFor).
+     */
+    var stripFade: Double = SkyState.stripFade
+
+    /** The card fades every strip cell but the next to this (PrayerDayCard.css). */
+    static let stripFade = 0.6
 }
 
 /**

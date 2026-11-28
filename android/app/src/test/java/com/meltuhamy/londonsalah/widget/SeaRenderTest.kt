@@ -100,12 +100,18 @@ class SeaRenderTest {
             val names = WidgetHarness.NAME_VIEWS.getValue(WidgetKind.WIDE)
             // The next prayer's cell is on the highlight; the others, the
             // countdown and the heading are all on the sky or the sea.
-            val colours = names.map { drawn.textColor(it) }.toSet() - Color.WHITE
-            val countdown = drawn.textColor(R.id.widget_countdown)
+            // Colour apart from the fade, which is the strip's alone.
+            val rgb = { c: Int -> c and 0x00FFFFFF }
+            val colours = names.map { rgb(drawn.textColor(it)) }.toSet() - rgb(Color.WHITE)
+            val countdown = rgb(drawn.textColor(R.id.widget_countdown))
             assertTrue(
                 "one colour at $iso: $colours and ${Integer.toHexString(countdown)}",
                 colours.isEmpty() || colours == setOf(countdown)
             )
+            // The cells that are not next fade as the card's do on Sea: only
+            // as far as the words can spare (dimFor), never the plain 0.6.
+            val alphas = names.map { Color.alpha(drawn.textColor(it)) }.toSet()
+            assertTrue("fades at $iso: $alphas", (alphas - setOf(255, 217, 184)).isEmpty())
         }
     }
 

@@ -896,5 +896,35 @@
    ],
    "tone": "black"
   }
+ ],
+ "dim": [
+  {
+   "lowest": 0,
+   "dim": 1
+  },
+  {
+   "lowest": 60,
+   "dim": 1
+  },
+  {
+   "lowest": 74.9,
+   "dim": 1
+  },
+  {
+   "lowest": 75,
+   "dim": 0.85
+  },
+  {
+   "lowest": 89.9,
+   "dim": 0.85
+  },
+  {
+   "lowest": 90,
+   "dim": 0.72
+  },
+  {
+   "lowest": 106,
+   "dim": 0.72
+  }
  ]
 }

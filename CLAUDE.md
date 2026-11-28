@@ -541,7 +541,11 @@ on show carry `strip-cell`; the rest are `aria-hidden`. The timeline is
 clipped at the card's edges rather than the strip's, so overnight the line
 runs off the left edge. At large text sizes (two rows of three) the six on
 show are laid out without sliding. There is no "Tomorrow" badge: overnight
-the date is the reader's own, turning over at their midnight.
+the date is the reader's own, turning over at their midnight. The widgets
+show the same six (MEL-373): `buildWidgetPayload` writes each night's strip
+as a display row after the calendar days, from `stripCells` and
+`stripOffset`, and the coming Fajr's `day` points at it, so the card is the
+one source of where each prayer sits.
 
 ## Hidden test notification
 
@@ -852,7 +856,10 @@ draws the real sky and its sea when the app is on `skyV2`.
 - **The words are judged on the picture drawn** (`SeaText.settle`), in two
   groups - on the sky above the horizon and on the sea below it - in one
   colour, and the sky gives way behind each group with the shader's formula
-  only as far as that group needs, up to `GIVE_CAP`. The row on dark water
+  only as far as that group needs, up to `GIVE_CAP`. The prayers that are not
+  next fade as the card's do on Sea, by `dimFor` of the weaker group's
+  contrast (`Judgement.dim`, `SkyState.stripFade`), where every other
+  palette fades them to the card's 0.6. The row on dark water
   is why there are two groups. On iOS the background and the words ask for
   the same cached picture (`SeaPainter.picture`), the words through
   `settledSky` with the widget's content margins added back.

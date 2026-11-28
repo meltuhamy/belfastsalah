@@ -125,8 +125,24 @@ object SeaText {
         return out.toDoubleArray().also { it.sort() }
     }
 
-    /** What [settle] decided: the colour, and how far each group's sky gave way. */
-    data class Judgement(val tone: Tone, val skyGive: Double, val seaGive: Double)
+    /**
+     * realSky.ts's dimFor: how far the prayers that are not next are faded,
+     * only as far as the weakest word can spare.
+     */
+    fun dimFor(lowest: Double): Double = when {
+        lowest >= 90 -> 0.72
+        lowest >= 75 -> 0.85
+        else -> 1.0
+    }
+
+    /**
+     * What [settle] decided: the colour, how far each group's sky gave way,
+     * and the weaker group's contrast once it had.
+     */
+    data class Judgement(val tone: Tone, val skyGive: Double, val seaGive: Double, val lowest: Double) {
+        /** The strip's fade, as the card's --real-sky-dim. */
+        val dim: Double get() = dimFor(lowest)
+    }
 
     /**
      * Judges the words on `pixels` and gives way behind them, in place.
@@ -145,7 +161,11 @@ object SeaText {
         val skyGive = giveNeeded { contrastOn(sky, it).getValue(tone) }
         val seaGive = giveNeeded { contrastOn(sea, it).getValue(tone) }
         giveWay(pixels, width, height, line, tone, skyGive, seaGive)
-        return Judgement(tone, skyGive, seaGive)
+        val lowest = min(
+            contrastOn(sky, skyGive).getValue(tone),
+            contrastOn(sea, seaGive).getValue(tone)
+        )
+        return Judgement(tone, skyGive, seaGive, lowest)
     }
 
     /** [settle] on a bitmap, which is changed in place when it can be. */

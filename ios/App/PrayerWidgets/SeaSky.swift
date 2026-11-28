@@ -415,11 +415,13 @@ enum SeaPainter {
     static func settledSky(_ sky: SkyState?, size: CGSize, family: WidgetFamily) -> SkyState? {
         guard let sky, let sea = sky.sea,
               let picture = picture(for: sea, size: size, family: family) else { return sky }
-        return SkyState(
+        var settled = SkyState(
             top: sky.top, mid: sky.mid, horizon: sky.horizon,
             lightText: picture.lightText,
             sun: sky.sun, night: sky.night, light: sky.light, sea: sea
         )
+        settled.stripFade = picture.judgement.dim
+        return settled
     }
 
     private static func familyKey(_ family: WidgetFamily) -> String {
@@ -1126,10 +1128,19 @@ enum SeaText {
         return out.sorted()
     }
 
+    /** realSky.ts's dimFor: how far the prayers that are not next are faded. */
+    static func dimFor(_ lowest: Double) -> Double {
+        lowest >= 90 ? 0.72 : lowest >= 75 ? 0.85 : 1
+    }
+
     struct Judgement {
         let tone: Tone
         let skyGive: Double
         let seaGive: Double
+        /** The weaker group's contrast, once its sky has given way. */
+        let lowest: Double
+        /** The strip's fade, as the card's --real-sky-dim. */
+        var dim: Double { dimFor(lowest) }
     }
 
     /**
@@ -1148,7 +1159,8 @@ enum SeaText {
         let skyGive = giveNeeded { contrastOn(sky, give: $0)[tone]! }
         let seaGive = giveNeeded { contrastOn(sea, give: $0)[tone]! }
         giveWay(&px, width: width, height: height, line: line, tone: tone, skyGive: skyGive, seaGive: seaGive)
-        return Judgement(tone: tone, skyGive: skyGive, seaGive: seaGive)
+        let lowest = min(contrastOn(sky, give: skyGive)[tone]!, contrastOn(sea, give: seaGive)[tone]!)
+        return Judgement(tone: tone, skyGive: skyGive, seaGive: seaGive, lowest: lowest)
     }
 
     /** The shader's give-way, as SeaText.kt's: toward 0.15 behind white words, 0.24 behind black. */

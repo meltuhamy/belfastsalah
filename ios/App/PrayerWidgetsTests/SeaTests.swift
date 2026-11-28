@@ -214,6 +214,13 @@ final class SeaTests: XCTestCase {
         }
     }
 
+    func testTheStripsFade() throws {
+        let samples = try XCTUnwrap(try fixture("text.json")["dim"] as? [[String: Any]])
+        for s in samples {
+            XCTAssertEqual(SeaText.dimFor(try number(s["lowest"])), try number(s["dim"]), "\(s)")
+        }
+    }
+
     func testTheColourChosenForTwoGroups() throws {
         let json = try fixture("text.json")
         let groups = try XCTUnwrap(json["groups"] as? [[String: Any]])

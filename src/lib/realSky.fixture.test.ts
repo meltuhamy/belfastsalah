@@ -5,6 +5,7 @@ import { timetableZoneFor } from "./PrayerTimeData";
 import { shiftZonedDay } from "./timeZone";
 import {
   GIVE_CAP,
+  dimFor,
   SKY_LOOK,
   SKY_PLACES,
   apca,
@@ -151,6 +152,7 @@ describe("real sky fixtures", () => {
             chosenOn: roundContrast(g.chosenOn),
           })),
           pairs,
+          dim: [0, 60, 74.9, 75, 89.9, 90, 106].map((lowest) => ({ lowest, dim: dimFor(lowest) })),
         },
         null,
         1

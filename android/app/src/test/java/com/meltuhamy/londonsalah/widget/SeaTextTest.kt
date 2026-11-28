@@ -91,4 +91,13 @@ class SeaTextTest {
             assertEquals(p.toString(), tone(p.getString("tone")), SeaText.chooseTone(words, null))
         }
     }
+
+    @Test
+    fun `the strip's fade matches`() {
+        val samples = json.getJSONArray("dim")
+        for (i in 0 until samples.length()) {
+            val s = samples.getJSONObject(i)
+            assertEquals(s.toString(), s.getDouble("dim"), SeaText.dimFor(s.getDouble("lowest")), 0.0)
+        }
+    }
 }
