@@ -80,6 +80,7 @@ import {
 } from "./lib/settings";
 import { refreshWidgets } from "./lib/widgets";
 import { useThemePreview } from "./lib/themePreview";
+import { setupFromLink } from "./lib/scenarioLink";
 import DayCardPreviewPage from "./pages/DayCardPreviewPage";
 import FullPageSpinner from "./components/FullPageSpinner";
 import SetupPage from "./pages/SetupPage";
@@ -88,7 +89,16 @@ import { setupIonicReact } from "@ionic/react";
 setupIonicReact();
 
 const App: React.FC = () => {
-  const [settings, , hydrated] = useSettings();
+  const [settings, setSettings, hydrated] = useSettings();
+  // A link that names a place - a web preview's scenario link - opens on
+  // what it shows on a browser that has never set the app up, rather than
+  // on setup (scenarioLink.ts). Worked out once, from the link it opened on.
+  const [linkSetup] = useState(() => setupFromLink(window.location.search));
+  const settingUpFromLink = hydrated && settings == null && linkSetup != null;
+  useEffect(() => {
+    if (settingUpFromLink) void setSettings(linkSetup);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settingUpFromLink]);
   const { dispatch } = useContext(AppContext);
   const [{ next, today }] = usePrayerDay();
   const [showSettingsSavedToast, setShowSettingsSavedToast] = useState(false);
@@ -371,7 +381,7 @@ const App: React.FC = () => {
   });
   let contents = null;
 
-  if (!hydrated) {
+  if (!hydrated || settingUpFromLink) {
     contents = <FullPageSpinner />;
   } else if (!settings) {
     contents = <SetupPage onThemePreview={setSetupTheme} />;

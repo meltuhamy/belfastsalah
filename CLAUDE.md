@@ -303,6 +303,41 @@ work just drops its image, which the comment lists as missing.
 - Pull requests from forks are captured but not published - their token is
   read-only.
 
+## Web previews
+
+Every push of a branch puts the web app - the same bundle Capacitor ships -
+on a private Cloudflare Pages project, `prayer-times`, at
+`https://<branch>.prayer-times-aww.pages.dev`: a link per branch that always
+shows its latest push, in under a minute. Cloudflare Access lets only the
+owner in, on the main address and every branch's.
+
+- **One command does it**, `npm run preview:deploy`
+  (`scripts/preview/deploy.mjs`): `vite build` with the commit baked in
+  (`-dirty` for uncommitted work), then `wrangler pages deploy`, which
+  uploads only the files that changed. It prints the branch's link and some
+  scenario links, and writes them to the run's summary in CI. wrangler is run
+  through `npx` at a pinned version, not installed: it brings Cloudflare's
+  whole local runtime, which no other job needs, so its install scripts are
+  skipped.
+- **CI's Web preview job** runs it beside the tests, not after them. It
+  needs the repository secrets `CLOUDFLARE_API_TOKEN` (Account > Cloudflare
+  Pages > Edit) and `CLOUDFLARE_ACCOUNT_ID`, and does nothing without them:
+  Dependabot's and forks' pull requests, and master, whose CI `release.yml`
+  calls without secrets.
+- **Not from a Claude session, through the proxy.** The token can be a
+  network secret on the cloud environment, which the proxy adds to every
+  request to `api.cloudflare.com` - and that breaks wrangler's upload, which
+  sends a short-lived upload token in the same `Authorization` header, so
+  the proxy swaps it for the API token and Cloudflare refuses it
+  ("Authorization failed", on `/pages/assets/check-missing`). Reading the
+  project works; deploying does not.
+- **Scenario links** open the app onto the day card preview
+  (`/settings/debug/day-card?location=istanbul&theme=skyV2&at=...`). On a
+  browser that has never set the app up, a link that names a place skips
+  setup and sets that place up (`src/lib/scenarioLink.ts`,
+  `e2e/scenario-link.spec.ts`); Pages serves the app for any path, so the
+  link loads as it is.
+
 ## The once-a-second re-render
 
 `App` dispatches a tick every second for the countdown, so every screen

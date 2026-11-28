@@ -6,10 +6,13 @@ import { execSync } from "node:child_process";
 /**
  * The commit this build is made from, short, for the Version row in
  * settings. APP_COMMIT wins where the checkout is not the commit wanted -
- * a pull request's merge commit, say.
+ * a pull request's merge commit, say - or to mark a build of uncommitted
+ * work (scripts/preview/deploy.mjs).
  */
 function commit(): string {
-  if (process.env.APP_COMMIT) return process.env.APP_COMMIT.slice(0, 7);
+  const given = process.env.APP_COMMIT;
+  // A full hash is shortened; anything else, such as "abc1234-dirty", is kept.
+  if (given) return /^[0-9a-f]{40}$/.test(given) ? given.slice(0, 7) : given;
   try {
     return execSync("git rev-parse --short=7 HEAD", { stdio: ["ignore", "pipe", "ignore"] })
       .toString()

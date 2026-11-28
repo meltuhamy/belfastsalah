@@ -77,6 +77,33 @@ jobs:
           path: build
           retention-days: 30
 
+  # The web app, built and uploaded to the private Cloudflare Pages project
+  # (scripts/preview/deploy.mjs): a link to this push in under a minute, in
+  # the run's summary. Beside the tests rather than after them. Where there
+  # are no secrets - Dependabot, forks, and master, whose CI release.yml
+  # calls without them - it does nothing.
+  preview:
+    name: Web preview
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      HAS_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: env.HAS_TOKEN == 'true'
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup
+        if: env.HAS_TOKEN == 'true'
+
+      - name: Build and deploy
+        if: env.HAS_TOKEN == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npm run preview:deploy
+
   e2e:
     name: Browser tests
     runs-on: ubuntu-latest

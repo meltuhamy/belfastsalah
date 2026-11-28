@@ -16,7 +16,8 @@
     "assets": "capacitor-assets generate --iconBackgroundColor '#002541' --splashBackgroundColor '#002541'",
     "test:e2e": "playwright test",
     "test:zones": "for tz in Europe/London UTC Pacific/Auckland America/Los_Angeles Asia/Dubai Europe/Istanbul; do echo \"--- TZ=$tz ---\"; TZ=$tz vitest run || exit 1; done",
-    "screenshots": "STORE_SCREENSHOTS=1 playwright test store-screenshots"
+    "screenshots": "STORE_SCREENSHOTS=1 playwright test store-screenshots",
+    "preview:deploy": "node scripts/preview/deploy.mjs"
   },
   "dependencies": {
     "@capacitor/app": "^8.1.1",
