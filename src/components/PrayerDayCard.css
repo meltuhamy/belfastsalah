@@ -249,9 +249,15 @@
   height: 1px;
   transform: translateY(-50%);
   border-radius: 1px;
+  /*
+    Since the last prayer it fades out at its tip, over its last 16px, not
+    over the whole stretch: faded across all of it, its far end could not be
+    seen, and a second before Shuruq the line looked to stop well short of
+    the dot it was about to reach.
+  */
   background: linear-gradient(
     90deg,
-    rgba(255, 255, 255, 0.6) calc(var(--solid) * 100%),
+    rgba(255, 255, 255, 0.6) max(calc(var(--solid) * 100%), calc(100% - 16px)),
     rgba(255, 255, 255, 0) 100%
   );
   transition: opacity var(--slide) cubic-bezier(0.4, 0, 0.8, 0.4);
