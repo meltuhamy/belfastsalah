@@ -125,7 +125,9 @@ function waterFps(theme: Theme): string {
   );
   const fps = canvas?.dataset.waterFps;
   if (fps == null) return "not drawn";
-  return fps === "0" ? "still" : `${fps} frames a second`;
+  const cap = canvas?.dataset.waterCap;
+  const capped = cap == null || cap === "Infinity" ? "no cap" : `capped at ${cap}`;
+  return `${fps === "0" ? "still" : `${fps} frames a second`} · ${capped} · ${canvas?.dataset.gpu ?? "?"}`;
 }
 
 /**

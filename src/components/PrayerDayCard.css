@@ -890,8 +890,10 @@
 /*
   Sky V2 (RealSky.tsx, MEL-376). The sky is a canvas behind the content, so
   the card's own background is only what shows before its first frame: the
-  night floor the shader never goes below. Every word is one colour, black
-  or white, judged from the pixels drawn (--real-sky-text); the prayers that
+  night floor the shader never goes below. The words on the sky are one
+  colour (--real-sky-text) and the strip another (--real-sky-strip-text),
+  each a deep or pale tint of what is behind it, judged from the pixels
+  drawn; the prayers that
   are not next fade only as far as the weakest word can spare
   (--real-sky-dim), and the highlight's pane is the one the text was judged
   on. Specific enough to win over the Sky theme's rules, which are on too.
@@ -904,7 +906,7 @@
 }
 
 .sky-theme .PrayerDayCard--real-sky .PrayerDayCard__strip {
-  color: var(--real-sky-text, #fff);
+  color: var(--real-sky-strip-text, var(--real-sky-text, #fff));
 }
 
 .PrayerDayCard--real-sky .PrayerDayCard__label,

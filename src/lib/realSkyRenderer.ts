@@ -111,6 +111,8 @@ export class RealSkyRenderer {
    * everything else.
    */
   readonly software: boolean;
+  /** The GPU's name as WebGL reports it, for the day card preview's readout. */
+  readonly gpu: string;
 
   private readonly uniforms = {
     uRes: { value: new Vector2() },
@@ -206,6 +208,7 @@ export class RealSkyRenderer {
     if (gl.isContextLost()) throw new Error("no context");
     const info = gl.getExtension("WEBGL_debug_renderer_info");
     const name = String(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+    this.gpu = name;
     this.software = /swiftshader|llvmpipe|software|softpipe/i.test(name);
     canvas.addEventListener("webglcontextlost", this.onLost);
     canvas.addEventListener("webglcontextrestored", this.onRestored);

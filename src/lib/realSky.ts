@@ -15,6 +15,7 @@
  */
 
 import { Prayer, PrayerDayTimes, PrayerLocation } from "./PrayerTimes";
+import { fromOklab, luminance, toOklab } from "./sky";
 
 const RAD = Math.PI / 180;
 const MINUTE = 60_000;
@@ -450,6 +451,90 @@ export function chooseTone(words: ReadonlyArray<JudgedWord>, current: Tone | nul
   if (current == null) return best;
   const other: Tone = current === "black" ? "white" : "black";
   return short[other] < short[current] * 0.7 - 1 ? other : current;
+}
+
+/** The mean colour under some boxes, every second pixel each way, as #rrggbb. */
+export function averageUnder(
+  pixels: Pixels,
+  boxes: ReadonlyArray<{ left: number; top: number; right: number; bottom: number }>
+): string {
+  let r = 0;
+  let g = 0;
+  let b = 0;
+  let n = 0;
+  for (const box of boxes) {
+    const x0 = Math.max(0, Math.floor(box.left));
+    const x1 = Math.min(pixels.width, Math.ceil(box.right));
+    const y0 = Math.max(0, Math.floor(box.top));
+    const y1 = Math.min(pixels.height, Math.ceil(box.bottom));
+    for (let y = y0; y < y1; y += 2) {
+      for (let x = x0; x < x1; x += 2) {
+        const k = (y * pixels.width + x) * 4;
+        r += LINEAR[pixels.data[k]];
+        g += LINEAR[pixels.data[k + 1]];
+        b += LINEAR[pixels.data[k + 2]];
+        n++;
+      }
+    }
+  }
+  if (n === 0) return "#808080";
+  const enc = (v: number) => {
+    const c = v / n;
+    const s = c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055;
+    return Math.round(Math.max(0, Math.min(1, s)) * 255)
+      .toString(16)
+      .padStart(2, "0");
+  };
+  return `#${enc(r)}${enc(g)}${enc(b)}`;
+}
+
+/**
+ * The contrast text of luminance `y` gets over a word's background: dark
+ * text judged against the darkest 5% of the pixels under it, light text
+ * against the brightest 5%, as contrastOn does for pure black and white.
+ */
+export function contrastFor(
+  tone: Tone,
+  y: number,
+  forBlack: number[],
+  forWhite: number[] = forBlack
+): number {
+  return tone === "black"
+    ? (percentile(forBlack, 0.05) + 0.05) / (y + 0.05)
+    : (y + 0.05) / (percentile(forWhite, 0.95) + 0.05);
+}
+
+/** How deep a dark tint is, and how pale a light one, in OKLab lightness. */
+export const TINT_LIGHTNESS: Record<Tone, number> = { black: 0.25, white: 0.97 };
+/** The most colour a tint takes from the sky behind it, as OKLab chroma. */
+export const TINT_CHROMA: Record<Tone, number> = { black: 0.07, white: 0.035 };
+/** The share of the background's own chroma a tint keeps, up to that. */
+export const TINT_SHARE: Record<Tone, number> = { black: 0.8, white: 0.5 };
+
+/**
+ * The text colour for a group of words: a tint of what is behind them, the
+ * background's hue at a deep or pale lightness, so the text looks lit by the
+ * same sky rather than printed on it. `meets` says what the words would get
+ * with a colour of luminance y, the weakest of them; the tint is moved
+ * toward pure black or white, a tenth at a time, until they get 4.5:1, or as
+ * much as pure black or white would. So it is never worse than the pure
+ * colour, and as coloured as the contrast allows.
+ */
+export function tintFor(tone: Tone, background: string, meets: (y: number) => number): string {
+  const pure = tone === "black" ? "#000000" : "#ffffff";
+  const [, a, b] = toOklab(background);
+  const chroma = Math.hypot(a, b);
+  const keep = chroma > 1e-4 ? Math.min(chroma * TINT_SHARE[tone], TINT_CHROMA[tone]) / chroma : 0;
+  const tint: [number, number, number] = [TINT_LIGHTNESS[tone], a * keep, b * keep];
+  const goal = Math.min(TARGET_CONTRAST, meets(tone === "black" ? 0 : 1));
+  const end = toOklab(pure);
+  for (let i = 0; i <= 10; i++) {
+    const f = i / 10;
+    const colour = fromOklab([0, 1, 2].map((k) => tint[k] + (end[k] - tint[k]) * f) as [number, number, number]);
+    if (f === 1) return pure;
+    if (meets(luminance(colour)) >= goal) return colour;
+  }
+  return pure;
 }
 
 /**

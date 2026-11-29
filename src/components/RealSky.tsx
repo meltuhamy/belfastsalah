@@ -13,7 +13,9 @@ import {
   SkyTimes,
   Tone,
   WATER_START,
+  averageUnder,
   chooseTone,
+  contrastFor,
   contrastOn,
   dimFor,
   discShowing,
@@ -27,9 +29,11 @@ import {
   skyClock,
   skyMoment,
   stripColumns,
+  tintFor,
   viewBearing,
 } from "../lib/realSky";
 import type { RealSkyRenderer } from "../lib/realSkyRenderer";
+import { luminance } from "../lib/sky";
 import StarField from "./StarField";
 import LensFlare from "./LensFlare";
 import { RAY_LAYERS } from "../lib/sunRays";
@@ -43,6 +47,11 @@ type Word = { role: string; el: HTMLElement; box: Box; onPane: boolean };
 const TEXT = ":not(.PrayerDayCard__leaving *):not(.PrayerDayCard__fit-probe *)";
 
 /** The card's words, with their glyph boxes in card px. */
+type Group = "sky" | "strip";
+const GROUPS: ReadonlyArray<Group> = ["sky", "strip"];
+/** The strip's cells are one group, on the sea; everything else is on the sky. */
+const groupOf = (word: Word): Group => (word.role.startsWith("cell-") ? "strip" : "sky");
+
 function wordsOn(card: HTMLElement): Word[] {
   const origin = card.getBoundingClientRect();
   const boxOf = (el: Element): Box | null => {
@@ -233,11 +242,12 @@ const RealSky: React.FC<Props> = ({
   const waterFrames = useRef(0);
   const waterTime = useRef(0);
   const waterRate = useRef({ at: 0, frames: 0 });
+  const waterCap = useRef(Infinity);
   const judged = useRef({
     key: "",
     at: -Infinity,
     run: 0,
-    tone: null as Tone | null,
+    tone: { sky: null, strip: null } as Record<Group, Tone | null>,
     halos: new Map<string, string>(),
   });
   const [layoutVersion, relayout] = useReducer((n: number) => n + 1, 0);
@@ -316,6 +326,7 @@ const RealSky: React.FC<Props> = ({
       const r = renderer.current;
       if (!visible || document.hidden || r == null) return;
       if (flowing() && previous !== 0) pace = nextWaterPace(pace, t - previous);
+      waterCap.current = pace.fps;
       previous = t;
       const water = flowing();
       if (!water || last === 0 || t - last >= 1000 / pace.fps - 2) {
@@ -424,6 +435,8 @@ const RealSky: React.FC<Props> = ({
     if (at - since.at >= 500) {
       el.dataset.waterFps = String(Math.round(((waterFrames.current - since.frames) * 1000) / (at - since.at)));
       waterRate.current = { at, frames: waterFrames.current };
+      el.dataset.waterCap = String(waterCap.current);
+      el.dataset.gpu = r.gpu;
     }
     // Words redrawn by React since they were judged get their halos back.
     for (const word of wordsOn(card)) {
@@ -432,11 +445,14 @@ const RealSky: React.FC<Props> = ({
   });
 
   /**
-   * The text colour, from the pixels: one colour for every word, chosen on
-   * the sky as it is; then the sky gives way behind those words (fading
-   * there), and anything still short gets a halo, judged on the sky as it
-   * will be once the give-way has settled. Read back asynchronously: a
-   * newer judging, begun meanwhile, wins.
+   * The text colours, from the pixels. Two groups, each one colour: the
+   * words on the sky, and the strip on the sea. Each group's tone, dark or
+   * light, is chosen on the sky as it is, then tinted from what is behind it
+   * as far as the contrast allows (tintFor). Then the sky gives way behind
+   * the words - behind each word on the sky, and in one smooth band behind
+   * the whole strip - and anything on the sky still short gets a halo, judged
+   * on the sky as it will be once the give-way has settled. The strip gets no
+   * halos. Read back asynchronously: a newer judging, begun meanwhile, wins.
    */
   async function judge(
     r: RealSkyRenderer,
@@ -447,46 +463,67 @@ const RealSky: React.FC<Props> = ({
     const words = wordsOn(card);
     const raw = await r.judgeFrame(waterTime.current, 0);
     if (raw == null || run !== judged.current.run) return;
-    const judgeOn = (pixels: typeof raw, word: Word) => {
-      const forBlack = luminancesUnder(
-        pixels,
-        word.box,
-        word.onPane ? PANE.black : 0
-      );
-      const forWhite = word.onPane
-        ? luminancesUnder(pixels, word.box, PANE.white)
-        : forBlack;
-      return contrastOn(forBlack, forWhite);
+    const under = (pixels: typeof raw, word: Word, tone: Tone | null) => {
+      const pane = (t: Tone) => (word.onPane ? PANE[tone ?? t] : 0);
+      const forBlack = luminancesUnder(pixels, word.box, pane("black"));
+      const forWhite = word.onPane ? luminancesUnder(pixels, word.box, pane("white")) : forBlack;
+      return { forBlack, forWhite };
     };
-    const scored: JudgedWord[] = words.map((word) => ({
-      contrast: judgeOn(raw, word),
-      weight: Math.sqrt(
-        Math.max(
-          1,
-          (word.box.right - word.box.left) * (word.box.bottom - word.box.top)
-        )
-      ),
-    }));
-    const tone = chooseTone(scored, judged.current.tone);
-    judged.current.tone = tone;
-    const colour = tone === "black" ? "#000" : "#fff";
-    card.dataset.realSkyTone = tone;
-    card.style.setProperty("--real-sky-text", colour);
-    card.style.setProperty(
-      "--real-sky-pane",
-      `rgba(255, 255, 255, ${PANE[tone]})`
-    );
+    const tones = {} as Record<Group, Tone>;
+    const colours = {} as Record<Group, string>;
+    const unders = new Map<Word, { forBlack: number[]; forWhite: number[] }>();
+    for (const group of GROUPS) {
+      const mine = words.filter((w) => groupOf(w) === group);
+      const scored: JudgedWord[] = mine.map((word) => {
+        const u = under(raw, word, null);
+        unders.set(word, u);
+        return {
+          contrast: contrastOn(u.forBlack, u.forWhite),
+          weight: Math.sqrt(
+            Math.max(1, (word.box.right - word.box.left) * (word.box.bottom - word.box.top))
+          ),
+        };
+      });
+      const tone = chooseTone(scored, judged.current.tone[group]);
+      judged.current.tone[group] = tone;
+      tones[group] = tone;
+      // The pane's mix depends on the strip's tone, now chosen.
+      const judgedOn = mine.map((w) => (w.onPane ? under(raw, w, tone) : unders.get(w)!));
+      colours[group] = tintFor(
+        tone,
+        averageUnder(raw, mine.filter((w) => !w.onPane).map((w) => w.box)),
+        (y) => Math.min(...judgedOn.map((u) => contrastFor(tone, y, u.forBlack, u.forWhite)))
+      );
+    }
+    card.dataset.realSkyTone = tones.sky;
+    card.dataset.realSkyStripTone = tones.strip;
+    card.style.setProperty("--real-sky-text", colours.sky);
+    card.style.setProperty("--real-sky-strip-text", colours.strip);
+    card.style.setProperty("--real-sky-pane", `rgba(255, 255, 255, ${PANE[tones.strip]})`);
     card.style.setProperty(
       "--real-sky-pane-edge",
-      tone === "white"
-        ? "rgba(255, 255, 255, 0.32)"
-        : "rgba(255, 255, 255, 0.65)"
+      tones.strip === "white" ? "rgba(255, 255, 255, 0.32)" : "rgba(255, 255, 255, 0.65)"
     );
+    const strip = words.filter((w) => groupOf(w) === "strip");
+    const band =
+      strip.length === 0
+        ? []
+        : [
+            {
+              box: {
+                left: 0,
+                right: box.width,
+                top: Math.min(...strip.map((w) => w.box.top)),
+                bottom: Math.max(...strip.map((w) => w.box.bottom)),
+              },
+              tone: tones.strip,
+            },
+          ];
     r.setMask(
-      giveWayMask(
-        box,
-        words.map((w) => ({ box: w.box, tone }))
-      )
+      giveWayMask(box, [
+        ...words.filter((w) => groupOf(w) === "sky").map((w) => ({ box: w.box, tone: tones.sky })),
+        ...band,
+      ])
     );
     kick.current();
 
@@ -495,17 +532,18 @@ const RealSky: React.FC<Props> = ({
     const halos = new Map<string, string>();
     let lowest = Infinity;
     words.forEach((word) => {
-      const got = judgeOn(shown, word)[tone];
+      const group = groupOf(word);
+      const tone = tones[group];
+      const u = under(shown, word, tone);
+      const got = contrastFor(tone, luminance(colours[group]), u.forBlack, u.forWhite);
       lowest = Math.min(lowest, got);
-      halos.set(word.role, haloShadow(tone, haloFor(got)));
+      halos.set(word.role, group === "sky" ? haloShadow(tone, haloFor(got)) : "none");
     });
     judged.current.halos = halos;
     for (const word of wordsOn(card)) {
       word.el.style.textShadow = halos.get(word.role) ?? "none";
     }
-    card.dataset.realSkyContrast = Number.isFinite(lowest)
-      ? lowest.toFixed(2)
-      : "";
+    card.dataset.realSkyContrast = Number.isFinite(lowest) ? lowest.toFixed(2) : "";
     card.style.setProperty("--real-sky-dim", String(dimFor(lowest)));
   }
 
