@@ -868,9 +868,12 @@ Rayleigh, Mie and ozone - lit by the real sun over the timetable's place
   water there is processor time the rest of the page needs, and at the
   screen's rate it starved the keep-awake pill's animation on CI. The day
   card preview shows the water's frames a second (`data-water-fps`).
-- **The sea** is ripples, which fade into roughness where they are finer
-  than a pixel, over a slow swell of 18 to 50 m waves that fades much later,
-  so the light on the water is seen to roll in. At night it reflects at
+- **The sea** is five trains of ripples, 20 m to about 1 m, which become
+  a smooth sheen (roughness, for the glint) well before they are a pixel
+  fine, over a slow swell of 18 to 50 m waves whose crests wander, so the
+  light on the water is seen to roll in without a regular pattern. The
+  noise's hash has no `sin()`: sin of a large number loses precision on a
+  phone's GPU and the sea turned to repeating blocks. At night it reflects at
   least the card's night floor; reflecting the real night sky left it flat.
 - **The text is judged on a small copy of a frame**, drawn off screen at the
   card's CSS size and read back with `readRenderTargetPixelsAsync`, so the

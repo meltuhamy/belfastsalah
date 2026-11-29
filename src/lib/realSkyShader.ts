@@ -179,7 +179,14 @@ vec3 shafaq(float el, float az) {
 }
 
 /* Gradient noise and its derivative (after Inigo Quilez). */
-vec2 hash2(vec2 p) { p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3))); return -1.0 + 2.0 * fract(sin(p) * 43758.5453); }
+/* A random gradient per lattice point, without sin(): sin of a large number loses its precision on a phone's GPU and
+   the noise turned into repeating blocks. The lattice repeats every 289 cells, far wider than any train is seen. */
+vec2 hash2(vec2 p) {
+  p = mod(p, 289.0);
+  vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+  p3 += dot(p3, p3.yzx + 33.33);
+  return -1.0 + 2.0 * fract((p3.xx + p3.yz) * p3.zy);
+}
 vec2 noiseGrad(vec2 p) {
   vec2 i = floor(p); vec2 f = fract(p);
   vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
@@ -203,9 +210,10 @@ void main() {
     col = skyOnCard(f);
     col += sunLight(dirOf(el, az), sT) * smoothstep(-0.5, 0.5, el * 180.0 / PI / uDegPx) * uExposure;
   } else {
-    /* The sea: twelve trains of small wind waves, metres to centimetres long. A train longer than a few px at that
-       distance is drawn as real slopes; a shorter one becomes statistical roughness (a covariance, as in Cox and
-       Munk's measurements), so nothing finer than a pixel shimmers. */
+    /* The sea: five trains of wind waves, 20 m down to about 1 m, each a soft field of noise drifting at its own
+       deep-water speed. A train is drawn as real slopes only where a wave of it spans several px; finer than that it
+       becomes statistical roughness (a covariance, as in Cox and Munk's measurements), a smooth sheen rather than
+       speckle, and it still spreads the sun's glint as the real sea does. */
     vec3 rd = dirOf(el, az);
     float dist = 30.0 / max(-rd.y, 1e-4);
     vec2 P = rd.xz * dist;
@@ -213,27 +221,28 @@ void main() {
     float across = dist * uDegPx * PI / 180.0;
     float along = across / max(-rd.y, 1e-3);
     float sig2 = (0.003 + 0.00512 * uWind) * 0.5;
-    float amp = sqrt(2.0 * sig2 / 12.0);
+    float amp = sqrt(2.0 * sig2 / 5.0);
     vec2 sl = vec2(0.0);
     vec3 C = vec3(1e-6, 1e-6, 0.0);
-    for (int i = 0; i < 12; i++) {
+    for (int i = 0; i < 5; i++) {
       float fi = float(i);
-      float k = 0.22 * pow(1.55, fi);
+      float k = 0.31 * pow(2.13, fi);
       float th = 0.35 + 0.6 * sin(fi * 2.39996);
       vec2 d = vec2(cos(th), sin(th)); vec2 pd = vec2(-d.y, d.x);
       float fp = length(vec2(across * dot(d, rt), along * dot(d, fw)));
-      float g = 1.0 - smoothstep(0.08, 0.3, fp * k / (2.0 * PI));
+      float g = 1.0 - smoothstep(0.04, 0.16, fp * k / (2.0 * PI));
       if (g > 0.001) {
-        vec2 q = vec2(dot(P, d) - sqrt(9.8 / k) * uTime, dot(P, pd) * 0.4) * (k / PI) + vec2(fi * 17.3, fi * 5.1);
+        vec2 q = vec2(dot(P, d) - sqrt(9.8 / k) * uTime, dot(P, pd) * 0.6) * (k / (2.0 * PI)) + vec2(fi * 17.3, fi * 5.1);
         vec2 gr = noiseGrad(q);
-        sl += g * amp * 0.7 * (gr.x * d + 0.4 * gr.y * pd);
+        sl += g * amp * 0.5 * (gr.x * d + 0.6 * gr.y * pd);
       }
-      float v = (1.0 - g) * amp * amp * 0.5;
+      float v = (1.0 - g * 0.25) * amp * amp * 0.5;
       C += vec3(v * d.x * d.x, v * d.y * d.y, v * d.x * d.y);
     }
     /* Under them a slow swell: three long trains, 18 to 50 m, rolling in at their own deep-water speed (a period of
        three to six seconds), so the light on the water drifts and the sea is seen to move even where the ripples are
-       finer than a pixel. A smooth wave only shimmers near two pixels a wave, so it fades out later than the ripples.
+       finer than a pixel. A smooth wave only shimmers near two pixels a wave, so it fades out later than the ripples, and
+       its crests wander so the three never line up into a pattern.
        Still with reduce motion, as uTime is. */
     for (int i = 0; i < 3; i++) {
       float fi = float(i);
@@ -242,7 +251,9 @@ void main() {
       vec2 d = vec2(sin(th), -cos(th));
       float fp = length(vec2(across * dot(d, rt), along * dot(d, fw)));
       float g = 1.0 - smoothstep(0.2, 0.45, fp * k / (2.0 * PI));
-      sl += g * 0.035 * d * cos(dot(P, d) * k - sqrt(9.8 * k) * uTime + fi * 2.1);
+      /* Crests that wander a little, so the trains never line up into a regular pattern. */
+      float wander = noiseGrad(P * (0.012 / (1.0 + fi)) + vec2(fi * 7.1, fi * 3.7)).x * 1.4;
+      sl += g * 0.02 * d * cos(dot(P, d) * k - sqrt(9.8 * k) * uTime + fi * 2.1 + wander);
     }
     vec3 n = normalize(vec3(-sl.x, 1.0, -sl.y));
     /* The sky it reflects, a little above the mirror point, and never more than about 60% of it. */
