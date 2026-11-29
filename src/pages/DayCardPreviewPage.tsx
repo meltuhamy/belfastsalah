@@ -230,6 +230,10 @@ const DayCardPreviewPage: React.FC = () => {
           </div>
 
           <div className="DayCardPreview" data-testid="day-card-preview">
+            <p className="DayCardPreview__water" data-testid="preview-water">
+              Water: {waterFps(theme)}
+            </p>
+
             <div className="DayCardPreview__clock">
               <span className="DayCardPreview__time" data-testid="preview-time">
                 {part("hour")}:{part("minute")}:{part("second")}
@@ -344,10 +348,6 @@ const DayCardPreviewPage: React.FC = () => {
                 </button>
               ))}
             </fieldset>
-
-            <p className="DayCardPreview__note" data-testid="preview-water">
-              Water: {waterFps(theme)}
-            </p>
 
             <p className="DayCardPreview__note">
               Only this screen sees this clock, place and theme. Your settings,

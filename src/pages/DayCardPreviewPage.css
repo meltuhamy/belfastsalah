@@ -126,3 +126,12 @@
   margin: 0;
   font-size: calc(12px * var(--text-scale, 1));
 }
+
+/* Right under the card: how many frames a second its water is drawn. */
+.DayCardPreview__water {
+  margin: 0 0 -4px;
+  text-align: center;
+  color: var(--ion-color-medium, #666);
+  font-size: calc(12px * var(--text-scale, 1));
+  font-variant-numeric: tabular-nums;
+}
