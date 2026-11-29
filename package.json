@@ -16,7 +16,8 @@
     "assets": "capacitor-assets generate --iconBackgroundColor '#002541' --splashBackgroundColor '#002541'",
     "test:e2e": "playwright test",
     "test:zones": "for tz in Europe/London UTC Pacific/Auckland America/Los_Angeles Asia/Dubai Europe/Istanbul; do echo \"--- TZ=$tz ---\"; TZ=$tz vitest run || exit 1; done",
-    "screenshots": "STORE_SCREENSHOTS=1 playwright test store-screenshots"
+    "screenshots": "STORE_SCREENSHOTS=1 playwright test store-screenshots",
+    "preview:deploy": "node scripts/preview/deploy.mjs"
   },
   "dependencies": {
     "@capacitor/app": "^8.1.1",
@@ -33,7 +34,8 @@
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-router": "^5.3.4",
-    "react-router-dom": "^5.3.4"
+    "react-router-dom": "^5.3.4",
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "@capacitor/android": "^8.5.0",
@@ -47,6 +49,7 @@
     "@types/react-dom": "^19.2.4",
     "@types/react-router": "^5.1.20",
     "@types/react-router-dom": "^5.3.3",
+    "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^6.0.5",
     "csvtojson": "^2.0.10",
     "jsdom": "^30.0.1",

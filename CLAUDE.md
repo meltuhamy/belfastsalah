@@ -303,6 +303,41 @@ work just drops its image, which the comment lists as missing.
 - Pull requests from forks are captured but not published - their token is
   read-only.
 
+## Web previews
+
+Every push of a branch puts the web app - the same bundle Capacitor ships -
+on a private Cloudflare Pages project, `prayer-times`, at
+`https://<branch>.prayer-times-aww.pages.dev`: a link per branch that always
+shows its latest push, in under a minute. Cloudflare Access lets only the
+owner in, on the main address and every branch's.
+
+- **One command does it**, `npm run preview:deploy`
+  (`scripts/preview/deploy.mjs`): `vite build` with the commit baked in
+  (`-dirty` for uncommitted work), then `wrangler pages deploy`, which
+  uploads only the files that changed. It prints the branch's link and some
+  scenario links, and writes them to the run's summary in CI. wrangler is run
+  through `npx` at a pinned version, not installed: it brings Cloudflare's
+  whole local runtime, which no other job needs, so its install scripts are
+  skipped.
+- **CI's Web preview job** runs it beside the tests, not after them. It
+  needs the repository secrets `CLOUDFLARE_API_TOKEN` (Account > Cloudflare
+  Pages > Edit) and `CLOUDFLARE_ACCOUNT_ID`, and does nothing without them:
+  Dependabot's and forks' pull requests, and master, whose CI `release.yml`
+  calls without secrets.
+- **Not from a Claude session, through the proxy.** The token can be a
+  network secret on the cloud environment, which the proxy adds to every
+  request to `api.cloudflare.com` - and that breaks wrangler's upload, which
+  sends a short-lived upload token in the same `Authorization` header, so
+  the proxy swaps it for the API token and Cloudflare refuses it
+  ("Authorization failed", on `/pages/assets/check-missing`). Reading the
+  project works; deploying does not.
+- **Scenario links** open the app onto the day card preview
+  (`/settings/debug/day-card?location=istanbul&theme=skyV2&at=...`). On a
+  browser that has never set the app up, a link that names a place skips
+  setup and sets that place up (`src/lib/scenarioLink.ts`,
+  `e2e/scenario-link.spec.ts`); Pages serves the app for any path, so the
+  link loads as it is.
+
 ## The once-a-second re-render
 
 `App` dispatches a tick every second for the countdown, so every screen
@@ -443,7 +478,7 @@ listener's logic, `useTilt`, which also asks iOS for the readings.
 The sun is a bloom, never a disc (MEL-366): a white-hot core fading through
 the sun's colour (`--sky-sun-core-bg`, a whole gradient from `sunCore` in
 sky.ts) inside a wide, faint wash, screen-blended so it only brightens the
-sky. During Duhr's adhan moment, and no other, it gets turning rays
+sky. During Duhr's and Asr's adhan moments, and no other, it gets turning rays
 (`src/lib/sunRays.ts`): three layers of streaks, turned by CSS animations
 whose strings never change, at a strength worked out from the clock each
 second - in within six seconds with a swell, out over the moment's last
@@ -517,6 +552,40 @@ in `src/lib/notifications.ts` uses id 9999, clear of the prayer reminders,
 which use ids 0 up to `notificationLimit` in `src/lib/reminderSchedule.ts`
 (181 on Android, 64 elsewhere). The test day's notifications use 9900 up;
 a reschedule leaves every id from 9900 alone.
+
+## Version and debug mode
+
+Settings ends with a Version row (`VersionRow`, `src/components/DebugSettings.tsx`):
+the store version and build, read back from the native app (`App.getInfo`;
+the files say 0.0.0 on purpose), or "Web", and the short commit the bundle
+was built from - `__APP_COMMIT__`, defined in `vite.config.ts` from
+`git rev-parse` (`APP_COMMIT` overrides it).
+
+- **Seven taps on it, then a press held for seven seconds, turns debug mode
+  on** (`src/lib/debugUnlock.ts`, tested against a made-up clock). Nothing on
+  screen gives it away until it has. A long press there must not select text
+  or open a callout, hence `settings-list__version`.
+- **Debug mode** (`src/lib/debugMode.ts`) is its own Preferences key, not a
+  setting: nothing migrates or syncs it. It adds a Debug section at the foot
+  of settings (`DebugSection`) - the place for any tool not meant for
+  everyone; each is a screen under `/settings/debug` - and a row to turn it
+  off.
+- **Day card preview** (`/settings/debug/day-card`, `DayCardPreviewPage`):
+  the day card for any place, theme and moment, on a clock of its own
+  (`src/lib/previewClock.ts`): a time slider, a date, speeds up to a day in
+  40 seconds, and for each prayer a jump to a minute before, two seconds
+  before (to watch it come in) and a minute after its adhan moment. It
+  changes nothing real: the card reads the chosen place and theme through
+  `SettingsOverride` (useSettings.ts, read-only), the app paints the theme
+  and moment through `themePreview.ts` while the screen is open (useTheme
+  stays the only thing touching the palette), and reminders and widgets go on
+  from the stored settings and the real clock. No global clock is patched.
+  A link opens it onto a scenario on the web, debug mode or not:
+  `/settings/debug/day-card?location=istanbul&theme=skyV2&at=2026-11-27T17:44&speed=0`
+  (`at` is the place's wall clock, or any ISO instant; `speed` is preview
+  seconds per second).
+- e2e: `e2e/debug-mode.spec.ts`. Ionic keeps the home page, and its card,
+  in the DOM behind the preview, so the spec tells the two cards apart.
 
 ## Prayer reminders
 
@@ -631,10 +700,11 @@ and there is the test day (`/settings/notifications/test`).
 
 ## Theming
 
-One setting, `theme`, with four values: `system`, `light`, `dark`, `sky`.
-`sky` is a new install's default (`getDefaultSettings`); settings saved
-without a theme migrate to `system`, which was the default when they were
-written, so an upgrade does not change the look. There used to be a `maghrib`
+One setting, `theme`, with five values: `system`, `light`, `dark`, `sky`,
+`skyV2` (shown as "Sea"). `skyV2` is a new install's default (`getDefaultSettings`); someone
+who chose `sky` keeps it, and settings saved without a theme migrate to
+`system`, which was the default when they were written, so an upgrade does
+not change the look. There used to be a `maghrib`
 ("Dark after Maghrib"); Sky goes dark at Maghrib too, and `migrateSettings`
 moves it there. `src/lib/theme.ts` decides; `useTheme` in `App.tsx` is the only
 thing that touches the palette class, and it puts Ionic's `.ion-palette-dark`
@@ -731,6 +801,131 @@ the one calculation the native side does itself:
   pictures - a widget cannot animate, so the card's breathing line is just
   a line there - with the haze shallower on short widgets. The screenshot
   tests have a Sky frame before Fajr and one before sunrise.
+
+### Sea (Sky V2)
+
+Sea - `skyV2` in settings and code, where it was first called Sky V2
+(MEL-376, from the "Real sky" prototype of MEL-375) - is Sky everywhere
+but the day card: the same tints and dark rule (`isSkyTheme`), and on the
+card the real sky, drawn by a physical atmosphere - single scattering,
+Rayleigh, Mie and ozone - lit by the real sun over the timetable's place
+(`SKY_PLACES`), with a sea below the horizon.
+
+- **`src/lib/realSky.ts` decides; the shader draws.** The sun's position,
+  how it is kept to the timetable, the view's bearing, exposure, the dawn's
+  and dusk's timing, the text-colour rule and the give-way mask are plain
+  TypeScript; `realSkyShader.ts` is GLSL that only draws what it is told. The
+  widgets will port realSky.ts (MEL-377), and are checked against
+  `fixtures/real-sky/*.json`, written by `realSky.fixture.test.ts`
+  (`UPDATE_FIXTURES=1 npx vitest run realSky.fixture`).
+- **The sun is kept to the timetable.** Its height is the real one plus an
+  offset that runs straight between anchors: -18 at Fajr, the disc's upper
+  edge on the horizon at Shuruq and Maghrib, -17 at Isha (`shownSun`), with
+  the night's ends from the neighbouring days (`useSkyTimes`). For Istanbul,
+  whose Diyanet table uses those angles, the offset is under a degree. For
+  London and Belfast in summer it reaches about 8: their twilight never gets
+  to 18 degrees, so the sky is the timetable's night, not the sky's. At
+  Shuruq the disc alone lifts clear of the line for the hour after
+  (`shuruqLift`). The view turns so the sun stands over each prayer's dot at
+  its time (`viewBearing`); only its direction changes, never its scale.
+- **The horizon is measured**: the middle of the timeline's row, or the top
+  of the times when two rows of three hide the timeline. The card writes it
+  to `data-real-sky-horizon`. The dots' places across the card come from
+  the strip's fixed grid (`stripColumns`), never from the dots: they slide
+  with their row, and measured mid-slide as Fajr came in they swung the view
+  about 100 degrees, the dawn from one side of the card to the other, for
+  the rest of the moment. When a slide ends the card measures and judges
+  its words again, where they have come to rest. The card writes its
+  bearing to `data-real-sky-bearing`; `sky-v2.spec.ts` samples it through
+  Fajr.
+- **Text is two colours**: the words on the sky, and the strip on the sea
+  (`data-real-sky-tone`, `data-real-sky-strip-tone`), judged from the pixels
+  drawn, in **APCA** lightness contrast (`apca`, Lc, APCA's own luminance),
+  not WCAG 2's ratio, which is known to be wrong on mid tones: it called for
+  near-black on a midday sky that pale text reads far better on. Each group
+  is first dark or light (`chooseTone`), each word against the worst 5% of
+  the pixels under it as the sky will be once it has given way behind that
+  colour (`givenWay`, at the strength the blurred mask has under the word,
+  `maskUnder`) - judged on the raw sky, the sun's bloom beside the countdown
+  ruled pale text out. Then a tint (`tintFor`): the background's hue, as
+  light as dark text can be or as dark as pale text can be while still
+  reaching Lc 64 with half the give-way (`TINT_GIVE`), saturated enough that
+  deep text reads as navy, not black. Then the sky gives way behind each
+  word only as much as that word needs (`giveNeeded`, the mask's strength
+  per patch), and in one band behind the whole strip as much as its neediest
+  word needs; so words with contrast to spare have no haze. Each word is held
+  to its own target (`targetFor`): Lc 60, and APCA's Lc 45 for the large
+  countdown. The give-way stops at `GIVE_CAP` and the halo at `HALO_CAP`:
+  beside the sun a word can need everything, and at full strength the sky
+  darkened to a heavy smudge behind the words; past the caps a word is left
+  a little short. Only the sky's words get a halo; the strip never does. The
+  card writes `data-real-sky-contrast` (the weakest word's Lc),
+  `data-real-sky-weakest` and `data-real-sky-words` (every word's).
+- **Drawn with three.js**, in the main bundle (`realSkyRenderer.ts` is the
+  only module that imports three), so the sky is made as soon as the card
+  mounts: a chunk loaded later left the card on the painted sky with the
+  wrong text colour for a moment at every start. Until its words are judged
+  the card keeps its place on the plain sky gradient with them hidden
+  (`PrayerDayCard--real-sky-waiting`, at most `REAL_SKY_WAIT_MS`), and the
+  phones' splash screen waits for that too (`src/lib/firstPaint.ts`,
+  `HomePage`), at most `CARD_WAIT_MS`. Where WebGL 2 is missing or the
+  shader will not build, the card shows the Sky theme's painted sky.
+- **Nothing steps.** The atmosphere is drawn into one of two half-resolution
+  render targets when `skyClock` moves on - once a minute, every five
+  seconds around Fajr - and fades in over the last one (`SKY_FADE_MS`).
+  Every frame the sun's disc and the view's bearing are worked out from the
+  clock to the millisecond (`viewAt`), and each atmosphere frame is read
+  panned by the difference between the bearing it was drawn at and the one
+  now, so the sky turns smoothly between redraws. The give-way mask fades to
+  each new one (`MASK_FADE_MS`), in step with the text's colour transition.
+- **One frame loop** (RealSky.tsx) draws the water and any fade still under
+  way, only while the card is on screen and the page visible. The water is
+  drawn every frame the screen draws, slowing to 30, 15 and 8 if the page's
+  frames come later than 50ms, and speeding up again after about five
+  seconds on time (`nextWaterPace`); with reduce motion it is still, but
+  fades still run. Late is a fixed gap on purpose: judged against the
+  shortest gap seen, a phone moving its screen between 120 and 60 Hz looked
+  late on every 60 Hz frame, and the water stopped for good. Where WebGL is
+  drawn by the CPU (`renderer.software`: SwiftShader, llvmpipe - headless
+  Chrome, so CI and this sandbox) it goes no faster than 15: every frame of
+  water there is processor time the rest of the page needs, and at the
+  screen's rate it starved the keep-awake pill's animation on CI. The day
+  card preview shows the water's frames a second, its cap and the GPU's
+  name (`data-water-fps`, `data-water-cap`, `data-gpu`).
+- **The sea** is five trains of ripples, 20 m to about 1 m, which become
+  a smooth sheen (roughness, for the glint) well before they are a pixel
+  fine, over a slow swell of 18 to 50 m waves whose crests wander, so the
+  light on the water is seen to roll in without a regular pattern. The
+  noise's hash has no `sin()`: sin of a large number loses precision on a
+  phone's GPU and the sea turned to repeating blocks. At night it reflects at
+  least the card's night floor; reflecting the real night sky left it flat.
+- **The text is judged on a small copy of a frame**, drawn off screen at the
+  card's CSS size and read back with `readRenderTargetPixelsAsync`, so the
+  minute's judging does not stall the GPU. A software GPU still logs "GPU
+  stall due to ReadPixels"; a phone's does not stall.
+- **The day card preview** hands the card its own clock (`clock`, read every
+  frame) and, from a minute a second, `racing`: the atmosphere at a quarter
+  resolution, no fades, the text judged at most twice a second.
+- three counts vertices from an attribute named `position`: a full-screen
+  triangle with any other name draws nothing, silently.
+- **The once-a-second render** hands RealSky a new `now`; the frame loop and
+  the rays' CSS animations do not restart. Halos are put back on words
+  React redrew, each second.
+- e2e: `e2e/sky-v2.spec.ts`. `playwright.config.ts` launches Chrome with
+  `--enable-unsafe-swiftshader`, without which newer headless Chrome has no
+  WebGL.
+
+### Watching a day: `scripts/sky-capture/capture.mjs`
+
+For reviewing a change to how the sky looks: for one place and date it
+writes a one-minute time-lapse of the whole day, and for each prayer a still
+a minute before, a clip from 2 s before to 7 s after in real time, and a
+still a minute after its adhan moment. Playwright's clock, settings planted
+rather than set up, ffmpeg for the videos; it starts Vite on 5174 unless
+given `--base-url`. Output goes to `sky-capture/` (ignored) unless `--out`
+says otherwise. In this sandbox, with `CHROMIUM_PATH` as for e2e, the
+time-lapse takes about 15 minutes: software WebGL redraws the atmosphere
+every frame.
 
 ## Prayer data
 

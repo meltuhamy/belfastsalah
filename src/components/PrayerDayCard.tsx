@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { IonCard, IonCardContent, IonSkeletonText } from "@ionic/react";
 import {
   Prayer,
@@ -26,6 +26,10 @@ import StarField from "./StarField";
 import AdhanIcon from "./AdhanIcon";
 import { ADHAN_WINDOW_MS, prayerNow, upcomingPrayer } from "../lib/adhanMoment";
 import LensFlare from "./LensFlare";
+import RealSky from "./RealSky";
+import { SKY_PLACES } from "../lib/realSky";
+import { cardReady } from "../lib/firstPaint";
+import { useSkyTimes } from "../lib/useSkyTimes";
 import { RAY_LAYERS, rayStrength } from "../lib/sunRays";
 import { useMeasured } from "../lib/useMeasured";
 import "./PrayerDayCard.css";
@@ -205,6 +209,13 @@ type Props = {
   next: PrayerTime | null;
   prev: PrayerTime | null;
   now: Date;
+  /**
+   * Sea's clock, read every frame: the real one, or the day card
+   * preview's own, which runs at its chosen speed between renders.
+   */
+  clock?: () => number;
+  /** The day card preview at a fast speed (RealSky's `racing`). */
+  racing?: boolean;
 };
 
 /**
@@ -214,10 +225,47 @@ type Props = {
  * is tall on purpose, so in the Sky theme the sun has an arc to travel and the
  * stars room to be seen.
  */
-const PrayerDayCard: React.FC<Props> = ({ today, next, prev, now }) => {
+/** The longest Sea's card hides its words while its sky is made. */
+const REAL_SKY_WAIT_MS = 1500;
+
+const PrayerDayCard: React.FC<Props> = ({
+  today,
+  next,
+  prev,
+  now,
+  clock,
+  racing,
+}) => {
   const timeZone = useDisplayTimeZone();
   const [settings] = useSettings();
   const uses24 = useUses24Hour(settings);
+  // Sea draws the real sky (RealSky.tsx). Until its words have been judged
+  // against it the card holds its place on the plain sky gradient, words
+  // hidden, so they are never seen in the wrong colour; it shows them after
+  // REAL_SKY_WAIT_MS whatever happens. Where it cannot be drawn - no WebGL 2 -
+  // the card shows the Sky theme's painted sky instead.
+  const [realSkyState, setRealSkyState] = useState<
+    "loading" | "ready" | "failed"
+  >("loading");
+  const skyV2 = settings?.theme === "skyV2";
+  const skyTimes = useSkyTimes(skyV2 ? today : null);
+  const realSky = skyV2 && realSkyState !== "failed";
+  const waiting = realSky && realSkyState === "loading";
+  const paintedSky =
+    settings?.theme === "sky" || (skyV2 && realSkyState === "failed");
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = window.setTimeout(
+      () => setRealSkyState((s) => (s === "loading" ? "ready" : s)),
+      REAL_SKY_WAIT_MS
+    );
+    return () => window.clearTimeout(timer);
+  }, [waiting]);
+  // The splash screen waits for this card (firstPaint.ts).
+  const cardShown = settings != null && !waiting;
+  useEffect(() => {
+    if (cardShown) cardReady();
+  }, [cardShown]);
   // For five minutes after a prayer comes in its adhan is being called: the
   // card says "It's time for Asr" and keeps Asr highlighted (adhanMoment.ts).
   // That prayer also decides what the strip shows, so Isha's five minutes stay
@@ -241,11 +289,11 @@ const PrayerDayCard: React.FC<Props> = ({ today, next, prev, now }) => {
   const cells = strip == null ? null : stripCells(strip);
   const offset = strip?.offset ?? 0;
   const fajrArriving = current?.prayer === Prayer.Fajr;
-  // Duhr's adhan moment: the sun gets turning rays (sunRays.ts). Their
-  // strength is worked out from the clock, so opening the app partway
+  // Duhr's and Asr's adhan moments: the sun gets turning rays (sunRays.ts).
+  // Their strength is worked out from the clock, so opening the app partway
   // through shows them as they would be by then.
-  const duhrCalling = current?.prayer === Prayer.Duhr;
-  const rays = duhrCalling
+  const sunCalling = current?.prayer === Prayer.Duhr || current?.prayer === Prayer.Asr;
+  const rays = sunCalling
     ? rayStrength((now.getTime() - current.time.getTime()) / 1000)
     : 0;
   // The prayer still to come, which `next` is not for a moment after its time,
@@ -349,6 +397,8 @@ const PrayerDayCard: React.FC<Props> = ({ today, next, prev, now }) => {
         color="primary"
         className={`PrayerDayCard${twoRows ? " PrayerDayCard--rows" : ""}${
           phase?.kind === "fajr" ? " PrayerDayCard--fajr" : ""
+        }${realSky ? " PrayerDayCard--real-sky" : ""}${
+          waiting ? " PrayerDayCard--real-sky-waiting" : ""
         }`}
       >
         {/*
@@ -357,7 +407,7 @@ const PrayerDayCard: React.FC<Props> = ({ today, next, prev, now }) => {
         stars and the flare listen to the phone's tilt and run a frame loop,
         which would be wasted work behind a card that hides them.
       */}
-        {settings?.theme === "sky" && (
+        {paintedSky && (
           <span className="PrayerDayCard__sky" aria-hidden="true">
             <span className="PrayerDayCard__stars">
               <StarField />
@@ -397,7 +447,7 @@ const PrayerDayCard: React.FC<Props> = ({ today, next, prev, now }) => {
                 style={{ "--sun-rays": rays.toFixed(3) } as React.CSSProperties}
               >
                 <span className="PrayerDayCard__sun-wash" />
-                {duhrCalling && (
+                {sunCalling && (
                   <span className="PrayerDayCard__rays" data-testid="sun-rays">
                     {RAY_LAYERS.map((layer) => (
                       <span
@@ -416,6 +466,25 @@ const PrayerDayCard: React.FC<Props> = ({ today, next, prev, now }) => {
             </span>
             <LensFlare />
           </span>
+        )}
+        {/*
+        Sea's drawn sky (RealSky.tsx).
+      */}
+        {skyV2 &&
+          realSkyState !== "failed" &&
+          skyTimes != null &&
+          settings?.location != null && (
+          <RealSky
+            times={skyTimes}
+            place={SKY_PLACES[settings.location]}
+            now={now}
+            clock={clock}
+            racing={racing}
+            rays={rays}
+            contentKey={`${current?.prayer ?? "-"}|${upcoming?.prayer ?? "-"}|${nextIndex}|${offset}|${twoRows}|${metaOutside}|${uses24}|${strip == null}`}
+            onReady={() => setRealSkyState("ready")}
+            onFail={() => setRealSkyState("failed")}
+          />
         )}
         <IonCardContent className="PrayerDayCard__content">
           {/*

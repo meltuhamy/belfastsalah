@@ -249,9 +249,15 @@
   height: 1px;
   transform: translateY(-50%);
   border-radius: 1px;
+  /*
+    Since the last prayer it fades out at its tip, over its last 16px, not
+    over the whole stretch: faded across all of it, its far end could not be
+    seen, and a second before Shuruq the line looked to stop well short of
+    the dot it was about to reach.
+  */
   background: linear-gradient(
     90deg,
-    rgba(255, 255, 255, 0.6) calc(var(--solid) * 100%),
+    rgba(255, 255, 255, 0.6) max(calc(var(--solid) * 100%), calc(100% - 16px)),
     rgba(255, 255, 255, 0) 100%
   );
   transition: opacity var(--slide) cubic-bezier(0.4, 0, 0.8, 0.4);
@@ -685,7 +691,7 @@
 }
 
 /*
-  Duhr's rays (sunRays.ts): three layers of uneven streaks, each a conic
+  The rays at Duhr and Asr (sunRays.ts): three layers of uneven streaks, each a conic
   gradient masked to fade outwards, turning slowly - the long ones clockwise
   every three minutes, the fine ones every four, the broad spokes the other
   way every five. Their strength comes from the clock each second, eased over.
@@ -879,4 +885,77 @@
     rgba(0, 0, 0, 0.3) 62%,
     rgba(0, 0, 0, 0.3) 100%
   );
+}
+
+/*
+  Sky V2 (RealSky.tsx, MEL-376). The sky is a canvas behind the content, so
+  the card's own background is only what shows before its first frame: the
+  night floor the shader never goes below. The words on the sky are one
+  colour (--real-sky-text) and the strip another (--real-sky-strip-text),
+  each a deep or pale tint of what is behind it, judged from the pixels
+  drawn; the prayers that
+  are not next fade only as far as the weakest word can spare
+  (--real-sky-dim), and the highlight's pane is the one the text was judged
+  on. Specific enough to win over the Sky theme's rules, which are on too.
+*/
+.sky-theme .PrayerDayCard.PrayerDayCard--real-sky:not(.PrayerDayCard--real-sky-waiting) {
+  background: #13182b;
+}
+
+/*
+  While Sea's sky is made and its words judged, the card keeps its place on
+  the Sky theme's plain gradient, words hidden, so none is seen in the wrong
+  colour; then the words come in with the drawn sky.
+*/
+.PrayerDayCard--real-sky .PrayerDayCard__content {
+  transition: opacity 0.25s ease;
+}
+
+.PrayerDayCard--real-sky-waiting .PrayerDayCard__content {
+  opacity: 0;
+}
+
+.sky-theme .PrayerDayCard.PrayerDayCard--real-sky {
+  color: var(--real-sky-text, #fff);
+  --pane: var(--real-sky-pane, rgba(255, 255, 255, 0.16));
+  --pane-edge: var(--real-sky-pane-edge, rgba(255, 255, 255, 0.32));
+}
+
+.sky-theme .PrayerDayCard--real-sky .PrayerDayCard__strip {
+  color: var(--real-sky-strip-text, var(--real-sky-text, #fff));
+}
+
+.PrayerDayCard--real-sky .PrayerDayCard__label,
+.PrayerDayCard--real-sky .PrayerDayCard__remaining,
+.PrayerDayCard--real-sky .PrayerDayCard__since,
+.PrayerDayCard--real-sky .PrayerDayCard__meta p,
+.PrayerDayCard--real-sky .PrayerDayCard__cell {
+  transition: color 0.5s ease, text-shadow 0.5s ease;
+}
+
+.PrayerDayCard.PrayerDayCard--real-sky .PrayerDayCard__label,
+.PrayerDayCard.PrayerDayCard--real-sky .PrayerDayCard__since,
+.PrayerDayCard.PrayerDayCard--real-sky .PrayerDayCard__meta,
+.PrayerDayCard--real-sky .PrayerDayCard__cell-name {
+  opacity: 1;
+}
+
+.PrayerDayCard--real-sky .PrayerDayCard__cell:not([data-next="true"]) {
+  opacity: var(--real-sky-dim, 0.72);
+}
+
+/* The pane is frosted glass over the drawn sky, as the text was judged on. */
+.PrayerDayCard--real-sky .PrayerDayCard__pane {
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .PrayerDayCard--real-sky .PrayerDayCard__label,
+  .PrayerDayCard--real-sky .PrayerDayCard__remaining,
+  .PrayerDayCard--real-sky .PrayerDayCard__since,
+  .PrayerDayCard--real-sky .PrayerDayCard__meta p,
+  .PrayerDayCard--real-sky .PrayerDayCard__cell {
+    transition: none;
+  }
 }

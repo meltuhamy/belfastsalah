@@ -1,6 +1,6 @@
 /**
- * Duhr's rays: the slowly turning rays the Sky card's sun gets while Duhr's
- * adhan is being called (MEL-366, designed in "A softer sun", MEL-365).
+ * The sun's rays: the slowly turning rays the Sky card's sun gets while
+ * Duhr's or Asr's adhan is being called (MEL-366, designed in "A softer sun", MEL-365).
  *
  * Pure, so the curve can be tested against any clock, and so the streaks are
  * the same on every render: the gradients are worked out once, here, and the
@@ -15,7 +15,7 @@ function smoothstep(a: number, b: number, x: number): number {
 }
 
 /**
- * How strong the rays are, `seconds` after Duhr came in: 0 outside the adhan
+ * How strong the rays are, `seconds` after Duhr or Asr came in: 0 outside the adhan
  * moment, about 1 while it lasts. In within about six seconds, fast at first
  * so it is noticed, with a brief swell (peaking at about 1.3, six seconds in)
  * that settles by twenty; out over the moment's last minute. Worked out from

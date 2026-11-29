@@ -664,9 +664,9 @@ const toLinear = (c: number) => {
 const fromLinear = (v: number) =>
   255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055);
 
-type Oklab = [number, number, number];
+export type Oklab = [number, number, number];
 
-function toOklab(hex: string): Oklab {
+export function toOklab(hex: string): Oklab {
   const [r, g, b] = parseHex(hex).map(toLinear);
   const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
   const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
@@ -678,7 +678,7 @@ function toOklab(hex: string): Oklab {
   ];
 }
 
-function fromOklab([L, a, b]: Oklab): string {
+export function fromOklab([L, a, b]: Oklab): string {
   const l = Math.pow(L + 0.3963377774 * a + 0.2158037573 * b, 3);
   const m = Math.pow(L - 0.1055613458 * a - 0.0638541728 * b, 3);
   const s = Math.pow(L - 0.0894841775 * a - 1.291485548 * b, 3);
