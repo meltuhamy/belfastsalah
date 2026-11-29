@@ -839,18 +839,24 @@ Rayleigh, Mie and ozone - lit by the real sun over the timetable's place
   bearing to `data-real-sky-bearing`; `sky-v2.spec.ts` samples it through
   Fajr.
 - **Text is two colours**: the words on the sky, and the strip on the sea
-  (`data-real-sky-tone`, `data-real-sky-strip-tone`). Each group is judged
-  from the pixels drawn: first dark or light (`chooseTone`), each word
-  against the worst 5% under it, kept until the other is clearly better;
-  then a tint of what is behind it (`tintFor`) - its hue at a deep or pale
-  lightness, moved toward pure black or white only as far as 4.5:1 needs,
-  so never worse than the pure colour. Pure black and white everywhere
-  read as printed on the sky, and black on the midday sea needed a glow
-  round every number. Then the sky gives way (`giveWayMask`, read by the
-  shader): behind each word on the sky, and in one smooth band behind the
-  whole strip, which reads as deeper water. Only the sky's words get a
-  halo, if still short; the strip never does. The card writes
-  `data-real-sky-contrast`, the weakest word's.
+  (`data-real-sky-tone`, `data-real-sky-strip-tone`), judged from the pixels
+  drawn, in **APCA** lightness contrast (`apca`, Lc, APCA's own luminance),
+  not WCAG 2's ratio, which is known to be wrong on mid tones: it called for
+  near-black on a midday sky that pale text reads far better on. Each group
+  is first dark or light (`chooseTone`), each word against the worst 5% of
+  the pixels under it as the sky will be once it has given way behind that
+  colour (`givenWay`, at the strength the blurred mask has under the word,
+  `maskUnder`) - judged on the raw sky, the sun's bloom beside the countdown
+  ruled pale text out. Then a tint (`tintFor`): the background's hue, as
+  light as dark text can be or as dark as pale text can be while still
+  reaching Lc 64 with half the give-way (`TINT_GIVE`), saturated enough that
+  deep text reads as navy, not black. Then the sky gives way behind each
+  word only as much as that word needs (`giveNeeded`, the mask's strength
+  per patch), and in one band behind the whole strip as much as its neediest
+  word needs; so words with contrast to spare have no haze, and those in the
+  glare get it. Only the sky's words get a halo, if still short. The card
+  writes `data-real-sky-contrast` (the weakest word's Lc),
+  `data-real-sky-weakest` and `data-real-sky-words` (every word's).
 - **Drawn with three.js**, in the main bundle (`realSkyRenderer.ts` is the
   only module that imports three), so the sky is made as soon as the card
   mounts: a chunk loaded later left the card on the painted sky with the

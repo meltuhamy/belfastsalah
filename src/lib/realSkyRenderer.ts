@@ -100,6 +100,8 @@ export class RealSkyRenderer {
   private skyDrawn = false;
   private skyBearing = 0;
   private skyFadeFrom = -Infinity;
+  /** The horizon, in device px, the frame on show was drawn for. */
+  private skyHorizon = NaN;
   private maskFadeFrom = -Infinity;
   private skyScale = SKY_SCALE;
   private fadeMs = SKY_FADE_MS;
@@ -312,12 +314,14 @@ export class RealSkyRenderer {
     if (key === this.skyKey) return;
     const sw = Math.max(1, Math.round(w * this.skyScale));
     const sh = Math.max(1, Math.round(h * this.skyScale));
-    // A size change has nothing to fade from: both frames start again.
+    // A size change has nothing to fade from: both frames start again. Nor
+    // has a new horizon: only the sky above the horizon is drawn, so a frame
+    // drawn for a higher one is blank in between, and fading from it showed
+    // a dark band across the card.
     const resized = this.sky[0].width !== sw || this.sky[0].height !== sh;
-    if (resized) {
-      this.sky.forEach((t) => t.setSize(sw, sh));
-      this.skyDrawn = false;
-    }
+    if (resized) this.sky.forEach((t) => t.setSize(sw, sh));
+    if (resized || horizon !== this.skyHorizon) this.skyDrawn = false;
+    this.skyHorizon = horizon;
     // The frame on show becomes the one fading out; the new one is drawn
     // into the other.
     this.sky = [this.sky[1], this.sky[0]];

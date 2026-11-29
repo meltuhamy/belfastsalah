@@ -1,4 +1,3 @@
-import { luminance } from "./sky";
 import {
   AsrMethod,
   Prayer,
@@ -26,6 +25,9 @@ import {
   haloFor,
   luminancesUnder,
   nextWaterPace,
+  apca,
+  apcaLuminance as luminance,
+  givenWay,
   tintFor,
   averageUnder,
   WATER_START,
@@ -272,37 +274,37 @@ describe("the text colour", () => {
   it("judges black on the darkest pixels and white on the brightest", () => {
     const lums = [0.01, ...Array(98).fill(0.5), 0.99];
     const c = contrastOn(lums);
-    expect(c.black).toBeCloseTo((0.5 + 0.05) / 0.05, 6);
-    expect(c.white).toBeCloseTo(1.05 / (0.5 + 0.05), 6);
+    expect(c.black).toBeCloseTo(apca(0, 0.5), 6);
+    expect(c.white).toBeCloseTo(apca(1, 0.5), 6);
     // Under 5% of the box is the glint: it does not count yet.
     const glint = [...Array(96).fill(0.02), ...Array(4).fill(0.9)];
-    expect(contrastOn(glint).white).toBeCloseTo(1.05 / 0.07, 6);
+    expect(contrastOn(glint).white).toBeCloseTo(apca(1, 0.02), 6);
   });
 
   it("picks the colour with the smaller shortfall, words counted by size", () => {
     const word = (black: number, white: number, weight = 1) => ({ contrast: { black, white }, weight });
-    expect(chooseTone([word(8, 2)], null)).toBe("black");
-    expect(chooseTone([word(2, 8)], null)).toBe("white");
+    expect(chooseTone([word(80, 20)], null)).toBe("black");
+    expect(chooseTone([word(20, 80)], null)).toBe("white");
     // A big word short on black outweighs a small one short on white.
-    expect(chooseTone([word(3, 9, 10), word(9, 3, 1)], null)).toBe("white");
+    expect(chooseTone([word(30, 90, 10), word(90, 30, 1)], null)).toBe("white");
   });
 
   it("keeps the colour it has until the other is clearly better", () => {
     const word = (black: number, white: number) => ({ contrast: { black, white }, weight: 10 });
     // Black falls a little short, white a little less: no flip.
-    expect(chooseTone([word(3.8, 4)], "black")).toBe("black");
+    expect(chooseTone([word(52, 55)], "black")).toBe("black");
     // White now reads and black does not: flip.
-    expect(chooseTone([word(2, 6)], "black")).toBe("white");
+    expect(chooseTone([word(20, 80)], "black")).toBe("white");
   });
 
   it("only gives a halo for the shortfall left, and fades the others as far as can be spared", () => {
-    expect(haloFor(4.5)).toBe(0);
-    expect(haloFor(6)).toBe(0);
-    expect(haloFor(3)).toBeCloseTo(0.7, 6);
-    expect(haloFor(1)).toBe(1);
-    expect(dimFor(8)).toBe(0.72);
-    expect(dimFor(6)).toBe(0.85);
-    expect(dimFor(4)).toBe(1);
+    expect(haloFor(60)).toBe(0);
+    expect(haloFor(75)).toBe(0);
+    expect(haloFor(45)).toBeCloseTo(0.7, 6);
+    expect(haloFor(10)).toBe(1);
+    expect(dimFor(95)).toBe(0.72);
+    expect(dimFor(80)).toBe(0.85);
+    expect(dimFor(60)).toBe(1);
   });
 
   it("reads the pixels under a box, with the pane mixed in", () => {
@@ -311,7 +313,7 @@ describe("the text colour", () => {
     const pixels = { data, width: 4, height: 4 };
     expect(luminancesUnder(pixels, { left: 0, top: 0, right: 4, bottom: 4 })).toEqual([0, 0, 0, 0]);
     const paned = luminancesUnder(pixels, { left: 0, top: 0, right: 4, bottom: 4 }, 0.5);
-    expect(paned[0]).toBeGreaterThan(0.2);
+    expect(paned[0]).toBeGreaterThan(0.15);
   });
 });
 
@@ -352,27 +354,67 @@ describe("skyTimesFor", () => {
   });
 });
 
+describe("apca", () => {
+  it("matches APCA's published values", () => {
+    // From APCA's own examples: #888 text on #fff is Lc 63.1, #fff on #888 is -68.5.
+    const grey = luminance("#888888");
+    expect(apca(grey, 1)).toBeCloseTo(63.1, 0);
+    expect(apca(1, grey)).toBeCloseTo(68.5, 0);
+  });
+
+  it("prefers white on a mid blue, where WCAG 2 preferred black", () => {
+    const sky = luminance("#6f93bd");
+    expect(apca(1, sky)).toBeGreaterThan(apca(0, sky));
+  });
+});
+
+describe("givenWay", () => {
+  it("darkens behind pale words and lifts behind dark ones, only past the mark", () => {
+    expect(givenWay("white", 0.55, 1)).toBeCloseTo(0.15, 6);
+    expect(givenWay("white", 0.1, 1)).toBe(0.1);
+    expect(givenWay("black", 0.04, 1)).toBeCloseTo(0.24, 6);
+    expect(givenWay("black", 0.5, 1)).toBe(0.5);
+    expect(givenWay("white", 0.55, 0)).toBe(0.55);
+  });
+
+  it("lets pale text win beside the sun's bloom once the sky gives way", () => {
+    // A mid-blue sky with the bloom's brightest 5% under the words.
+    const under = [...Array(95).fill(0.22), ...Array(5).fill(0.6)];
+    expect(chooseTone([{ contrast: contrastOn(under), weight: 1 }], null)).toBe("black");
+    expect(chooseTone([{ contrast: contrastOn(under, under, 0.6), weight: 1 }], null)).toBe("white");
+  });
+});
+
 describe("tintFor", () => {
   // What a word over a background of luminance `bg` gets with text of luminance y.
-  const over = (bg: number) => (y: number) => (Math.max(bg, y) + 0.05) / (Math.min(bg, y) + 0.05);
+  const over = (bg: number) => (y: number) => apca(y, bg);
 
   it("tints dark text with the sky's hue when there is contrast to spare", () => {
-    const colour = tintFor("black", "#8fb4dc", over(luminance("#8fb4dc")));
+    const colour = tintFor("black", "#a9c8ea", over(luminance("#a9c8ea")));
     expect(colour).not.toBe("#000000");
     const [r, , b] = [1, 3, 5].map((i) => parseInt(colour.slice(i, i + 2), 16));
     expect(b).toBeGreaterThan(r); // blue from the blue sky
-    expect(over(luminance("#8fb4dc"))(luminance(colour))).toBeGreaterThanOrEqual(4.5);
+    expect(over(luminance("#a9c8ea"))(luminance(colour))).toBeGreaterThanOrEqual(60);
+  });
+
+  it("is as light as dark text can be on a bright sky, not near-black", () => {
+    const sky = "#c4d8ec";
+    const colour = tintFor("black", sky, over(luminance(sky)));
+    const got = over(luminance(sky))(luminance(colour));
+    expect(got).toBeGreaterThanOrEqual(64);
+    expect(got).toBeLessThan(70);
+    expect(luminance(colour)).toBeGreaterThan(0.05);
   });
 
   it("tints pale text warm over a sunset", () => {
     const colour = tintFor("white", "#5a2a1c", over(luminance("#5a2a1c")));
     const [r, , b] = [1, 3, 5].map((i) => parseInt(colour.slice(i, i + 2), 16));
     expect(r).toBeGreaterThan(b);
-    expect(over(luminance("#5a2a1c"))(luminance(colour))).toBeGreaterThanOrEqual(4.5);
+    expect(over(luminance("#5a2a1c"))(luminance(colour))).toBeGreaterThanOrEqual(60);
   });
 
   it("gives way to pure black or white when only they will do", () => {
-    // Mid greys where even pure black or white falls short of 4.5:1.
+    // Mid greys where even pure black or white falls short of Lc 64.
     expect(tintFor("black", "#666666", over(luminance("#666666")))).toBe("#000000");
     expect(tintFor("white", "#a0a0a0", over(luminance("#a0a0a0")))).toBe("#ffffff");
   });

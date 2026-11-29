@@ -15,7 +15,7 @@
  */
 
 import { Prayer, PrayerDayTimes, PrayerLocation } from "./PrayerTimes";
-import { fromOklab, luminance, toOklab } from "./sky";
+import { fromOklab, toOklab } from "./sky";
 
 const RAD = Math.PI / 180;
 const MINUTE = 60_000;
@@ -48,8 +48,12 @@ export const SKY_LOOK = {
   bloom: 0.35,
   /** Wind over the sea, m/s: how rough its small waves are (Cox and Munk). */
   wind: 2,
-  /** How far the sky behind a word is pulled toward what its colour needs. */
-  give: 0.75,
+  /**
+   * The most the sky behind a word is pulled toward what its colour needs.
+   * Each word's patch of the mask says how much of this it takes - only as
+   * much as it needs (giveNeeded).
+   */
+  give: 1,
 } as const;
 
 /** The drawn sun's height at Fajr and at Isha (Diyanet's angles). */
@@ -362,8 +366,32 @@ export type Tone = "black" | "white";
  */
 export const PANE: Record<Tone, number> = { black: 0.38, white: 0.16 };
 
-/** The contrast WCAG asks of body text. */
-export const TARGET_CONTRAST = 4.5;
+/**
+ * The contrast the words need, as APCA's lightness contrast (Lc), the
+ * perceptual measure being drafted for WCAG 3: 60 is its level for text of
+ * this size and weight. WCAG 2's ratio was used first, and it is known to be
+ * wrong on mid tones - it said only near-black read on a midday sky that
+ * white reads on far better - so the text came out black.
+ */
+export const TARGET_CONTRAST = 60;
+
+/**
+ * APCA's lightness contrast of text of luminance `text` on a background of
+ * luminance `bg` (APCA-W3 0.0.98G), as a magnitude from 0 to about 106,
+ * whichever way round. The luminances are APCA's own (apcaLuminance,
+ * luminancesUnder), not WCAG 2's.
+ */
+export function apca(text: number, bg: number): number {
+  const soft = (y: number) => (y < 0.022 ? y + Math.pow(0.022 - y, 1.414) : y);
+  const t = soft(Math.max(0, text));
+  const b = soft(Math.max(0, bg));
+  if (b > t) {
+    const s = (Math.pow(b, 0.56) - Math.pow(t, 0.57)) * 1.14;
+    return s < 0.1 ? 0 : (s - 0.027) * 100;
+  }
+  const s = (Math.pow(b, 0.65) - Math.pow(t, 0.62)) * 1.14;
+  return s > -0.1 ? 0 : -(s + 0.027) * 100;
+}
 
 /** sRGB channel, 0 to 255, to linear light. */
 export function linear(channel: number): number {
@@ -372,6 +400,19 @@ export function linear(channel: number): number {
 }
 
 const LINEAR = Array.from({ length: 256 }, (_, i) => linear(i));
+
+/** A channel, 0 to 255, as APCA linearises it: a plain 2.4 power. */
+const APCA_LINEAR = Array.from({ length: 256 }, (_, i) => Math.pow(i / 255, 2.4));
+
+/** APCA's luminance of a #rrggbb colour. */
+export function apcaLuminance(hex: string): number {
+  const n = parseInt(hex.slice(1), 16);
+  return (
+    0.2126729 * APCA_LINEAR[(n >> 16) & 255] +
+    0.7151522 * APCA_LINEAR[(n >> 8) & 255] +
+    0.072175 * APCA_LINEAR[n & 255]
+  );
+}
 
 /** A sorted list of the relative luminance of every other pixel in a box. */
 export type Pixels = {
@@ -406,7 +447,9 @@ export function luminancesUnder(
         g += (255 - g) * pane;
         b += (255 - b) * pane;
       }
-      out.push(0.2126 * LINEAR[r | 0] + 0.7152 * LINEAR[g | 0] + 0.0722 * LINEAR[b | 0]);
+      out.push(
+        0.2126729 * APCA_LINEAR[r | 0] + 0.7151522 * APCA_LINEAR[g | 0] + 0.072175 * APCA_LINEAR[b | 0]
+      );
     }
   }
   return out.sort((a, b) => a - b);
@@ -423,20 +466,36 @@ function percentile(sorted: number[], q: number): number {
  */
 export function contrastOn(
   forBlack: number[],
-  forWhite: number[] = forBlack
+  forWhite: number[] = forBlack,
+  give = 0
 ): Record<Tone, number> {
   return {
-    black: (percentile(forBlack, 0.05) + 0.05) / 0.05,
-    white: 1.05 / (percentile(forWhite, 0.95) + 0.05),
+    black: apca(0, givenWay("black", percentile(forBlack, 0.05), give)),
+    white: apca(1, givenWay("white", percentile(forWhite, 0.95), give)),
   };
+}
+
+/**
+ * A background's luminance once the sky has given way behind words of that
+ * tone at strength `give`, as the shader does it: pulled down toward 0.15
+ * behind pale words, lifted toward 0.24 behind dark ones, only where it is
+ * past that. Judged this way, each colour is weighed against the sky it will
+ * actually be read on: judged on the raw sky, the sun's bloom beside the
+ * countdown ruled pale text out, though the sky darkens behind it.
+ */
+export function givenWay(tone: Tone, bg: number, give: number): number {
+  if (give <= 0) return bg;
+  return tone === "white"
+    ? bg > 0.15 ? bg - give * (bg - 0.15) : bg
+    : bg < 0.24 ? bg + give * (0.24 - bg) : bg;
 }
 
 /** A word as judged: what each colour gets, and how much it counts (its size). */
 export type JudgedWord = { contrast: Record<Tone, number>; weight: number };
 
 /**
- * One colour for every word on the card. The colour that leaves the smaller
- * total shortfall below 4.5:1 wins, each word counted by the square root of
+ * One colour for every word in a group. The colour that leaves the smaller
+ * total shortfall below TARGET_CONTRAST wins, each word counted by the square root of
  * its area. The colour already on the card is kept until the other is
  * clearly better, so it does not flip back and forth as the sky changes or
  * the sea glints.
@@ -450,7 +509,7 @@ export function chooseTone(words: ReadonlyArray<JudgedWord>, current: Tone | nul
   const best: Tone = short.black <= short.white ? "black" : "white";
   if (current == null) return best;
   const other: Tone = current === "black" ? "white" : "black";
-  return short[other] < short[current] * 0.7 - 1 ? other : current;
+  return short[other] < short[current] * 0.7 - 8 ? other : current;
 }
 
 /** The mean colour under some boxes, every second pixel each way, as #rrggbb. */
@@ -497,42 +556,58 @@ export function contrastFor(
   tone: Tone,
   y: number,
   forBlack: number[],
-  forWhite: number[] = forBlack
+  forWhite: number[] = forBlack,
+  give = 0
 ): number {
   return tone === "black"
-    ? (percentile(forBlack, 0.05) + 0.05) / (y + 0.05)
-    : (y + 0.05) / (percentile(forWhite, 0.95) + 0.05);
+    ? apca(y, givenWay("black", percentile(forBlack, 0.05), give))
+    : apca(y, givenWay("white", percentile(forWhite, 0.95), give));
 }
 
-/** How deep a dark tint is, and how pale a light one, in OKLab lightness. */
-export const TINT_LIGHTNESS: Record<Tone, number> = { black: 0.25, white: 0.97 };
 /** The most colour a tint takes from the sky behind it, as OKLab chroma. */
-export const TINT_CHROMA: Record<Tone, number> = { black: 0.07, white: 0.035 };
+export const TINT_CHROMA: Record<Tone, number> = { black: 0.13, white: 0.05 };
 /** The share of the background's own chroma a tint keeps, up to that. */
-export const TINT_SHARE: Record<Tone, number> = { black: 0.8, white: 0.5 };
+export const TINT_SHARE: Record<Tone, number> = { black: 1.6, white: 0.6 };
+/**
+ * The least colour a tint has, wherever the sky has a hue at all: deep text
+ * on a pale, greyish sky has to be very dark to read, and with only the
+ * sky's own little colour it looked black; with this it reads as navy.
+ */
+export const TINT_FLOOR: Record<Tone, number> = { black: 0.09, white: 0.02 };
+/**
+ * The contrast a tint aims for: a little over TARGET_CONTRAST, since the sky
+ * moves under the words between judgings.
+ */
+export const TINT_CONTRAST = 64;
 
 /**
- * The text colour for a group of words: a tint of what is behind them, the
- * background's hue at a deep or pale lightness, so the text looks lit by the
- * same sky rather than printed on it. `meets` says what the words would get
- * with a colour of luminance y, the weakest of them; the tint is moved
- * toward pure black or white, a tenth at a time, until they get 4.5:1, or as
- * much as pure black or white would. So it is never worse than the pure
- * colour, and as coloured as the contrast allows.
+ * The text colour for a group of words: the background's own hue, as light
+ * as dark text can be, or as dark as light text can be, while the words still
+ * read at TINT_CONTRAST against the worst of what is behind them. So on a
+ * bright sky the text is a clear mid blue rather than near-black, on a dimmer
+ * one it is deeper, and where only pure black or white will do, it is that.
+ * `meets` says what the weakest word would get with a colour of luminance y.
+ * Never worse than the pure colour: the goal is capped at what that gets.
  */
 export function tintFor(tone: Tone, background: string, meets: (y: number) => number): string {
   const pure = tone === "black" ? "#000000" : "#ffffff";
   const [, a, b] = toOklab(background);
   const chroma = Math.hypot(a, b);
-  const keep = chroma > 1e-4 ? Math.min(chroma * TINT_SHARE[tone], TINT_CHROMA[tone]) / chroma : 0;
-  const tint: [number, number, number] = [TINT_LIGHTNESS[tone], a * keep, b * keep];
-  const goal = Math.min(TARGET_CONTRAST, meets(tone === "black" ? 0 : 1));
-  const end = toOklab(pure);
-  for (let i = 0; i <= 10; i++) {
-    const f = i / 10;
-    const colour = fromOklab([0, 1, 2].map((k) => tint[k] + (end[k] - tint[k]) * f) as [number, number, number]);
-    if (f === 1) return pure;
-    if (meets(luminance(colour)) >= goal) return colour;
+  const want = Math.min(
+    Math.max(chroma * TINT_SHARE[tone], chroma > 0.012 ? TINT_FLOOR[tone] : 0),
+    TINT_CHROMA[tone]
+  );
+  const keep = chroma > 1e-4 ? want / chroma : 0;
+  const goal = Math.min(TINT_CONTRAST, meets(tone === "black" ? 0 : 1));
+  // From the middle out to the extreme, the first lightness that reads. The
+  // colour fades as it nears the end, so pure black or white is the last step.
+  const steps = 40;
+  for (let i = 0; i <= steps; i++) {
+    const f = i / steps;
+    const L = tone === "black" ? 0.62 * (1 - f) : 0.82 + 0.18 * f;
+    const c = keep * (1 - f * f * f);
+    const colour = fromOklab([L, a * c, b * c]);
+    if (meets(apcaLuminance(colour)) >= goal) return colour;
   }
   return pure;
 }
@@ -542,7 +617,7 @@ export function tintFor(tone: Tone, background: string, meets: (y: number) => nu
  * to 1: only as strong as the shortfall that is still left. A last resort.
  */
 export function haloFor(contrast: number): number {
-  const need = Math.max(0, (TARGET_CONTRAST - contrast) / 3);
+  const need = Math.max(0, (TARGET_CONTRAST - contrast) / 30);
   return need <= 0 ? 0 : Math.min(1, 0.2 + need);
 }
 
@@ -559,7 +634,7 @@ export function haloShadow(tone: Tone, strength: number): string {
  * only as far as the weakest word on the card can spare.
  */
 export function dimFor(lowest: number): number {
-  return lowest >= 7 ? 0.72 : lowest >= 5.5 ? 0.85 : 1;
+  return lowest >= 90 ? 0.72 : lowest >= 75 ? 0.85 : 1;
 }
 
 // ---------------------------------------------------------------------------
@@ -568,7 +643,7 @@ export function dimFor(lowest: number): number {
 /** The give-way mask is drawn at this share of the card's size, then blurred. */
 export const MASK_SCALE = 1 / 4;
 /** Each word's patch reaches this far past its box, in card px. */
-export const MASK_PAD = 4;
+export const MASK_PAD = 10;
 /** The box blur's radius, in mask px; run three times over, near a Gaussian. */
 export const MASK_BLUR = 3;
 
@@ -581,19 +656,26 @@ export const MASK_BLUR = 3;
  */
 export function giveWayMask(
   card: { width: number; height: number },
-  words: ReadonlyArray<{ box: { left: number; top: number; right: number; bottom: number }; tone: Tone }>
+  words: ReadonlyArray<{
+    box: { left: number; top: number; right: number; bottom: number };
+    tone: Tone;
+    /** How much of the give-way this patch takes, 0 to 1. */
+    strength?: number;
+  }>
 ): { data: Uint8Array; width: number; height: number } {
   const width = Math.max(2, Math.round(card.width * MASK_SCALE));
   const height = Math.max(2, Math.round(card.height * MASK_SCALE));
   let red: Float32Array = new Float32Array(width * height);
   let green: Float32Array = new Float32Array(width * height);
-  for (const { box, tone } of words) {
+  for (const { box, tone, strength = 1 } of words) {
     const plane = tone === "white" ? red : green;
+    const value = 255 * Math.max(0, Math.min(1, strength));
     const x0 = Math.max(0, Math.round((box.left - MASK_PAD) * MASK_SCALE));
     const x1 = Math.min(width, Math.round((box.right + MASK_PAD) * MASK_SCALE));
     const y0 = Math.max(0, Math.round((box.top - MASK_PAD) * MASK_SCALE));
     const y1 = Math.min(height, Math.round((box.bottom + MASK_PAD) * MASK_SCALE));
-    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) plane[y * width + x] = 255;
+    for (let y = y0; y < y1; y++)
+      for (let x = x0; x < x1; x++) plane[y * width + x] = Math.max(plane[y * width + x], value);
   }
   for (let i = 0; i < 3; i++) {
     red = boxBlur(red, width, height, MASK_BLUR);
@@ -606,6 +688,48 @@ export function giveWayMask(
     data[i * 4 + 3] = 255;
   }
   return { data, width, height };
+}
+
+/**
+ * How much give-way a word needs, 0 to 1: the least that brings it to
+ * TINT_CONTRAST (or as near as full strength can), found by halving.
+ * `got(give)` is what the word gets with the sky given way that far.
+ */
+export function giveNeeded(got: (give: number) => number): number {
+  if (got(0) >= TINT_CONTRAST) return 0;
+  if (got(1) < TINT_CONTRAST) return 1;
+  let lo = 0;
+  let hi = 1;
+  for (let i = 0; i < 8; i++) {
+    const mid = (lo + hi) / 2;
+    if (got(mid) >= TINT_CONTRAST) hi = mid;
+    else lo = mid;
+  }
+  return hi;
+}
+
+/** The share of full give-way a tint is chosen to leave room for: the rest is kept for the words in the glare. */
+export const TINT_GIVE = 0.5;
+
+/**
+ * How strongly the sky gives way under a box, from 0 to 1: the mask's red
+ * plane (giveWayMask) read over the box, at the weaker end - its fifth
+ * lowest in twenty - since a word's edges sit where the blurred patch is
+ * fading and the worst pixels there are the ones that count.
+ */
+export function maskUnder(
+  mask: { data: Uint8Array; width: number; height: number },
+  box: { left: number; top: number; right: number; bottom: number }
+): number {
+  const x0 = Math.max(0, Math.floor(box.left * MASK_SCALE));
+  const x1 = Math.min(mask.width, Math.ceil(box.right * MASK_SCALE));
+  const y0 = Math.max(0, Math.floor(box.top * MASK_SCALE));
+  const y1 = Math.min(mask.height, Math.ceil(box.bottom * MASK_SCALE));
+  const values: number[] = [];
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) values.push(mask.data[(y * mask.width + x) * 4]);
+  if (values.length === 0) return 0;
+  values.sort((a, b) => a - b);
+  return values[Math.floor(values.length * 0.25)] / 255;
 }
 
 /** One horizontal and one vertical pass of a box blur, edges counted as black. */

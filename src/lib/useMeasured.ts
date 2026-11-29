@@ -13,6 +13,11 @@ import { RefObject, useLayoutEffect, useState } from "react";
  *
  * `deps` are anything that changes what there is to measure without
  * resizing the element itself, such as the element appearing at all.
+ *
+ * Nothing is measured while the element has no layout - its page hidden
+ * behind another, which Ionic does with display: none - and the last answer
+ * stands. Measured there, nothing fit, so the home card went to two rows of
+ * three behind settings and came back with its sky drawn for that layout.
  */
 export function useMeasured<T extends HTMLElement>(
   ref: RefObject<T | null>,
@@ -24,7 +29,10 @@ export function useMeasured<T extends HTMLElement>(
   useLayoutEffect(() => {
     const element = ref.current;
     if (element == null) return;
-    const update = () => setAnswer(measure(element));
+    const update = () => {
+      if (element.getClientRects().length === 0) return;
+      setAnswer(measure(element));
+    };
     update();
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(update);
