@@ -616,10 +616,13 @@ export function tintFor(tone: Tone, background: string, meets: (y: number) => nu
  * The halo a word gets once the sky has given way, as a strength from 0 (none)
  * to 1: only as strong as the shortfall that is still left. A last resort.
  */
-export function haloFor(contrast: number): number {
-  const need = Math.max(0, (TARGET_CONTRAST - contrast) / 30);
-  return need <= 0 ? 0 : Math.min(1, 0.2 + need);
+export function haloFor(contrast: number, target = TARGET_CONTRAST): number {
+  const need = Math.max(0, (target - contrast) / 30);
+  return need <= 0 ? 0 : Math.min(HALO_CAP, 0.2 + need);
 }
+
+/** The strongest halo: past it the halo read as a smudge of its own. */
+export const HALO_CAP = 0.6;
 
 /** The CSS text-shadow for a halo of that strength behind text of that colour. */
 export function haloShadow(tone: Tone, strength: number): string {
@@ -643,7 +646,7 @@ export function dimFor(lowest: number): number {
 /** The give-way mask is drawn at this share of the card's size, then blurred. */
 export const MASK_SCALE = 1 / 4;
 /** Each word's patch reaches this far past its box, in card px. */
-export const MASK_PAD = 10;
+export const MASK_PAD = 6;
 /** The box blur's radius, in mask px; run three times over, near a Gaussian. */
 export const MASK_BLUR = 3;
 
@@ -691,18 +694,36 @@ export function giveWayMask(
 }
 
 /**
- * How much give-way a word needs, 0 to 1: the least that brings it to
- * TINT_CONTRAST (or as near as full strength can), found by halving.
- * `got(give)` is what the word gets with the sky given way that far.
+ * The contrast a word needs, by its size: APCA asks Lc 60 of text this
+ * size, and Lc 45 of large text such as the countdown.
  */
-export function giveNeeded(got: (give: number) => number): number {
-  if (got(0) >= TINT_CONTRAST) return 0;
-  if (got(1) < TINT_CONTRAST) return 1;
+export function targetFor(role: string): number {
+  return role.startsWith("remaining") ? LARGE_TARGET_CONTRAST : TARGET_CONTRAST;
+}
+
+/** APCA's level for large text: the countdown. */
+export const LARGE_TARGET_CONTRAST = 45;
+
+/**
+ * The most of the give-way any word takes. Beside the sun a word can need
+ * all of it, and at full strength the sky darkened to a heavy smudge behind
+ * the words; past this a word is left a little short, and gets a faint halo.
+ */
+export const GIVE_CAP = 0.55;
+
+/**
+ * How much give-way a word needs, 0 to GIVE_CAP: the least that brings it to
+ * `target` (or as near as the cap allows), found by halving. `got(give)` is
+ * what the word gets with the sky given way that far.
+ */
+export function giveNeeded(got: (give: number) => number, target = TARGET_CONTRAST): number {
+  if (got(0) >= target) return 0;
+  if (got(GIVE_CAP) < target) return GIVE_CAP;
   let lo = 0;
-  let hi = 1;
+  let hi = GIVE_CAP;
   for (let i = 0; i < 8; i++) {
     const mid = (lo + hi) / 2;
-    if (got(mid) >= TINT_CONTRAST) hi = mid;
+    if (got(mid) >= target) hi = mid;
     else lo = mid;
   }
   return hi;

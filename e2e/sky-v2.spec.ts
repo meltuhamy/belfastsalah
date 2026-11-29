@@ -125,8 +125,18 @@ test("colours the sky's words and the strip, each one colour that reads at Lc 60
   expect(luminanceOf(countdown)).toBeGreaterThan(0.4);
   // One colour along the whole strip.
   expect(new Set(strip).size).toBe(1);
-  const contrast = Number(await card(page).getAttribute("data-real-sky-contrast"));
-  expect(contrast).toBeGreaterThanOrEqual(55);
+  // Every word against its own target - the countdown, large, needs Lc 45 -
+  // except the line beside the sun's glare, left a little short rather than
+  // darken the sky behind it to a smudge; it gets a faint halo instead.
+  const words = Object.fromEntries(
+    ((await card(page).getAttribute("data-real-sky-words")) ?? "")
+      .split(" ")
+      .map((e) => e.split(":"))
+      .map(([role, lc]) => [role, Number(lc)])
+  );
+  expect(words["label-0"]).toBeGreaterThanOrEqual(60);
+  expect(words["remaining-0"]).toBeGreaterThanOrEqual(45);
+  expect(words["since-0"]).toBeGreaterThanOrEqual(30);
   // The strip has no halos: the sea gives way behind it instead.
   const shadows = await page
     .getByTestId("strip-cell")

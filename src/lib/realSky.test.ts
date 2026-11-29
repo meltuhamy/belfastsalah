@@ -28,6 +28,9 @@ import {
   apca,
   apcaLuminance as luminance,
   givenWay,
+  giveNeeded,
+  targetFor,
+  GIVE_CAP,
   tintFor,
   averageUnder,
   WATER_START,
@@ -300,8 +303,10 @@ describe("the text colour", () => {
   it("only gives a halo for the shortfall left, and fades the others as far as can be spared", () => {
     expect(haloFor(60)).toBe(0);
     expect(haloFor(75)).toBe(0);
-    expect(haloFor(45)).toBeCloseTo(0.7, 6);
-    expect(haloFor(10)).toBe(1);
+    expect(haloFor(50)).toBeCloseTo(0.2 + 1 / 3, 6);
+    expect(haloFor(10)).toBe(0.6);
+    // The countdown, large text, needs only Lc 45.
+    expect(haloFor(50, 45)).toBe(0);
     expect(dimFor(95)).toBe(0.72);
     expect(dimFor(80)).toBe(0.85);
     expect(dimFor(60)).toBe(1);
@@ -365,6 +370,22 @@ describe("apca", () => {
   it("prefers white on a mid blue, where WCAG 2 preferred black", () => {
     const sky = luminance("#6f93bd");
     expect(apca(1, sky)).toBeGreaterThan(apca(0, sky));
+  });
+});
+
+describe("giveNeeded", () => {
+  it("gives only what a word needs, and never past the cap", () => {
+    const got = (g: number) => 40 + g * 40;
+    expect(giveNeeded(() => 70)).toBe(0);
+    expect(giveNeeded(got)).toBeCloseTo(0.5, 1);
+    expect(giveNeeded(() => 10)).toBe(GIVE_CAP);
+    // Large text: less is needed.
+    expect(giveNeeded(got, 45)).toBeLessThan(0.2);
+  });
+
+  it("asks less of the countdown, which is large text", () => {
+    expect(targetFor("remaining-0")).toBe(45);
+    expect(targetFor("since-0")).toBe(60);
   });
 });
 

@@ -853,9 +853,13 @@ Rayleigh, Mie and ozone - lit by the real sun over the timetable's place
   deep text reads as navy, not black. Then the sky gives way behind each
   word only as much as that word needs (`giveNeeded`, the mask's strength
   per patch), and in one band behind the whole strip as much as its neediest
-  word needs; so words with contrast to spare have no haze, and those in the
-  glare get it. Only the sky's words get a halo, if still short. The card
-  writes `data-real-sky-contrast` (the weakest word's Lc),
+  word needs; so words with contrast to spare have no haze. Each word is held
+  to its own target (`targetFor`): Lc 60, and APCA's Lc 45 for the large
+  countdown. The give-way stops at `GIVE_CAP` and the halo at `HALO_CAP`:
+  beside the sun a word can need everything, and at full strength the sky
+  darkened to a heavy smudge behind the words; past the caps a word is left
+  a little short. Only the sky's words get a halo; the strip never does. The
+  card writes `data-real-sky-contrast` (the weakest word's Lc),
   `data-real-sky-weakest` and `data-real-sky-words` (every word's).
 - **Drawn with three.js**, in the main bundle (`realSkyRenderer.ts` is the
   only module that imports three), so the sky is made as soon as the card

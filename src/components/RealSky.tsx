@@ -17,6 +17,8 @@ import {
   averageUnder,
   maskUnder,
   giveNeeded,
+  targetFor,
+  TARGET_CONTRAST,
   TINT_GIVE,
   chooseTone,
   contrastFor,
@@ -483,6 +485,12 @@ const RealSky: React.FC<Props> = ({
     // The most each word could have: the mask's strength under it, where
     // its patch is full.
     const reaches = new Map(words.map((w) => [w, SKY_LOOK.give * maskUnder(reach, w.box)]));
+    // A word's contrast as if its target were TARGET_CONTRAST, so the
+    // countdown, which needs only Lc 45, is weighed fairly with the rest.
+    const lift = (c: Record<Tone, number>, w: Word) => {
+      const by = TARGET_CONTRAST - targetFor(w.role);
+      return { black: c.black + by, white: c.white + by };
+    };
     const tones = {} as Record<Group, Tone>;
     const colours = {} as Record<Group, string>;
     const unders = new Map<Word, { forBlack: number[]; forWhite: number[] }>();
@@ -493,7 +501,8 @@ const RealSky: React.FC<Props> = ({
         const u = under(raw, word, null);
         unders.set(word, u);
         return {
-          contrast: contrastOn(u.forBlack, u.forWhite, reaches.get(word)),
+          // Counted against its own target: large text needs less.
+          contrast: lift(contrastOn(u.forBlack, u.forWhite, reaches.get(word)), word),
           weight: Math.sqrt(
             Math.max(1, (word.box.right - word.box.left) * (word.box.bottom - word.box.top))
           ),
@@ -513,7 +522,9 @@ const RealSky: React.FC<Props> = ({
         (y) =>
           Math.min(
             ...mine.map((w, i) =>
-              contrastFor(tone, y, judgedOn[i].forBlack, judgedOn[i].forWhite, TINT_GIVE * reaches.get(w)!)
+              contrastFor(tone, y, judgedOn[i].forBlack, judgedOn[i].forWhite, TINT_GIVE * reaches.get(w)!) +
+              TARGET_CONTRAST -
+              targetFor(w.role)
             )
           )
       );
@@ -538,7 +549,7 @@ const RealSky: React.FC<Props> = ({
       const group = groupOf(w);
       const u = paned.get(group)![words.filter((x) => groupOf(x) === group).indexOf(w)];
       const y = apcaLuminance(colours[group]);
-      return giveNeeded((g) => contrastFor(tones[group], y, u.forBlack, u.forWhite, g * reaches.get(w)!));
+      return giveNeeded((g) => contrastFor(tones[group], y, u.forBlack, u.forWhite, g * reaches.get(w)!), targetFor(w.role));
     };
     const skyWords = words.filter((w) => groupOf(w) === "sky");
     r.setMask(
@@ -567,7 +578,7 @@ const RealSky: React.FC<Props> = ({
         lowest = got;
         weakest = word.role;
       }
-      halos.set(word.role, group === "sky" ? haloShadow(tone, haloFor(got)) : "none");
+      halos.set(word.role, group === "sky" ? haloShadow(tone, haloFor(got, targetFor(word.role))) : "none");
     });
     judged.current.halos = halos;
     for (const word of wordsOn(card)) {
