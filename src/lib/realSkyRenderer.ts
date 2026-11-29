@@ -106,6 +106,8 @@ export class RealSkyRenderer {
   private skyScale = SKY_SCALE;
   private fadeMs = SKY_FADE_MS;
   private lost = false;
+  /** Set by dispose: nothing is drawn or read back after it. */
+  private disposed = false;
   /**
    * Whether WebGL is drawn by the CPU here (SwiftShader, llvmpipe and the
    * like: headless browsers, and the odd phone without a working GPU
@@ -378,7 +380,7 @@ export class RealSkyRenderer {
    * how far the sky gives way behind the words.
    */
   draw(time: number, give: number): void {
-    if (this.current == null || this.lost) return;
+    if (this.current == null || this.lost || this.disposed) return;
     const { w, h, scale } = this.fit();
     this.refreshSky(w, h, scale);
     this.sized(w, h, scale);
@@ -393,7 +395,7 @@ export class RealSkyRenderer {
    * is over, not as it is this instant.
    */
   async judgeFrame(time: number, give: number, settled = false): Promise<Pixels | null> {
-    if (this.current == null || this.lost) return null;
+    if (this.current == null || this.lost || this.disposed) return null;
     const { w, h, scale } = this.fit();
     this.refreshSky(w, h, scale);
     const jw = Math.max(1, this.canvas.clientWidth);
@@ -405,7 +407,15 @@ export class RealSkyRenderer {
     this.renderer.render(this.scene, this.camera);
     this.renderer.setRenderTarget(null);
     const raw = new Uint8Array(jw * jh * 4);
-    await this.renderer.readRenderTargetPixelsAsync(this.judgeTarget, 0, 0, jw, jh, raw);
+    try {
+      await this.renderer.readRenderTargetPixelsAsync(this.judgeTarget, 0, 0, jw, jh, raw);
+    } catch {
+      // The context was lost while the GPU finished: its fence fails, and
+      // three rejects. Nothing to judge; the next minute tries again.
+      return null;
+    }
+    // Disposed, or the context lost, while the read was under way.
+    if (this.disposed || this.lost) return null;
     const data = new Uint8Array(jw * jh * 4);
     const row = jw * 4;
     for (let y = 0; y < jh; y++) {
@@ -418,9 +428,15 @@ export class RealSkyRenderer {
    * Lets go of what it holds on the GPU. The context itself is left to the
    * canvas, which hands the same one to the next renderer made on it (React's
    * development double mount, for one): losing it here would leave that one a
-   * dead context.
+   * dead context. A canvas already out of the document gets no next renderer,
+   * so its context is let go at once rather than whenever the canvas is
+   * collected: browsers keep only about sixteen, and lose the oldest - which
+   * can be the home card's - when there are more (the day card preview makes
+   * one each time it is opened or its place changes).
    */
   dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
     this.canvas.removeEventListener("webglcontextlost", this.onLost);
     this.canvas.removeEventListener("webglcontextrestored", this.onRestored);
     this.sky.forEach((t) => t.dispose());
@@ -429,6 +445,7 @@ export class RealSkyRenderer {
     this.maskPrev.dispose();
     this.standIn.dispose();
     this.material.dispose();
+    if (!this.canvas.isConnected) this.renderer.forceContextLoss();
     this.renderer.dispose();
   }
 }

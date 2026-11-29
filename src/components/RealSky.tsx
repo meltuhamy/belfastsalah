@@ -55,6 +55,15 @@ const GROUPS: ReadonlyArray<Group> = ["sky", "strip"];
 /** The strip's cells are one group, on the sea; everything else is on the sky. */
 const groupOf = (word: Word): Group => (word.role.startsWith("cell-") ? "strip" : "sky");
 
+/** Takes the halos off every word on the card, judged or not. */
+function clearHalos(card: HTMLElement): void {
+  card
+    .querySelectorAll<HTMLElement>(
+      ".PrayerDayCard__label, .PrayerDayCard__remaining, .PrayerDayCard__since, .PrayerDayCard__meta > p, [data-testid=strip-cell]"
+    )
+    .forEach((el) => el.style.removeProperty("text-shadow"));
+}
+
 function wordsOn(card: HTMLElement): Word[] {
   const origin = card.getBoundingClientRect();
   const boxOf = (el: Element): Box | null => {
@@ -280,6 +289,9 @@ const RealSky: React.FC<Props> = ({
       observer?.disconnect();
       made?.dispose();
       renderer.current = null;
+      // The halos are inline styles on the card's own words, which outlive
+      // this sky: left on, a theme chosen after Sea kept them.
+      if (card != null) clearHalos(card);
     };
     // Made once, on mount.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -378,7 +390,9 @@ const RealSky: React.FC<Props> = ({
     const view = viewAt(inputs.current);
     r.setView(view);
 
-    const key = `${lit}|${layoutVersion}|${contentKey}|${box.width}x${box.height}|${box.horizon}|${racing}`;
+    // The times too: the last day's stand while the next day's load
+    // (useSkyTimes), and a judging on them is done again once they arrive.
+    const key = `${lit}|${times.fajr}|${layoutVersion}|${contentKey}|${box.width}x${box.height}|${box.horizon}|${racing}`;
     const due =
       !racing || performance.now() - judged.current.at >= RACING_JUDGE_MS;
     if (key !== judged.current.key && due) {

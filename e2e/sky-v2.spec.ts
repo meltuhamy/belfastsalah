@@ -82,6 +82,12 @@ test("switches between Sea and Sky", async ({ page }) => {
   await goHome(page);
   await expect(page.getByTestId("real-sky")).toHaveCount(0);
   await expect(page.getByTestId("sun")).toHaveCount(1);
+  // Sea's halos are inline on the card's words; none outlives its sky.
+  const shadows = await card(page)
+    .locator(".PrayerDayCard__label, .PrayerDayCard__remaining, [data-testid=strip-cell]")
+    .evaluateAll((all) => all.map((el) => (el as HTMLElement).style.textShadow));
+  expect(shadows.length).toBeGreaterThan(0);
+  expect(shadows.filter((s) => s !== "")).toEqual([]);
 
   await openSettings(page);
   await chooseFromSelect(page, "[data-testid=theme-select]", "Sea");
@@ -202,6 +208,22 @@ test("keeps the horizon on the timeline's row at twice the text size", async ({ 
       return Math.abs(h.drawn - h.expected) < 0.6;
     })
     .toBe(true);
+});
+
+test("keeps its sky, the same canvas, as the day turns at midnight", async ({ page }) => {
+  await pinDate(page, "2026-11-27T20:59:50Z"); // 23:59:50 in Istanbul
+  await setUpIstanbul(page);
+  await judged(page);
+  await page.getByTestId("real-sky-canvas").evaluate((el) => {
+    (el as HTMLElement).dataset.mark = "before-midnight";
+  });
+  const dayOnCard = () => card(page).locator(".PrayerDayCard__meta").first().innerText();
+  const before = await dayOnCard();
+  await page.clock.setFixedTime(new Date("2026-11-27T21:00:20Z")); // 00:00:20
+  await expect.poll(dayOnCard).not.toBe(before);
+  // Give the next day's times time to arrive, then look again.
+  await page.waitForTimeout(1500);
+  await expect(page.getByTestId("real-sky-canvas")).toHaveAttribute("data-mark", "before-midnight");
 });
 
 /** The frames the water's loop has drawn, which the card writes once a second. */
