@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { IonCard, IonCardContent, IonSkeletonText } from "@ionic/react";
 import {
   Prayer,
@@ -28,6 +28,7 @@ import { ADHAN_WINDOW_MS, prayerNow, upcomingPrayer } from "../lib/adhanMoment";
 import LensFlare from "./LensFlare";
 import RealSky from "./RealSky";
 import { SKY_PLACES } from "../lib/realSky";
+import { cardReady } from "../lib/firstPaint";
 import { useSkyTimes } from "../lib/useSkyTimes";
 import { RAY_LAYERS, rayStrength } from "../lib/sunRays";
 import { useMeasured } from "../lib/useMeasured";
@@ -209,7 +210,7 @@ type Props = {
   prev: PrayerTime | null;
   now: Date;
   /**
-   * Sky V2's clock, read every frame: the real one, or the day card
+   * Sea's clock, read every frame: the real one, or the day card
    * preview's own, which runs at its chosen speed between renders.
    */
   clock?: () => number;
@@ -224,6 +225,9 @@ type Props = {
  * is tall on purpose, so in the Sky theme the sun has an arc to travel and the
  * stars room to be seen.
  */
+/** The longest Sea's card hides its words while its sky is made. */
+const REAL_SKY_WAIT_MS = 1500;
+
 const PrayerDayCard: React.FC<Props> = ({
   today,
   next,
@@ -235,18 +239,33 @@ const PrayerDayCard: React.FC<Props> = ({
   const timeZone = useDisplayTimeZone();
   const [settings] = useSettings();
   const uses24 = useUses24Hour(settings);
-  // Sky V2 draws the real sky (RealSky.tsx) with three.js, which loads after
-  // the card first shows. Until it has drawn, and wherever it cannot be - no
-  // WebGL 2 - the card shows the Sky theme's painted sky, which the rest of
-  // the app is tinted from either way.
+  // Sea draws the real sky (RealSky.tsx). Until its words have been judged
+  // against it the card holds its place on the plain sky gradient, words
+  // hidden, so they are never seen in the wrong colour; it shows them after
+  // REAL_SKY_WAIT_MS whatever happens. Where it cannot be drawn - no WebGL 2 -
+  // the card shows the Sky theme's painted sky instead.
   const [realSkyState, setRealSkyState] = useState<
     "loading" | "ready" | "failed"
   >("loading");
   const skyV2 = settings?.theme === "skyV2";
   const skyTimes = useSkyTimes(skyV2 ? today : null);
-  const realSky = skyV2 && realSkyState === "ready";
+  const realSky = skyV2 && realSkyState !== "failed";
+  const waiting = realSky && realSkyState === "loading";
   const paintedSky =
-    settings?.theme === "sky" || (skyV2 && realSkyState !== "ready");
+    settings?.theme === "sky" || (skyV2 && realSkyState === "failed");
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = window.setTimeout(
+      () => setRealSkyState((s) => (s === "loading" ? "ready" : s)),
+      REAL_SKY_WAIT_MS
+    );
+    return () => window.clearTimeout(timer);
+  }, [waiting]);
+  // The splash screen waits for this card (firstPaint.ts).
+  const cardShown = settings != null && !waiting;
+  useEffect(() => {
+    if (cardShown) cardReady();
+  }, [cardShown]);
   // For five minutes after a prayer comes in its adhan is being called: the
   // card says "It's time for Asr" and keeps Asr highlighted (adhanMoment.ts).
   // That prayer also decides what the strip shows, so Isha's five minutes stay
@@ -378,7 +397,9 @@ const PrayerDayCard: React.FC<Props> = ({
         color="primary"
         className={`PrayerDayCard${twoRows ? " PrayerDayCard--rows" : ""}${
           phase?.kind === "fajr" ? " PrayerDayCard--fajr" : ""
-        }${realSky ? " PrayerDayCard--real-sky" : ""}`}
+        }${realSky ? " PrayerDayCard--real-sky" : ""}${
+          waiting ? " PrayerDayCard--real-sky-waiting" : ""
+        }`}
       >
         {/*
         The Sky theme's sun, dawn, Fajr's thread, stars and daytime lens
@@ -447,8 +468,7 @@ const PrayerDayCard: React.FC<Props> = ({
           </span>
         )}
         {/*
-        Sky V2's drawn sky, over the painted one while it fades in; the
-        painted one goes once it has (RealSky.tsx).
+        Sea's drawn sky (RealSky.tsx).
       */}
         {skyV2 &&
           realSkyState !== "failed" &&

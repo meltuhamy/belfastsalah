@@ -9,7 +9,7 @@ import {
   pinDate,
 } from "./support/app";
 
-// Sky V2 (MEL-376): the real sky, drawn with WebGL, on the day card. The
+// Sea, once Sky V2 (MEL-376): the real sky, drawn with WebGL, on the day card. The
 // pixels come from a physical model, so these do not assert colours; they
 // assert what the card decides from them - a colour for the sky's words and
 // one for the strip, judged on the pixels - and where things are: the horizon on the timeline's row.
@@ -26,7 +26,7 @@ const NIGHT = "2026-11-27T19:30:00Z"; // 22:30
 
 const card = (page: Page) => page.locator(".PrayerDayCard");
 
-/** Sets up Istanbul on a new install, which starts on Sky V2. */
+/** Sets up Istanbul on a new install, which starts on Sea. */
 async function setUpIstanbul(page: Page) {
   await openSetup(page);
   await chooseFromSelect(page, LOCATION_SELECT, "Istanbul");
@@ -72,7 +72,7 @@ test("draws the real sky on a new install's day card", async ({ page }) => {
   await expect(page.getByTestId("sun")).toHaveCount(0);
 });
 
-test("switches between Sky V2 and Sky", async ({ page }) => {
+test("switches between Sea and Sky", async ({ page }) => {
   await pinDate(page, AFTERNOON);
   await setUpIstanbul(page);
   await judged(page);
@@ -84,13 +84,13 @@ test("switches between Sky V2 and Sky", async ({ page }) => {
   await expect(page.getByTestId("sun")).toHaveCount(1);
 
   await openSettings(page);
-  await chooseFromSelect(page, "[data-testid=theme-select]", "Sky V2");
+  await chooseFromSelect(page, "[data-testid=theme-select]", "Sea");
   await goHome(page);
   await expect(page.getByTestId("real-sky-canvas")).toBeVisible();
   await judged(page);
 });
 
-test("keeps Sky for someone who chose it before Sky V2", async ({ page }) => {
+test("keeps Sky for someone who chose it before Sea", async ({ page }) => {
   await pinDate(page, AFTERNOON);
   await page.addInitScript(() =>
     localStorage.setItem(

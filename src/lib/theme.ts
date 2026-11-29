@@ -28,11 +28,11 @@ export const themeLabels: Record<Theme, string> = {
   light: "Light",
   dark: "Dark",
   sky: "Sky",
-  skyV2: "Sky V2",
+  skyV2: "Sea",
 };
 
 /**
- * Whether a theme tints the app from the day's sky (sky.ts): Sky, and Sky V2,
+ * Whether a theme tints the app from the day's sky (sky.ts): Sky, and Sea,
  * which draws the real sky on the day card (realSky.ts) and is Sky everywhere
  * else.
  */

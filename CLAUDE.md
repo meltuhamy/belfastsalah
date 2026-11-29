@@ -701,7 +701,7 @@ and there is the test day (`/settings/notifications/test`).
 ## Theming
 
 One setting, `theme`, with five values: `system`, `light`, `dark`, `sky`,
-`skyV2`. `skyV2` is a new install's default (`getDefaultSettings`); someone
+`skyV2` (shown as "Sea"). `skyV2` is a new install's default (`getDefaultSettings`); someone
 who chose `sky` keeps it, and settings saved without a theme migrate to
 `system`, which was the default when they were written, so an upgrade does
 not change the look. There used to be a `maghrib`
@@ -802,9 +802,10 @@ the one calculation the native side does itself:
   a line there - with the haze shallower on short widgets. The screenshot
   tests have a Sky frame before Fajr and one before sunrise.
 
-### Sky V2
+### Sea (Sky V2)
 
-Sky V2 (MEL-376, from the "Real sky" prototype of MEL-375) is Sky everywhere
+Sea - `skyV2` in settings and code, where it was first called Sky V2
+(MEL-376, from the "Real sky" prototype of MEL-375) - is Sky everywhere
 but the day card: the same tints and dark rule (`isSkyTheme`), and on the
 card the real sky, drawn by a physical atmosphere - single scattering,
 Rayleigh, Mie and ozone - lit by the real sun over the timetable's place
@@ -850,11 +851,15 @@ Rayleigh, Mie and ozone - lit by the real sun over the timetable's place
   whole strip, which reads as deeper water. Only the sky's words get a
   halo, if still short; the strip never does. The card writes
   `data-real-sky-contrast`, the weakest word's.
-- **Drawn with three.js**, a chunk of its own (`realSkyRenderer.ts` is the
-  only module that imports three), fetched at start-up when the theme is
-  Sky V2 (`preloadRealSky`, from `App`). The drawn sky fades in over the Sky
-  theme's painted card, which goes once it has (`FADE_IN_MS`); where WebGL 2
-  is missing or the shader will not build, the painted card stays.
+- **Drawn with three.js**, in the main bundle (`realSkyRenderer.ts` is the
+  only module that imports three), so the sky is made as soon as the card
+  mounts: a chunk loaded later left the card on the painted sky with the
+  wrong text colour for a moment at every start. Until its words are judged
+  the card keeps its place on the plain sky gradient with them hidden
+  (`PrayerDayCard--real-sky-waiting`, at most `REAL_SKY_WAIT_MS`), and the
+  phones' splash screen waits for that too (`src/lib/firstPaint.ts`,
+  `HomePage`), at most `CARD_WAIT_MS`. Where WebGL 2 is missing or the
+  shader will not build, the card shows the Sky theme's painted sky.
 - **Nothing steps.** The atmosphere is drawn into one of two half-resolution
   render targets when `skyClock` moves on - once a minute, every five
   seconds around Fajr - and fades in over the last one (`SKY_FADE_MS`).

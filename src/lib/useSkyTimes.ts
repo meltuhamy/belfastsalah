@@ -6,7 +6,7 @@ import { shiftZonedDay } from "./timeZone";
 import { SkyTimes, skyTimesFor } from "./realSky";
 
 /**
- * The times Sky V2 is fitted to (realSky.ts): today's, and the Isha before
+ * The times Sea is fitted to (realSky.ts): today's, and the Isha before
  * and the Fajr after from the neighbouring days, fetched whenever today
  * changes. Null until they are on hand.
  */

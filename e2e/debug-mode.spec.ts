@@ -98,7 +98,7 @@ test.describe("the day card preview", () => {
     await page.goto("/settings/debug/day-card?location=istanbul&theme=sky&at=2026-11-27T15:28&speed=0");
     await expect(page.getByTestId("preview-time")).toHaveText("15:28:00");
     await expect(page.getByRole("button", { name: "Istanbul" })).toHaveAttribute("aria-pressed", "true");
-    // The painted Sky theme, not Sky V2.
+    // The painted Sky theme, not Sea.
     await expect(page.getByTestId("sun")).toHaveCount(1);
   });
 });

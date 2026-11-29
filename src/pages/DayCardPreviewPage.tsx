@@ -119,7 +119,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
  * canvas at each render (the page re-renders at least once a second).
  */
 function waterFps(theme: Theme): string {
-  if (theme !== "skyV2") return "only in Sky V2";
+  if (theme !== "skyV2") return "only in Sea";
   const canvas = document.querySelector<HTMLElement>(
     "[data-testid=day-card-preview-card] [data-testid=real-sky-canvas]"
   );

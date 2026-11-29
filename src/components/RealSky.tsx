@@ -32,7 +32,7 @@ import {
   tintFor,
   viewBearing,
 } from "../lib/realSky";
-import type { RealSkyRenderer } from "../lib/realSkyRenderer";
+import { RealSkyRenderer } from "../lib/realSkyRenderer";
 import { luminance } from "../lib/sky";
 import StarField from "./StarField";
 import LensFlare from "./LensFlare";
@@ -151,21 +151,6 @@ function measure(card: HTMLElement): {
 const reduceMotion = () =>
   window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
-type RendererModule = typeof import("../lib/realSkyRenderer");
-let loading: Promise<RendererModule> | null = null;
-
-/**
- * The renderer and three.js, fetched once. Called at start-up when the theme
- * is Sky V2 (App), so they are usually here before the card asks for them.
- */
-export function preloadRealSky(): Promise<RendererModule> {
-  loading ??= import("../lib/realSkyRenderer");
-  return loading;
-}
-
-/** How long the drawn sky takes to fade in over the painted one. */
-const FADE_IN_MS = 600;
-
 /** At the preview's fast speeds, the text is judged at most this often. */
 const RACING_JUDGE_MS = 500;
 
@@ -201,7 +186,7 @@ type Inputs = {
 };
 
 /**
- * Sky V2's sky (MEL-376): the atmosphere and the sea in a WebGL canvas behind
+ * Sea's sky (MEL-376, once Sky V2): the atmosphere and the sea in a WebGL canvas behind
  * the card's words, with the stars, the lens flare and the sun's rays over it.
  *
  * realSky.ts decides everything; this measures the card, hands the renderer
@@ -216,9 +201,10 @@ type Inputs = {
  *   page visible.
  * - The text colour is judged on a small copy of a frame, read back without
  *   stalling the GPU, so the minute's judging costs no frame.
- * - The renderer, and three.js with it, is a chunk of its own, usually
- *   fetched at start-up (preloadRealSky). The drawn sky fades in over the
- *   painted one, which goes once it has.
+ * - The renderer and three.js are in the main bundle, so the sky is made
+ *   as soon as the card mounts. Until its words have been judged the card
+ *   holds its place on the plain sky gradient with its words hidden
+ *   (onReady), so nothing is seen in the wrong colour.
  *
  * The once-a-second render hands it a new `now`, which changes nothing the
  * frame loop holds.
@@ -257,23 +243,18 @@ const RealSky: React.FC<Props> = ({
   useEffect(() => {
     const el = canvas.current;
     if (el == null) return;
-    let cancelled = false;
     let made: RealSkyRenderer | null = null;
-    preloadRealSky().then(
-      ({ RealSkyRenderer }) => {
-        if (cancelled) return;
-        made = RealSkyRenderer.create(el);
-        if (made == null) {
-          onFail();
-          return;
-        }
-        renderer.current = made;
-        setReady(true);
-      },
-      () => {
-        if (!cancelled) onFail();
-      }
-    );
+    try {
+      made = RealSkyRenderer.create(el);
+    } catch {
+      made = null;
+    }
+    if (made == null) {
+      onFail();
+    } else {
+      renderer.current = made;
+      setReady(true);
+    }
     const card = el.closest<HTMLElement>(".PrayerDayCard");
     const observer =
       typeof ResizeObserver === "undefined"
@@ -292,7 +273,6 @@ const RealSky: React.FC<Props> = ({
     };
     card?.addEventListener("transitionend", settled);
     return () => {
-      cancelled = true;
       card?.removeEventListener("transitionend", settled);
       observer?.disconnect();
       made?.dispose();
@@ -407,11 +387,6 @@ const RealSky: React.FC<Props> = ({
     r.draw(waterTime.current, SKY_LOOK.give);
     kick.current();
 
-    if (!announced.current) {
-      announced.current = true;
-      // Once the drawn sky has faded in over the painted one.
-      window.setTimeout(onReady, reduceMotion() ? 0 : FADE_IN_MS);
-    }
 
     // The layers over the sky: the stars, cut off at the horizon, and the
     // lens flare and rays centred on the disc as drawn.
@@ -519,6 +494,11 @@ const RealSky: React.FC<Props> = ({
               tone: tones.strip,
             },
           ];
+    if (!announced.current) {
+      // The card shows its words once they have their colours.
+      announced.current = true;
+      onReady();
+    }
     r.setMask(
       giveWayMask(box, [
         ...words.filter((w) => groupOf(w) === "sky").map((w) => ({ box: w.box, tone: tones.sky })),

@@ -898,8 +898,24 @@
   (--real-sky-dim), and the highlight's pane is the one the text was judged
   on. Specific enough to win over the Sky theme's rules, which are on too.
 */
-.sky-theme .PrayerDayCard.PrayerDayCard--real-sky {
+.sky-theme .PrayerDayCard.PrayerDayCard--real-sky:not(.PrayerDayCard--real-sky-waiting) {
   background: #13182b;
+}
+
+/*
+  While Sea's sky is made and its words judged, the card keeps its place on
+  the Sky theme's plain gradient, words hidden, so none is seen in the wrong
+  colour; then the words come in with the drawn sky.
+*/
+.PrayerDayCard--real-sky .PrayerDayCard__content {
+  transition: opacity 0.25s ease;
+}
+
+.PrayerDayCard--real-sky-waiting .PrayerDayCard__content {
+  opacity: 0;
+}
+
+.sky-theme .PrayerDayCard.PrayerDayCard--real-sky {
   color: var(--real-sky-text, #fff);
   --pane: var(--real-sky-pane, rgba(255, 255, 255, 0.16));
   --pane-edge: var(--real-sky-pane-edge, rgba(255, 255, 255, 0.32));

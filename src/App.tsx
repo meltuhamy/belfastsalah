@@ -81,7 +81,6 @@ import {
 import { refreshWidgets } from "./lib/widgets";
 import { useThemePreview } from "./lib/themePreview";
 import { setupFromLink } from "./lib/scenarioLink";
-import { preloadRealSky } from "./components/RealSky";
 import DayCardPreviewPage from "./pages/DayCardPreviewPage";
 import FullPageSpinner from "./components/FullPageSpinner";
 import SetupPage from "./pages/SetupPage";
@@ -127,12 +126,6 @@ const App: React.FC = () => {
     preview?.timeZone ?? timetableZoneFor(settings?.location ?? null),
     preview?.now
   );
-
-  // Sky V2's renderer and three.js are a chunk of their own: fetched now, so
-  // they are here by the time the day card asks.
-  useEffect(() => {
-    if (settings?.theme === "skyV2") void preloadRealSky();
-  }, [settings?.theme]);
 
   // Every screen, not just home: the setting is about the app being open.
   useKeepAwake(settings?.keepAwake ?? false);

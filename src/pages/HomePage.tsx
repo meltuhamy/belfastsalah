@@ -18,6 +18,7 @@ import PrayerDayCard from "../components/PrayerDayCard";
 import CenteredMaxWidthContainer from "../components/CenteredMaxWidthContainer";
 import { App } from "@capacitor/app";
 import { SplashScreen } from "@capacitor/splash-screen";
+import { whenCardReady } from "../lib/firstPaint";
 import { shouldPromptForZone } from "../lib/displayZone";
 import { locationNames } from "../lib/PrayerTimeData";
 import { useSettings } from "../lib/useSettings";
@@ -44,7 +45,8 @@ const HomePage: React.FC = () => {
 
   useIonViewDidEnter(() => {
     shouldExitApp = true;
-    SplashScreen.hide();
+    // Once the day card has drawn what it will show (firstPaint.ts).
+    void whenCardReady().then(() => SplashScreen.hide());
   });
 
   useIonViewDidLeave(() => {

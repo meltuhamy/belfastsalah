@@ -21,7 +21,7 @@ describe("isDark", () => {
   });
 });
 
-describe("Sky V2", () => {
+describe("Sea (skyV2)", () => {
   it("is dark and light on Sky's rule", () => {
     for (const nextPrayer of [Prayer.Fajr, Prayer.Duhr, Prayer.Isha, null]) {
       for (const prefersDark of [false, true]) {
