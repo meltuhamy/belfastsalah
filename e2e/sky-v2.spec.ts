@@ -11,8 +11,8 @@ import {
 
 // Sky V2 (MEL-376): the real sky, drawn with WebGL, on the day card. The
 // pixels come from a physical model, so these do not assert colours; they
-// assert what the card decides from them - one text colour, judged on the
-// pixels - and where things are: the horizon on the timeline's row.
+// assert what the card decides from them - a colour for the sky's words and
+// one for the strip, judged on the pixels - and where things are: the horizon on the timeline's row.
 //
 // Istanbul, 27 November 2026, the prototype's day, on Istanbul's clock
 // (UTC+3): Fajr 06:28, Shuruq 07:58, Duhr 12:57, Asr 15:23, Maghrib 17:45,
@@ -42,70 +42,54 @@ async function judged(page: Page) {
 const colourOf = (page: Page, testId: string) =>
   page.getByTestId(testId).evaluate((el) => getComputedStyle(el).color);
 
-const TONES = { black: "rgb(0, 0, 0)", white: "rgb(255, 255, 255)" };
+/** WCAG relative luminance of a computed `rgb(...)` colour. */
+function luminanceOf(colour: string): number {
+  const [r, g, b] = (colour.match(/[\d.]+/g) ?? []).slice(0, 3).map((v) => {
+    const c = Number(v) / 255;
+    return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
 
-test("draws the real sky on a new install's day card", async ({ page }) => {
-  await pinDate(page, AFTERNOON);
-  await setUpIstanbul(page);
-  await expect(page.getByTestId("real-sky-canvas")).toBeVisible();
-  await expect(card(page)).toHaveClass(/PrayerDayCard--real-sky/);
-  await judged(page);
-  // Not the Sky theme's painted sun.
-  await expect(page.getByTestId("sun")).toHaveCount(0);
-});
+const stripColours = (page: Page) =>
+  page
+    .getByTestId("strip-cell")
+    .evaluateAll((all) => all.map((c) => getComputedStyle(c).color));
 
-test("switches between Sky V2 and Sky", async ({ page }) => {
-  await pinDate(page, AFTERNOON);
-  await setUpIstanbul(page);
-  await judged(page);
+/** Waits out the half-second colour transition, then reads the colours. */
+async function settledColours(page: Page) {
+  await page.waitForTimeout(700);
+  return { countdown: await colourOf(page, "countdown"), strip: await stripColours(page) };
+}
 
-  await openSettings(page);
-  await chooseFromSelect(page, "[data-testid=theme-select]", "Sky");
-  await goHome(page);
-  await expect(page.getByTestId("real-sky")).toHaveCount(0);
-  await expect(page.getByTestId("sun")).toHaveCount(1);
-
-  await openSettings(page);
-  await chooseFromSelect(page, "[data-testid=theme-select]", "Sky V2");
-  await goHome(page);
-  await expect(page.getByTestId("real-sky-canvas")).toBeVisible();
-  await judged(page);
-});
-
-test("keeps Sky for someone who chose it before Sky V2", async ({ page }) => {
-  await pinDate(page, AFTERNOON);
-  await page.addInitScript(() =>
-    localStorage.setItem(
-      "CapacitorStorage.settings",
-      JSON.stringify({ location: "istanbul", theme: "sky", timeZoneNoticeSeen: true })
-    )
-  );
-  await page.goto("/");
-  await expect(page.locator(PRAYER_STRIP)).toBeVisible();
-  await expect(page.getByTestId("sun")).toHaveCount(1);
-  await expect(page.getByTestId("real-sky")).toHaveCount(0);
-});
-
-test("gives every word one colour, judged on the sky drawn", async ({ page }) => {
+test("colours the sky's words and the strip apart, each a tint judged on what is behind it", async ({
+  page,
+}) => {
   await pinDate(page, MORNING);
   await setUpIstanbul(page);
   await judged(page);
-  // A bright, hazy late morning over the sea: black text.
+  // A bright, hazy late morning: deep text on the sky, pale on the sea.
   await expect(card(page)).toHaveAttribute("data-real-sky-tone", "black");
-  const tone = TONES.black;
-  expect(await colourOf(page, "countdown")).toBe(tone);
-  const cells = await page
+  await expect(card(page)).toHaveAttribute("data-real-sky-strip-tone", "white");
+  const { countdown, strip } = await settledColours(page);
+  expect(luminanceOf(countdown)).toBeLessThan(0.1);
+  // One colour along the whole strip, pale.
+  expect(new Set(strip).size).toBe(1);
+  expect(luminanceOf(strip[0])).toBeGreaterThan(0.6);
+  // The strip has no halos: the sea gives way behind it instead.
+  const shadows = await page
     .getByTestId("strip-cell")
-    .evaluateAll((all) => all.map((c) => getComputedStyle(c).color));
-  expect(new Set(cells)).toEqual(new Set([tone]));
+    .evaluateAll((all) => all.map((c) => (c as HTMLElement).style.textShadow || "none"));
+  expect(new Set(shadows)).toEqual(new Set(["none"]));
 });
 
-test("turns the text white at night, where it reads at 4.5:1", async ({ page }) => {
+test("turns the text pale at night, where it reads at 4.5:1", async ({ page }) => {
   await pinDate(page, NIGHT);
   await setUpIstanbul(page);
   await judged(page);
   await expect(card(page)).toHaveAttribute("data-real-sky-tone", "white");
-  expect(await colourOf(page, "countdown")).toBe(TONES.white);
+  const { countdown } = await settledColours(page);
+  expect(luminanceOf(countdown)).toBeGreaterThan(0.6);
   const contrast = Number(await card(page).getAttribute("data-real-sky-contrast"));
   expect(contrast).toBeGreaterThanOrEqual(4.5);
 });

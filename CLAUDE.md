@@ -837,11 +837,19 @@ Rayleigh, Mie and ozone - lit by the real sun over the timetable's place
   its words again, where they have come to rest. The card writes its
   bearing to `data-real-sky-bearing`; `sky-v2.spec.ts` samples it through
   Fajr.
-- **Text is one colour**, black or white, judged from the pixels drawn
-  (`chooseTone`): each word against the worst 5% under it, kept until the
-  other colour is clearly better. Then the sky gives way behind the words
-  (`giveWayMask`, read by the shader), and only what is still short gets a
-  halo. The card writes `data-real-sky-tone` and `data-real-sky-contrast`.
+- **Text is two colours**: the words on the sky, and the strip on the sea
+  (`data-real-sky-tone`, `data-real-sky-strip-tone`). Each group is judged
+  from the pixels drawn: first dark or light (`chooseTone`), each word
+  against the worst 5% under it, kept until the other is clearly better;
+  then a tint of what is behind it (`tintFor`) - its hue at a deep or pale
+  lightness, moved toward pure black or white only as far as 4.5:1 needs,
+  so never worse than the pure colour. Pure black and white everywhere
+  read as printed on the sky, and black on the midday sea needed a glow
+  round every number. Then the sky gives way (`giveWayMask`, read by the
+  shader): behind each word on the sky, and in one smooth band behind the
+  whole strip, which reads as deeper water. Only the sky's words get a
+  halo, if still short; the strip never does. The card writes
+  `data-real-sky-contrast`, the weakest word's.
 - **Drawn with three.js**, a chunk of its own (`realSkyRenderer.ts` is the
   only module that imports three), fetched at start-up when the theme is
   Sky V2 (`preloadRealSky`, from `App`). The drawn sky fades in over the Sky
@@ -867,7 +875,8 @@ Rayleigh, Mie and ozone - lit by the real sun over the timetable's place
   Chrome, so CI and this sandbox) it goes no faster than 15: every frame of
   water there is processor time the rest of the page needs, and at the
   screen's rate it starved the keep-awake pill's animation on CI. The day
-  card preview shows the water's frames a second (`data-water-fps`).
+  card preview shows the water's frames a second, its cap and the GPU's
+  name (`data-water-fps`, `data-water-cap`, `data-gpu`).
 - **The sea** is five trains of ripples, 20 m to about 1 m, which become
   a smooth sheen (roughness, for the glint) well before they are a pixel
   fine, over a slow swell of 18 to 50 m waves whose crests wander, so the

@@ -1,3 +1,4 @@
+import { luminance } from "./sky";
 import {
   AsrMethod,
   Prayer,
@@ -25,6 +26,8 @@ import {
   haloFor,
   luminancesUnder,
   nextWaterPace,
+  tintFor,
+  averageUnder,
   WATER_START,
   WaterPace,
   onCard,
@@ -346,6 +349,44 @@ describe("skyTimesFor", () => {
     expect(t.prevIsha).toBe(feb14[Prayer.Isha].time.getTime());
     expect(t.nextFajr).toBe(feb16[Prayer.Fajr].time.getTime());
     expect(new Date(t.fajr).toISOString()).toBe("2026-02-15T05:35:00.000Z");
+  });
+});
+
+describe("tintFor", () => {
+  // What a word over a background of luminance `bg` gets with text of luminance y.
+  const over = (bg: number) => (y: number) => (Math.max(bg, y) + 0.05) / (Math.min(bg, y) + 0.05);
+
+  it("tints dark text with the sky's hue when there is contrast to spare", () => {
+    const colour = tintFor("black", "#8fb4dc", over(luminance("#8fb4dc")));
+    expect(colour).not.toBe("#000000");
+    const [r, , b] = [1, 3, 5].map((i) => parseInt(colour.slice(i, i + 2), 16));
+    expect(b).toBeGreaterThan(r); // blue from the blue sky
+    expect(over(luminance("#8fb4dc"))(luminance(colour))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("tints pale text warm over a sunset", () => {
+    const colour = tintFor("white", "#5a2a1c", over(luminance("#5a2a1c")));
+    const [r, , b] = [1, 3, 5].map((i) => parseInt(colour.slice(i, i + 2), 16));
+    expect(r).toBeGreaterThan(b);
+    expect(over(luminance("#5a2a1c"))(luminance(colour))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("gives way to pure black or white when only they will do", () => {
+    // Mid greys where even pure black or white falls short of 4.5:1.
+    expect(tintFor("black", "#666666", over(luminance("#666666")))).toBe("#000000");
+    expect(tintFor("white", "#a0a0a0", over(luminance("#a0a0a0")))).toBe("#ffffff");
+  });
+});
+
+describe("averageUnder", () => {
+  it("averages in linear light", () => {
+    const data = new Uint8Array([0, 0, 0, 255, 255, 255, 255, 255, 0, 0, 0, 255, 255, 255, 255, 255]);
+    // Every second pixel: only the first column, both black.
+    expect(averageUnder({ data, width: 2, height: 2 }, [{ left: 0, top: 0, right: 1, bottom: 2 }])).toBe("#000000");
+    const two = new Uint8Array([0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255, 255, 0, 0, 0, 255]);
+    expect(
+      averageUnder({ data: two, width: 1, height: 4 }, [{ left: 0, top: 0, right: 1, bottom: 4 }])
+    ).toBe("#bcbcbc");
   });
 });
 
