@@ -12,9 +12,9 @@ const versionRow = (page: Page) => page.getByTestId("version-row");
 
 /** The preview's day card: Ionic keeps the home page's behind it, in the DOM. */
 const previewCard = (page: Page) =>
-  page.locator(".PrayerDayCard:has(~ [data-testid=day-card-preview])");
+  page.locator("[data-testid=day-card-preview-card] .PrayerDayCard");
 const homeCard = (page: Page) =>
-  page.locator(".PrayerDayCard:not(:has(~ [data-testid=day-card-preview]))");
+  page.locator(".PrayerDayCard:not([data-testid=day-card-preview-card] .PrayerDayCard)");
 
 /** Taps the Version row `taps` times, then holds it for `holdMs`. */
 async function unlock(page: Page, taps: number, holdMs: number) {

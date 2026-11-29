@@ -857,13 +857,21 @@ Rayleigh, Mie and ozone - lit by the real sun over the timetable's place
   each new one (`MASK_FADE_MS`), in step with the text's colour transition.
 - **One frame loop** (RealSky.tsx) draws the water and any fade still under
   way, only while the card is on screen and the page visible. The water is
-  drawn every frame the screen draws, slowing to 30, 15, 8 and then none if
-  that makes the page's frames late (`nextWaterPace`); with reduce motion it
-  is still, but fades still run. Where WebGL is drawn by the CPU
-  (`renderer.software`: SwiftShader, llvmpipe - headless Chrome, so CI and
-  this sandbox) it starts at 15: every frame of water there is processor
-  time the rest of the page needs, and at the screen's rate it starved the
-  keep-awake pill's animation on CI.
+  drawn every frame the screen draws, slowing to 30, 15 and 8 if the page's
+  frames come later than 50ms, and speeding up again after about five
+  seconds on time (`nextWaterPace`); with reduce motion it is still, but
+  fades still run. Late is a fixed gap on purpose: judged against the
+  shortest gap seen, a phone moving its screen between 120 and 60 Hz looked
+  late on every 60 Hz frame, and the water stopped for good. Where WebGL is
+  drawn by the CPU (`renderer.software`: SwiftShader, llvmpipe - headless
+  Chrome, so CI and this sandbox) it goes no faster than 15: every frame of
+  water there is processor time the rest of the page needs, and at the
+  screen's rate it starved the keep-awake pill's animation on CI. The day
+  card preview shows the water's frames a second (`data-water-fps`).
+- **The sea** is ripples, which fade into roughness where they are finer
+  than a pixel, over a slow swell of 18 to 50 m waves that fades much later,
+  so the light on the water is seen to roll in. At night it reflects at
+  least the card's night floor; reflecting the real night sky left it flat.
 - **The text is judged on a small copy of a frame**, drawn off screen at the
   card's CSS size and read back with `readRenderTargetPixelsAsync`, so the
   minute's judging does not stall the GPU. A software GPU still logs "GPU

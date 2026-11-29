@@ -552,33 +552,56 @@ function boxBlur(src: Float32Array, w: number, h: number, r: number): Float32Arr
 // ---------------------------------------------------------------------------
 // The water's pace.
 
-/**
- * How fast the water is drawn, and what that is learned from: the shortest
- * gap between animation frames seen, which is the screen's own pace, and a
- * count of frames that came much later than that.
- */
-export type WaterPace = { fps: number; best: number; slow: number };
+/** How fast the water is drawn, and how the page's frames have been keeping time. */
+export type WaterPace = {
+  /** Water frames a second now; Infinity is every frame the screen draws. */
+  fps: number;
+  /** The fastest it may go: Infinity, or 15 where WebGL is drawn by the CPU. */
+  top: number;
+  /** Late frames, net of on-time ones. */
+  slow: number;
+  /** On-time frames in a row since the pace last changed. */
+  calm: number;
+};
 
-/** Every frame the screen draws, to begin with: Infinity is no cap. */
-export const WATER_START: WaterPace = { fps: Infinity, best: Infinity, slow: 0 };
+/** Every frame the screen draws, to begin with. */
+export const WATER_START: WaterPace = { fps: Infinity, top: Infinity, slow: 0, calm: 0 };
+
+/** The steps the water slows through, fastest first. It never stops. */
+const WATER_STEPS = [Infinity, 30, 15, 8];
+
+/** A frame later than this is late, whatever the screen's own rate. */
+const LATE_GAP_MS = 50;
 
 /** Late frames, net of on-time ones, that make the water slow down a step. */
 const LATE_FRAMES = 12;
 
+/** On-time frames in a row, at a slower pace, that let it speed up a step. */
+const CALM_FRAMES = 300;
+
 /**
  * The pace after one more frame, `gap` ms after the last. The water is
- * every frame's work for the GPU, so if frames start coming late - more than
- * 1.8 times the screen's own gap, which a 30 Hz screen in battery saving has
- * as much as a 120 Hz one - it is drawn less often: 30, 15, 8 times a
- * second, and then not at all, the water still, as with reduce motion. Until
- * then it is drawn every frame the screen draws, at 60 or 120 Hz alike, so
- * it moves as smoothly as everything else. A frame on time takes one late
- * one back, so a hitch now and then changes nothing.
+ * every frame's work for the GPU, so if the page's frames come late - under
+ * 20 a second, which no screen asks for, not even a 30 Hz one in battery
+ * saving - it is drawn less often: 30, 15, then 8 times a second. A frame on
+ * time takes one late one back, so a hitch now and then changes nothing, and
+ * five seconds or so of frames on time speed it up a step again.
+ *
+ * Late is a fixed gap, not a multiple of the shortest seen: phones change
+ * their screen's rate as they please, 120 Hz to 60 and back, and against a
+ * 120 Hz frame every 60 Hz one looked late, which stilled the water for good.
  */
 export function nextWaterPace(pace: WaterPace, gap: number): WaterPace {
-  const best = Math.min(pace.best, gap);
-  const slow = gap > best * 1.8 ? pace.slow + 1 : Math.max(0, pace.slow - 1);
-  if (slow < LATE_FRAMES) return { fps: pace.fps, best, slow };
-  const fps = pace.fps > 30 ? 30 : pace.fps > 15 ? 15 : pace.fps > 8 ? 8 : 0;
-  return { fps, best, slow: 0 };
+  const step = (by: number) => {
+    const at = Math.max(0, WATER_STEPS.indexOf(pace.fps));
+    const fps = WATER_STEPS[Math.min(WATER_STEPS.length - 1, Math.max(0, at + by))];
+    return { ...pace, fps: Math.min(fps, pace.top), slow: 0, calm: 0 };
+  };
+  if (gap > LATE_GAP_MS) {
+    const slow = pace.slow + 1;
+    return slow >= LATE_FRAMES ? step(1) : { ...pace, slow, calm: 0 };
+  }
+  const calm = pace.calm + 1;
+  if (calm >= CALM_FRAMES && pace.fps < pace.top) return step(-1);
+  return { ...pace, slow: Math.max(0, pace.slow - 1), calm };
 }

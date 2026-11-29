@@ -231,10 +231,25 @@ void main() {
       float v = (1.0 - g) * amp * amp * 0.5;
       C += vec3(v * d.x * d.x, v * d.y * d.y, v * d.x * d.y);
     }
+    /* Under them a slow swell: three long trains, 18 to 50 m, rolling in at their own deep-water speed (a period of
+       three to six seconds), so the light on the water drifts and the sea is seen to move even where the ripples are
+       finer than a pixel. A smooth wave only shimmers near two pixels a wave, so it fades out later than the ripples.
+       Still with reduce motion, as uTime is. */
+    for (int i = 0; i < 3; i++) {
+      float fi = float(i);
+      float k = 2.0 * PI / (50.0 / pow(1.65, fi));
+      float th = -1.25 + 0.55 * fi;
+      vec2 d = vec2(sin(th), -cos(th));
+      float fp = length(vec2(across * dot(d, rt), along * dot(d, fw)));
+      float g = 1.0 - smoothstep(0.2, 0.45, fp * k / (2.0 * PI));
+      sl += g * 0.035 * d * cos(dot(P, d) * k - sqrt(9.8 * k) * uTime + fi * 2.1);
+    }
     vec3 n = normalize(vec3(-sl.x, 1.0, -sl.y));
     /* The sky it reflects, a little above the mirror point, and never more than about 60% of it. */
     vec3 r = reflect(rd, n); r.y = max(r.y, 0.0) + 0.04; r = normalize(r);
-    vec3 refl = skyAt(r);
+    /* At night the sky is darker than the card's floor, and a sea reflecting it was a flat floor too, so it reflects
+       the sky as the card shows it: at least the floor's colour by the horizon, before the curve. */
+    vec3 refl = max(skyAt(r), vec3(0.014, 0.018, 0.07));
     float F = 0.02 + 0.56 * pow(1.0 - clamp(dot(-rd, n), 0.0, 1.0), 5.0);
     col = mix(refl * vec3(0.03, 0.075, 0.095), refl, F);
     /* The sun in the water: the share of facets tilted to send the disc to the eye, E F p / (4 cos(view) cos^4(tilt)),

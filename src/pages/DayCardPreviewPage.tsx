@@ -115,6 +115,20 @@ function usePreviewTimes(location: PrayerLocation, asr: AsrMethod, now: number):
 const pad = (n: number) => String(n).padStart(2, "0");
 
 /**
+ * How many frames a second the card's water is being drawn, read off its
+ * canvas at each render (the page re-renders at least once a second).
+ */
+function waterFps(theme: Theme): string {
+  if (theme !== "skyV2") return "only in Sky V2";
+  const canvas = document.querySelector<HTMLElement>(
+    "[data-testid=day-card-preview-card] [data-testid=real-sky-canvas]"
+  );
+  const fps = canvas?.dataset.waterFps;
+  if (fps == null) return "not drawn";
+  return fps === "0" ? "still" : `${fps} frames a second`;
+}
+
+/**
  * Debug mode's day card preview: the home screen's day card for any place,
  * theme and moment, on a clock of its own that can be dragged, played fast or
  * jumped to each prayer. Nothing here is saved: the card reads the chosen
@@ -199,19 +213,21 @@ const DayCardPreviewPage: React.FC = () => {
       </IonHeader>
       <IonContent>
         <CenteredMaxWidthContainer>
-          <SettingsOverride.Provider value={override}>
-            <PrayerDayCard
-              key={location}
-              today={times?.today ?? null}
-              prev={times?.prev ?? null}
-              next={times?.next ?? null}
-              now={now}
-              clock={readClock}
-              // From a minute a second, the sky is drawn coarser and without
-              // fades: a new one is due at every redraw.
-              racing={clock.speed >= 60}
-            />
-          </SettingsOverride.Provider>
+          <div data-testid="day-card-preview-card">
+            <SettingsOverride.Provider value={override}>
+              <PrayerDayCard
+                key={location}
+                today={times?.today ?? null}
+                prev={times?.prev ?? null}
+                next={times?.next ?? null}
+                now={now}
+                clock={readClock}
+                // From a minute a second, the sky is drawn coarser and without
+                // fades: a new one is due at every redraw.
+                racing={clock.speed >= 60}
+              />
+            </SettingsOverride.Provider>
+          </div>
 
           <div className="DayCardPreview" data-testid="day-card-preview">
             <div className="DayCardPreview__clock">
@@ -328,6 +344,10 @@ const DayCardPreviewPage: React.FC = () => {
                 </button>
               ))}
             </fieldset>
+
+            <p className="DayCardPreview__note" data-testid="preview-water">
+              Water: {waterFps(theme)}
+            </p>
 
             <p className="DayCardPreview__note">
               Only this screen sees this clock, place and theme. Your settings,

@@ -362,17 +362,39 @@ describe("nextWaterPace", () => {
     expect(run(Array(600).fill(33.3)).fps).toBe(Infinity);
   });
 
-  it("ignores a hitch now and then", () => {
-    const gaps = Array.from({ length: 600 }, (_, i) => (i % 10 === 0 ? 60 : 16.7));
+  it("keeps the water moving on a screen that changes its rate", () => {
+    // 120 Hz and 60 Hz frames mixed, with the jitter of a real phone: this
+    // stilled the water for good when late meant 1.8 times the shortest gap.
+    const gaps = Array.from({ length: 3000 }, (_, i) =>
+      i % 3 === 0 ? 4 : i % 7 < 4 ? 16.7 : 8.3
+    );
     expect(run(gaps).fps).toBe(Infinity);
   });
 
-  it("steps down when frames come late, and stills the water if they stay late", () => {
-    const late = [16.7, ...Array(12).fill(45)];
+  it("ignores a hitch now and then", () => {
+    const gaps = Array.from({ length: 600 }, (_, i) => (i % 10 === 0 ? 80 : 16.7));
+    expect(run(gaps).fps).toBe(Infinity);
+  });
+
+  it("steps down when frames come late, but never stills the water", () => {
+    const late = Array(12).fill(70);
     expect(run(late).fps).toBe(30);
-    expect(run([...late, ...Array(12).fill(45)]).fps).toBe(15);
-    expect(run([...late, ...Array(24).fill(45)]).fps).toBe(8);
-    expect(run([...late, ...Array(36).fill(45)]).fps).toBe(0);
+    expect(run([...late, ...late]).fps).toBe(15);
+    expect(run([...late, ...late, ...late]).fps).toBe(8);
+    expect(run(Array(600).fill(70)).fps).toBe(8);
+  });
+
+  it("speeds up again once the frames keep time", () => {
+    const slowed = run(Array(36).fill(70));
+    expect(slowed.fps).toBe(8);
+    expect(run(Array(300).fill(16.7), slowed).fps).toBe(15);
+    expect(run(Array(900).fill(16.7), slowed).fps).toBe(Infinity);
+  });
+
+  it("goes no faster than its top", () => {
+    const software = { ...WATER_START, fps: 15, top: 15 };
+    expect(run(Array(3000).fill(16.7), software).fps).toBe(15);
+    expect(run(Array(12).fill(70), software).fps).toBe(8);
   });
 });
 

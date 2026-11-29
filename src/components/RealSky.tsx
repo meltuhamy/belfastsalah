@@ -232,6 +232,7 @@ const RealSky: React.FC<Props> = ({
   const kick = useRef<() => void>(() => {});
   const waterFrames = useRef(0);
   const waterTime = useRef(0);
+  const waterRate = useRef({ at: 0, frames: 0 });
   const judged = useRef({
     key: "",
     at: -Infinity,
@@ -305,10 +306,11 @@ const RealSky: React.FC<Props> = ({
     let frame = 0;
     let last = 0;
     let previous = 0;
-    // Drawn by the CPU, the water starts at fifteen frames a second rather
-    // than the screen's rate, and slows from there as anywhere else.
-    let pace = renderer.current?.software ? { ...WATER_START, fps: 15 } : WATER_START;
-    const flowing = () => !still && pace.fps > 0;
+    // Drawn by the CPU, the water goes no faster than fifteen frames a
+    // second rather than the screen's rate, and slows from there as anywhere
+    // else.
+    let pace = renderer.current?.software ? { ...WATER_START, fps: 15, top: 15 } : WATER_START;
+    const flowing = () => !still;
     const tick = (t: number) => {
       frame = 0;
       const r = renderer.current;
@@ -416,6 +418,13 @@ const RealSky: React.FC<Props> = ({
     // How many frames the water has had, for the e2e specs: none with
     // reduce motion. Written once a second, not every frame.
     el.dataset.waterFrames = String(waterFrames.current);
+    // And the rate since the last write, for the day card preview's readout.
+    const at = performance.now();
+    const since = waterRate.current;
+    if (at - since.at >= 500) {
+      el.dataset.waterFps = String(Math.round(((waterFrames.current - since.frames) * 1000) / (at - since.at)));
+      waterRate.current = { at, frames: waterFrames.current };
+    }
     // Words redrawn by React since they were judged get their halos back.
     for (const word of wordsOn(card)) {
       word.el.style.textShadow = judged.current.halos.get(word.role) ?? "none";
