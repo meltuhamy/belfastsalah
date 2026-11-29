@@ -1,6 +1,6 @@
 /*
   Sky V2 (RealSky.tsx): the canvas fills the card behind its content, and
-  the layers over it - stars, lens flare, Duhr's rays - are positioned from
+  the layers over it - stars, lens flare, the sun's rays - are positioned from
   custom properties the component sets each second: --sun-left/--sun-top,
   the disc as drawn, in px; --sky-sun-on, how much of it shows;
   --real-sky-stars and --real-sky-horizon.
@@ -54,7 +54,7 @@
   mask-image: linear-gradient(to bottom, #000 0%, #000 70%, rgba(0, 0, 0, 0.35) 100%);
 }
 
-/* Duhr's rays, turning about the disc: PrayerDayCard.css has the rays themselves. */
+/* The rays at Duhr and Asr, turning about the disc: PrayerDayCard.css has the rays themselves. */
 .RealSky__rays {
   position: absolute;
   left: var(--sun-left);

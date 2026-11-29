@@ -691,7 +691,7 @@
 }
 
 /*
-  Duhr's rays (sunRays.ts): three layers of uneven streaks, each a conic
+  The rays at Duhr and Asr (sunRays.ts): three layers of uneven streaks, each a conic
   gradient masked to fade outwards, turning slowly - the long ones clockwise
   every three minutes, the fine ones every four, the broad spokes the other
   way every five. Their strength comes from the clock each second, eased over.

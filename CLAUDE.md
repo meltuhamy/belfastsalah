@@ -478,7 +478,7 @@ listener's logic, `useTilt`, which also asks iOS for the readings.
 The sun is a bloom, never a disc (MEL-366): a white-hot core fading through
 the sun's colour (`--sky-sun-core-bg`, a whole gradient from `sunCore` in
 sky.ts) inside a wide, faint wash, screen-blended so it only brightens the
-sky. During Duhr's adhan moment, and no other, it gets turning rays
+sky. During Duhr's and Asr's adhan moments, and no other, it gets turning rays
 (`src/lib/sunRays.ts`): three layers of streaks, turned by CSS animations
 whose strings never change, at a strength worked out from the clock each
 second - in within six seconds with a swell, out over the moment's last

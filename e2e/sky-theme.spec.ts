@@ -318,7 +318,7 @@ test("draws the sun as a bloom, with no disc", async ({ page }) => {
   await expect(sun).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   await expect(page.locator(".PrayerDayCard__sun-wash")).toHaveCSS("width", "260px");
   await expect(page.locator(".PrayerDayCard__sun-core")).toHaveCSS("width", "150px");
-  // Not Duhr's moment: no rays.
+  // Not Duhr's or Asr's moment: no rays.
   await expect(page.getByTestId("sun-rays")).toHaveCount(0);
 });
 
@@ -368,9 +368,21 @@ test("keeps the rays still when motion is reduced", async ({ page }) => {
   );
 });
 
-test("gives no other prayer's adhan the rays", async ({ page }) => {
+test("turns the rays at Asr's adhan too", async ({ page }) => {
   // Ten seconds into Asr's moment.
   await pinDate(page, "2026-01-15T14:02:10Z");
+  await setUpWithSky(page);
+
+  await expect(page.getByTestId("adhan-now")).toBeVisible();
+  await expect(page.getByTestId("sun-rays")).toHaveCount(1);
+  await expect
+    .poll(async () => Math.min(...(await rayOpacities(page))))
+    .toBeGreaterThan(0.6);
+});
+
+test("gives no other prayer's adhan the rays", async ({ page }) => {
+  // Ten seconds into Maghrib's moment.
+  await pinDate(page, "2026-01-15T16:24:10Z");
   await setUpWithSky(page);
 
   await expect(page.getByTestId("adhan-now")).toBeVisible();

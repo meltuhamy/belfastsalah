@@ -62,6 +62,48 @@ async function settledColours(page: Page) {
   return { countdown: await colourOf(page, "countdown"), strip: await stripColours(page) };
 }
 
+test("draws the real sky on a new install's day card", async ({ page }) => {
+  await pinDate(page, AFTERNOON);
+  await setUpIstanbul(page);
+  await expect(page.getByTestId("real-sky-canvas")).toBeVisible();
+  await expect(card(page)).toHaveClass(/PrayerDayCard--real-sky/);
+  await judged(page);
+  // Not the Sky theme's painted sun.
+  await expect(page.getByTestId("sun")).toHaveCount(0);
+});
+
+test("switches between Sky V2 and Sky", async ({ page }) => {
+  await pinDate(page, AFTERNOON);
+  await setUpIstanbul(page);
+  await judged(page);
+
+  await openSettings(page);
+  await chooseFromSelect(page, "[data-testid=theme-select]", "Sky");
+  await goHome(page);
+  await expect(page.getByTestId("real-sky")).toHaveCount(0);
+  await expect(page.getByTestId("sun")).toHaveCount(1);
+
+  await openSettings(page);
+  await chooseFromSelect(page, "[data-testid=theme-select]", "Sky V2");
+  await goHome(page);
+  await expect(page.getByTestId("real-sky-canvas")).toBeVisible();
+  await judged(page);
+});
+
+test("keeps Sky for someone who chose it before Sky V2", async ({ page }) => {
+  await pinDate(page, AFTERNOON);
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      "CapacitorStorage.settings",
+      JSON.stringify({ location: "istanbul", theme: "sky", timeZoneNoticeSeen: true })
+    )
+  );
+  await page.goto("/");
+  await expect(page.locator(PRAYER_STRIP)).toBeVisible();
+  await expect(page.getByTestId("sun")).toHaveCount(1);
+  await expect(page.getByTestId("real-sky")).toHaveCount(0);
+});
+
 test("colours the sky's words and the strip apart, each a tint judged on what is behind it", async ({
   page,
 }) => {

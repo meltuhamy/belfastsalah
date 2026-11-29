@@ -270,11 +270,11 @@ const PrayerDayCard: React.FC<Props> = ({
   const cells = strip == null ? null : stripCells(strip);
   const offset = strip?.offset ?? 0;
   const fajrArriving = current?.prayer === Prayer.Fajr;
-  // Duhr's adhan moment: the sun gets turning rays (sunRays.ts). Their
-  // strength is worked out from the clock, so opening the app partway
+  // Duhr's and Asr's adhan moments: the sun gets turning rays (sunRays.ts).
+  // Their strength is worked out from the clock, so opening the app partway
   // through shows them as they would be by then.
-  const duhrCalling = current?.prayer === Prayer.Duhr;
-  const rays = duhrCalling
+  const sunCalling = current?.prayer === Prayer.Duhr || current?.prayer === Prayer.Asr;
+  const rays = sunCalling
     ? rayStrength((now.getTime() - current.time.getTime()) / 1000)
     : 0;
   // The prayer still to come, which `next` is not for a moment after its time,
@@ -426,7 +426,7 @@ const PrayerDayCard: React.FC<Props> = ({
                 style={{ "--sun-rays": rays.toFixed(3) } as React.CSSProperties}
               >
                 <span className="PrayerDayCard__sun-wash" />
-                {duhrCalling && (
+                {sunCalling && (
                   <span className="PrayerDayCard__rays" data-testid="sun-rays">
                     {RAY_LAYERS.map((layer) => (
                       <span

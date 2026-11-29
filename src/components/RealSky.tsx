@@ -185,7 +185,7 @@ type Props = {
   racing?: boolean;
   /** Changes whenever the words on the card do, so their colour is judged again. */
   contentKey: string;
-  /** Duhr's rays' strength, from sunRays.ts. */
+  /** The rays' strength at Duhr's or Asr's adhan, from sunRays.ts. */
   rays: number;
   /** Called once the sky has faded in: until then the card shows the Sky theme's. */
   onReady: () => void;
@@ -202,7 +202,7 @@ type Inputs = {
 
 /**
  * Sky V2's sky (MEL-376): the atmosphere and the sea in a WebGL canvas behind
- * the card's words, with the stars, the lens flare and Duhr's rays over it.
+ * the card's words, with the stars, the lens flare and the sun's rays over it.
  *
  * realSky.ts decides everything; this measures the card, hands the renderer
  * the moment, and judges the text colour from the pixels drawn.
