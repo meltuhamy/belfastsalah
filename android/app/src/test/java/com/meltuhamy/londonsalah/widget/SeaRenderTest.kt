@@ -2,6 +2,7 @@ package com.meltuhamy.londonsalah.widget
 
 import android.graphics.Bitmap
 import android.graphics.Color
+import com.meltuhamy.londonsalah.R
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.File
 import java.io.FileOutputStream
@@ -66,7 +67,7 @@ class SeaRenderTest {
                     size.first,
                     size.second,
                     density = 2f,
-                    horizonY = WidgetRenderer.seaHorizon(kind),
+                    horizonY = WidgetRenderer.seaHorizon(kind, size),
                     sunDp = WidgetRenderer.sunDiameterDp(
                         size.first, size.second,
                         kind == WidgetKind.COMPACT || kind == WidgetKind.COLUMN
@@ -83,40 +84,73 @@ class SeaRenderTest {
     }
 
     @Test
-    fun `the Sky palette draws Sea, with text that can read on it`() {
+    fun `the Sky palette draws Sea, with every word in one colour that reads`() {
         val json = File(fixtures, "london-2026-01-15.json").readText()
-        val noon = WidgetHarness.draw(
-            WidgetKind.WIDE,
-            390 to 139,
-            WidgetConfig(palette = WidgetPalette.SKY),
-            at("2026-01-15T12:00:00Z"),
-            json
+        val moments = listOf(
+            "2026-01-15T03:00:00Z", "2026-01-15T06:30:00Z", "2026-01-15T08:10:00Z",
+            "2026-01-15T12:00:00Z", "2026-01-15T16:20:00Z", "2026-01-15T17:00:00Z",
+            "2026-01-15T22:00:00Z"
         )
-        assertNotNull("Sea is drawn", noon.skyPicture())
-        val name = WidgetHarness.NAME_VIEWS.getValue(WidgetKind.WIDE)[0]
-        // Midday is bright: the widget's words are dark.
-        assertTrue("noon text is dark", Color.green(noon.textColor(name)) < 80)
-
-        val night = WidgetHarness.draw(
-            WidgetKind.WIDE,
-            390 to 139,
-            WidgetConfig(palette = WidgetPalette.SKY),
-            at("2026-01-15T22:00:00Z"),
-            json
-        )
-        assertTrue("night text is pale", Color.green(night.textColor(name)) > 180)
+        for (iso in moments) {
+            val drawn = WidgetHarness.draw(
+                WidgetKind.WIDE, 390 to 139, WidgetConfig(palette = WidgetPalette.SKY), at(iso), json
+            )
+            val picture = drawn.skyPicture()
+            assertNotNull("Sea is drawn at $iso", picture)
+            val names = WidgetHarness.NAME_VIEWS.getValue(WidgetKind.WIDE)
+            // The next prayer's cell is on the highlight; the others, the
+            // countdown and the heading are all on the sky or the sea.
+            val colours = names.map { drawn.textColor(it) }.toSet() - Color.WHITE
+            val countdown = drawn.textColor(R.id.widget_countdown)
+            assertTrue(
+                "one colour at $iso: $colours and ${Integer.toHexString(countdown)}",
+                colours.isEmpty() || colours == setOf(countdown)
+            )
+        }
     }
 
     @Test
-    fun `reads light text at night and dark text at noon`() {
+    fun `the sky gives way until each group of words reads, or as far as it may`() {
+        for (iso in listOf(
+            "2026-01-15T03:00:00Z", "2026-01-15T07:30:00Z", "2026-01-15T12:00:00Z",
+            "2026-01-15T16:24:00Z", "2026-01-15T22:00:00Z"
+        )) {
+            for ((kind, size) in WidgetHarness.SIZES.mapValues { it.value.first() }) {
+                val horizon = WidgetRenderer.seaHorizon(kind, size)
+                val bitmap = SeaPainter.paint(
+                    scene(iso), size.first, size.second, 2f, horizon, 30f
+                ).bitmap
+                val (settled, judgement) = SeaText.settle(bitmap, horizon)
+                val pixels = IntArray(settled.width * settled.height)
+                settled.getPixels(pixels, 0, settled.width, 0, 0, settled.width, settled.height)
+                val line = ((1 - horizon) * settled.height).toInt()
+                // The give-way fades across the line, so judge each side
+                // clear of it.
+                val margin = (0.04 * settled.height).toInt()
+                for ((group, rows, give) in listOf(
+                    Triple("sky", 0 until line - margin, judgement.skyGive),
+                    Triple("sea", line + margin until settled.height, judgement.seaGive)
+                )) {
+                    if (rows.isEmpty()) continue
+                    val got = SeaText.contrastOn(
+                        SeaText.luminancesIn(pixels, settled.width, rows.first, rows.last + 1)
+                    ).getValue(judgement.tone)
+                    assertTrue(
+                        "$kind $iso $group: Lc %.1f with give %.2f".format(got, give),
+                        got >= SeaText.TARGET_CONTRAST - 2 || give >= SeaText.GIVE_CAP
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `reads light text at night`() {
         val night = SeaPainter.paint(
-            scene("2026-01-15T22:00:00Z"), 320, 150, 2f, 0.70, 40f
+            scene("2026-01-15T22:00:00Z"), 320, 150, 2f, 0.42, 40f
         )
-        val noon = SeaPainter.paint(
-            scene("2026-01-15T12:00:00Z"), 320, 150, 2f, 0.70, 40f
-        )
-        assertTrue("night is pale", night.tone.lightText)
-        assertTrue("noon is dark", !noon.tone.lightText)
+        val (_, judgement) = SeaText.settle(night.bitmap, 0.42)
+        assertEquals(SeaText.Tone.WHITE, judgement.tone)
     }
 
     private fun distinctColours(bitmap: Bitmap): Int {

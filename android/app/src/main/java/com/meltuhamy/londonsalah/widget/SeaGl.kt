@@ -189,7 +189,7 @@ object SeaGl {
             v3("uSun", sun[0], sun[1], sun[2])
             v3("uDisc", disc[0], disc[1], disc[2])
             f("uAzC", moment.bearing.toFloat())
-            f("uDegPx", RealSky.FIELD_OF_VIEW.toFloat() / width)
+            f("uDegPx", RealSky.degreesPerPixel(width.toDouble(), height - horizon).toFloat())
             f("uHorizon", horizon.toFloat())
             f("uExposure", moment.exposure.toFloat())
             f("uSunR", RealSky.SUN_RADIUS.toFloat())
@@ -267,7 +267,10 @@ object SeaGl {
             }
             Log.i(TAG, "drew ${width}x$height in ${ms}ms (GL error $error)")
             lastDrawn = Triple(width, height, ms)
-            return Bitmap.createBitmap(out, width, height, Bitmap.Config.ARGB_8888)
+            // Mutable: the lens flare and the give-way are drawn on it next.
+            return Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).apply {
+                setPixels(out, 0, width, 0, 0, width, height)
+            }
         } finally {
             EGL14.eglMakeCurrent(
                 display, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT

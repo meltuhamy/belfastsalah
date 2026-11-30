@@ -91,8 +91,6 @@ export class RealSkyRenderer {
   /** The atmosphere's frames: [the one fading in, the one before]. */
   private sky: [WebGLRenderTarget, WebGLRenderTarget];
   private readonly judgeTarget: WebGLRenderTarget;
-  /** A full-resolution frame, for the widget image generator's snapshots. */
-  private readonly captureTarget: WebGLRenderTarget;
   private readonly standIn = blank();
   private mask: DataTexture = blank();
   private maskPrev: DataTexture = blank();
@@ -206,7 +204,6 @@ export class RealSkyRenderer {
       });
     this.sky = [target(), target()];
     this.judgeTarget = target();
-    this.captureTarget = target();
     // Build the shader now, so one this GPU cannot run is found here and the
     // card falls back, rather than drawing nothing.
     this.renderer.compile(this.scene, this.camera);
@@ -392,45 +389,6 @@ export class RealSkyRenderer {
   }
 
   /**
-   * A full-resolution frame as a PNG data URL, for the widget image
-   * generator. Drawn into the canvas's own resolution and read back, rows
-   * flipped to the top-down order an image wants. No words are on the sky,
-   * so no give-way mask is drawn.
-   */
-  async captureFrame(time: number, give: number): Promise<string | null> {
-    if (this.current == null || this.lost || this.disposed) return null;
-    const { w, h, scale } = this.fit();
-    this.refreshSky(w, h, scale);
-    if (this.captureTarget.width !== w || this.captureTarget.height !== h) {
-      this.captureTarget.setSize(w, h);
-    }
-    this.sized(w, h, scale);
-    this.framed(time, give, 1);
-    this.renderer.setRenderTarget(this.captureTarget);
-    this.renderer.render(this.scene, this.camera);
-    this.renderer.setRenderTarget(null);
-    const raw = new Uint8Array(w * h * 4);
-    try {
-      await this.renderer.readRenderTargetPixelsAsync(this.captureTarget, 0, 0, w, h, raw);
-    } catch {
-      return null;
-    }
-    if (this.disposed || this.lost) return null;
-    const canvas = document.createElement("canvas");
-    canvas.width = w;
-    canvas.height = h;
-    const context = canvas.getContext("2d");
-    if (context == null) return null;
-    const image = context.createImageData(w, h);
-    const row = w * 4;
-    for (let y = 0; y < h; y++) {
-      image.data.set(raw.subarray((h - 1 - y) * row, (h - y) * row), y * row);
-    }
-    context.putImageData(image, 0, 0);
-    return canvas.toDataURL("image/png");
-  }
-
-  /**
    * A frame as the text colour is judged on, drawn off screen at the card's
    * CSS size and read back without stalling the GPU: rows top-down, one
    * pixel per CSS px. With `settled`, the mask as it will be once its fade
@@ -483,7 +441,6 @@ export class RealSkyRenderer {
     this.canvas.removeEventListener("webglcontextrestored", this.onRestored);
     this.sky.forEach((t) => t.dispose());
     this.judgeTarget.dispose();
-    this.captureTarget.dispose();
     this.mask.dispose();
     this.maskPrev.dispose();
     this.standIn.dispose();

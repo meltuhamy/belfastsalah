@@ -118,6 +118,12 @@ object PayloadFixture {
     /** 16:30 - just after Maghrib at 16:23, under the sunset sky. */
     val SUNSET = on15th("16:30") - SPARE
 
+    /** 08:10 - Shuruq was 07:57: the sun just clear of the horizon. */
+    val AFTER_SHURUQ = on15th("08:10") - SPARE
+
+    /** 16:50 - between Maghrib and Isha: the red twilight. */
+    val TWILIGHT = on15th("16:50") - SPARE
+
     /** 18:01 - after Isha, so the next prayer is tomorrow's Fajr, "12:18:00" away. */
     val AFTER_ISHA = on15th("18:01") - SPARE
 
@@ -125,13 +131,22 @@ object PayloadFixture {
     val LATE_NIGHT = on15th("21:00") - SPARE
 
     /** The payload for the 15th, with tomorrow's Fajr as the last upcoming prayer. */
-    fun forJan15(): String {
+    fun forJan15(): String = jan15(sea = false)
+
+    /**
+     * The 15th as the app writes it on Sea: the real sky, seen from London's
+     * reference point (src/lib/realSky.ts's SKY_PLACES).
+     */
+    fun forJan15Sea(): String = jan15(sea = true)
+
+    private fun jan15(sea: Boolean): String {
         val upcoming = NAMES.indices.map { i ->
             Upcoming(NAMES[i], on15th(TIMES[i]), TIMES[i], day = 0)
         } + Upcoming("Fajr", JAN_16_FAJR, TOMORROW_TIMES[FAJR], day = 1)
         return json(
             listOf(Day(DATE, TIMES, SKY_15TH), Day(TOMORROW_DATE, TOMORROW_TIMES, SKY_16TH)),
-            upcoming
+            upcoming,
+            sea
         )
     }
 
@@ -168,7 +183,7 @@ object PayloadFixture {
 
     private data class Day(val date: String, val times: List<String>, val sky: List<Long>)
 
-    private fun json(days: List<Day>, upcoming: List<Upcoming>): String {
+    private fun json(days: List<Day>, upcoming: List<Upcoming>, sea: Boolean = false): String {
         val dayJson = days.joinToString(",") { (date, times, sky) ->
             val prayers = NAMES.indices.joinToString(",") { i ->
                 """{"name":"${NAMES[i]}","time":"${times[i]}"}"""
@@ -183,6 +198,8 @@ object PayloadFixture {
               "version": ${WidgetPayload.SUPPORTED_VERSION},
               "generatedAt": 0,
               "locationLabel": "$LOCATION",
+              "skyStyle": "${if (sea) "sea" else "sky"}",
+              "place": ${if (sea) """{"lat":51.5073,"lon":-0.12755}""" else "null"},
               "days": [$dayJson],
               "upcoming": [$next],
               "skyColours": $SKY_COLOURS

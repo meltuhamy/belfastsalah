@@ -3,11 +3,6 @@ package com.meltuhamy.londonsalah.widget
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.graphics.Canvas
-import android.graphics.Paint
-import android.graphics.Rect
 import android.os.Build
 import android.os.SystemClock
 import android.util.SizeF
@@ -18,9 +13,6 @@ import com.meltuhamy.londonsalah.MainActivity
 import com.meltuhamy.londonsalah.R
 import kotlin.math.min
 import kotlin.math.roundToInt
-
-/** One snapshot picture, under the about-1MB a RemoteViews transaction carries. */
-private const val MAX_SNAPSHOT_PIXELS = 210_000
 
 /**
  * The five arrangements, and the layout each draws into.
@@ -192,40 +184,6 @@ object WidgetRenderer {
     }
 
     /**
-     * The image the web layer drew, cropped to this box and kept small enough
-     * for one RemoteViews transaction. Null until the app has generated one.
-     */
-    private fun snapshotBitmap(
-        context: Context,
-        widthDp: Int,
-        heightDp: Int,
-        density: Float
-    ): Bitmap? {
-        val file = WidgetStore.snapshotFile(context)
-        if (!file.exists()) return null
-        val source = BitmapFactory.decodeFile(file.path) ?: return null
-        val width = (widthDp * density).roundToInt().coerceAtLeast(1)
-        val height = (heightDp * density).roundToInt().coerceAtLeast(1)
-        val scale = min(1.0, kotlin.math.sqrt(MAX_SNAPSHOT_PIXELS.toDouble() / (width * height)))
-        val tw = (width * scale).roundToInt().coerceAtLeast(1)
-        val th = (height * scale).roundToInt().coerceAtLeast(1)
-        // Centre-crop the source to the box's shape.
-        val aspect = tw.toDouble() / th
-        var sw = source.width
-        var sh = (sw / aspect).roundToInt()
-        if (sh > source.height) {
-            sh = source.height
-            sw = (sh * aspect).roundToInt()
-        }
-        val sx = (source.width - sw) / 2
-        val sy = (source.height - sh) / 2
-        val cropped = Bitmap.createBitmap(source, sx, sy, sw.coerceAtLeast(1), sh.coerceAtLeast(1))
-        val out = Bitmap.createBitmap(tw, th, Bitmap.Config.ARGB_8888)
-        Canvas(out).drawBitmap(cropped, Rect(0, 0, cropped.width, cropped.height), Rect(0, 0, tw, th), Paint(Paint.FILTER_BITMAP_FLAG))
-        return out
-    }
-
-    /**
      * A placed widget, drawn for each box its launcher may show it in
      * (WidgetBoxes), for the launcher to pick from as it turns or unfolds.
      * The tile's text is sized from each box's smaller side.
@@ -237,31 +195,23 @@ object WidgetRenderer {
         boxes: WidgetBoxes,
         nowMillis: Long = System.currentTimeMillis()
     ): RemoteViews {
-        // A generated snapshot is one full-resolution bitmap; drawing it for
-        // every box would put more than a transaction can carry. For now the
-        // largest box is drawn, and the launcher scales it to the others.
-        val drawn = if (WidgetStore.hasSnapshot(context)) {
-            WidgetBoxes.Single(boxes.all.maxByOrNull { it.first * it.second })
-        } else {
-            boxes
-        }
-        val pictures = drawn.all.size.coerceAtLeast(1)
+        val pictures = boxes.all.size.coerceAtLeast(1)
         fun at(box: Pair<Int, Int>?) = render(
             context, kind, config, box?.let { min(it.first, it.second) }, nowMillis, box, pictures
         )
-        return when (drawn) {
+        return when (boxes) {
             is WidgetBoxes.Sized ->
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                     RemoteViews(
-                        drawn.boxes.associate { box ->
+                        boxes.boxes.associate { box ->
                             SizeF(box.first.toFloat(), box.second.toFloat()) to at(box)
                         }
                     )
                 } else {
-                    at(drawn.boxes.first())
+                    at(boxes.boxes.first())
                 }
-            is WidgetBoxes.Oriented -> RemoteViews(at(drawn.landscape), at(drawn.portrait))
-            is WidgetBoxes.Single -> at(drawn.box)
+            is WidgetBoxes.Oriented -> RemoteViews(at(boxes.landscape), at(boxes.portrait))
+            is WidgetBoxes.Single -> at(boxes.box)
         }
     }
 
@@ -326,76 +276,83 @@ object WidgetRenderer {
         val density = context.resources.displayMetrics.density
         val sunDp = sunDiameterDp(widthDp, heightDp, narrow)
         val maxPixels = SkyPainter.MAX_PIXELS / pictures.coerceAtLeast(1)
-        // Sea is drawn here, by the shader itself; a picture the app generated
-        // beforehand, where there is one, and the CPU painter behind that - for
-        // a device with no GLES 3, and for the JVM tests.
-        val drawn = if (sea != null) {
-            SeaGl.paint(
+        val (bitmap, tone) = if (sea != null) {
+            // Sea is drawn by the card's own shader, and by the CPU painter
+            // where that cannot run - a device with no GLES 3, and the JVM
+            // tests. Then its words are judged on what was drawn, and the
+            // sky gives way behind them (SeaText).
+            val horizon = seaHorizon(kind, widthDp to heightDp)
+            val drawn = SeaGl.paint(
                 context, sea, widthDp, heightDp, density,
-                horizonY = seaHorizon(kind), maxPixels = maxPixels
+                horizonY = horizon, maxPixels = maxPixels
+            ) ?: SeaPainter.paint(
+                sea, widthDp, heightDp, density,
+                horizonY = horizon, sunDp = sunDp, maxPixels = maxPixels
+            ).bitmap
+            // The card's lens flare, still, about wherever the disc was drawn.
+            val (sunX, sunY) = SeaPainter.sunOnPicture(sea, drawn.width, drawn.height, horizon)
+            SkyPainter.stillFlare(
+                drawn, sunX, sunY, widthDp, heightDp,
+                RealSky.discShowing(sea.moment.sun.discEl)
             )
-        } else null
-        if (drawn != null) {
-            views.setImageViewBitmap(R.id.sky_background, drawn)
-            views.setInt(R.id.sky_background, "setImageAlpha", config.alpha())
-            views.setViewVisibility(R.id.sky_background, View.VISIBLE)
-            return SeaPainter.toneOfBitmap(drawn, seaHorizon(kind))
-        }
-        val snapshot = if (sea != null) snapshotBitmap(context, widthDp, heightDp, density) else null
-        if (snapshot != null) {
-            views.setImageViewBitmap(R.id.sky_background, snapshot)
-            views.setInt(R.id.sky_background, "setImageAlpha", config.alpha())
-            views.setViewVisibility(R.id.sky_background, View.VISIBLE)
-            // The times sit on the sea, which is darker than the sky above
-            // it: white reads on both, where the sampled tone can choose
-            // black for the bright sky and leave the row unreadable.
-            return SeaPainter.toneOfBitmap(snapshot, seaHorizon(kind)).copy(lightText = true)
-        }
-        val picture = if (sea != null) {
-            SeaPainter.paint(
-                sea,
+            val (settled, judgement) = SeaText.settle(drawn, horizon)
+            settled to SeaPainter.toneOfBitmap(settled)
+                .copy(lightText = judgement.tone == SeaText.Tone.WHITE)
+        } else {
+            SkyPainter.paint(
+                sky!!,
                 widthDp,
                 heightDp,
                 density,
-                horizonY = seaHorizon(kind),
                 sunDp = sunDp,
+                sunArc = if (kind == WidgetKind.WIDE) SkyPainter.SunArc.WIDE
+                else SkyPainter.SunArc.RAW,
                 maxPixels = maxPixels
-            )
-        } else {
-            SeaPainter.Picture(
-                SkyPainter.paint(
-                    sky!!,
-                    widthDp,
-                    heightDp,
-                    density,
-                    sunDp = sunDp,
-                    sunArc = if (kind == WidgetKind.WIDE) SkyPainter.SunArc.WIDE
-                    else SkyPainter.SunArc.RAW,
-                    maxPixels = maxPixels
-                ),
-                sky!!
-            )
+            ) to sky
         }
-        views.setImageViewBitmap(R.id.sky_background, picture.bitmap)
+        views.setImageViewBitmap(R.id.sky_background, bitmap)
         views.setInt(R.id.sky_background, "setImageAlpha", config.alpha())
         views.setViewVisibility(R.id.sky_background, View.VISIBLE)
-        return picture.tone
+        return tone
     }
 
     /**
-     * Where the sea line sits on each shape, as a share of its height. The
-     * card measures the middle of its timeline's row; a widget's row is its
-     * bottom, so the sea is the band behind it.
+     * Where the sea line sits, as a share of the height from the bottom
+     * (onCard's `horizonY`). A RemoteViews cannot be measured as it is drawn,
+     * so each kind's edge is worked out here, and SeaHorizonTest holds it to
+     * the laid-out widget at every size it is checked at:
+     *
+     * - the timetable: the top of the prayers' row, which grows with the box
+     *   (WidgetGrowth), so it is the row's height in the design box, grown;
+     * - the tall one: the top of the list of times, under a heading of fixed
+     *   height;
+     * - one row: between the names and the times, as the card's horizon runs
+     *   through the middle of its row;
+     * - the column, six rows and no heading: behind the last row;
+     * - the tile: under the countdown, behind the place.
      */
-    internal fun seaHorizon(kind: WidgetKind): Double = when (kind) {
-        WidgetKind.COMPACT -> 0.45
-        // The whole timetable is rows, so the sea is only a band at its
-        // foot: most of the widget is the sky its words are read against.
-        WidgetKind.COLUMN -> 0.18
-        WidgetKind.TILE -> 0.28
-        WidgetKind.WIDE -> 0.55
-        WidgetKind.TALL -> 0.30
+    internal fun seaHorizon(kind: WidgetKind, boxDp: Pair<Int, Int>): Double {
+        val heightDp = boxDp.second.coerceAtLeast(1).toDouble()
+        val share = when (kind) {
+            WidgetKind.WIDE -> {
+                val growth = WidgetGrowth.of(kind, boxDp)
+                WIDE_ROW_DP * growth.body * growth.room / heightDp
+            }
+            WidgetKind.TALL -> 1 - TALL_HEADING_DP / heightDp
+            WidgetKind.COMPACT -> 0.53
+            WidgetKind.COLUMN -> 0.19
+            // The place under it is shown from 120dp (renderTile); without it
+            // the centred words sit lower.
+            WidgetKind.TILE -> if (min(boxDp.first, boxDp.second) < 120) 0.33 else 0.42
+        }
+        return share.coerceIn(0.1, 0.9)
     }
+
+    /** The timetable's prayer row, in its design box (WidgetGrowth.designBoxDp). */
+    private const val WIDE_ROW_DP = 58.0
+
+    /** The tall widget's heading, above its list of times. */
+    private const val TALL_HEADING_DP = 84.0
 
     /**
      * The sun's diameter on a widget: 12% of its shorter side, from 26dp up to

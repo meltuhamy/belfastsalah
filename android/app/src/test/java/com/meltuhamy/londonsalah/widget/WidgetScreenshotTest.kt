@@ -86,6 +86,29 @@ class WidgetScreenshotTest(private val kind: WidgetKind) {
 
     @Test
     fun skyAfterIsha() = shoot("sky_after_isha", sky, nowMillis = AFTER_ISHA)
+
+    // Sea (MEL-377): the Sky palette when the app is on Sea, drawn here by
+    // the CPU painter, as the JVM has no GLES. False dawn and the thread,
+    // the sun just up, midday, the red twilight, and Isha.
+    private val sea = PayloadFixture.forJan15Sea()
+
+    @Test
+    fun seaBeforeFajr() =
+        shoot("sea_before_fajr", sky, nowMillis = PayloadFixture.BEFORE_FAJR, payload = sea)
+
+    @Test
+    fun seaAfterShuruq() =
+        shoot("sea_after_shuruq", sky, nowMillis = PayloadFixture.AFTER_SHURUQ, payload = sea)
+
+    @Test
+    fun seaMidday() = shoot("sea_midday", sky, payload = sea)
+
+    @Test
+    fun seaTwilight() =
+        shoot("sea_twilight", sky, nowMillis = PayloadFixture.TWILIGHT, payload = sea)
+
+    @Test
+    fun seaIsha() = shoot("sea_isha", sky, nowMillis = AFTER_ISHA, payload = sea)
 }
 
 /** The settings that change a widget's layout, on the widgets they apply to. */

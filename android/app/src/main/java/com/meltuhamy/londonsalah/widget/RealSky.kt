@@ -266,6 +266,18 @@ object RealSky {
 
     // -----------------------------------------------------------------------
 
+    /**
+     * The sky's scale on a widget, in degrees a pixel, the same both ways as
+     * the shader has it: the card's field of view across, unless that would
+     * look past [MAX_LOOK_UP] above the horizon, as a one-column widget's tall
+     * sky would - over the zenith and down the other side, the sky drawn
+     * twice. Not in realSky.ts: the card is always wide.
+     */
+    fun degreesPerPixel(width: Double, skyHeight: Double): Double =
+        min(FIELD_OF_VIEW / width, MAX_LOOK_UP / max(skyHeight, 1.0))
+
+    const val MAX_LOOK_UP = 55.0
+
     fun clamp(x: Double, lo: Double, hi: Double): Double = min(hi, max(lo, x))
 
     fun smoothstep(a: Double, b: Double, x: Double): Double {

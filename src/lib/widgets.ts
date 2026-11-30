@@ -5,7 +5,6 @@ import { getDeviceUses24Hour } from "./deviceTimeFormat";
 
 type PrayerWidgetPlugin = {
   update(options: { payload: string }): Promise<void>;
-  saveSnapshot(options: { dataUrl: string }): Promise<{ path: string }>;
   openSettings(): Promise<void>;
   // Battery optimisation. Android only; the settings screen never calls
   // these anywhere else. They live on this plugin because it is the app's
@@ -90,15 +89,6 @@ export function widgetSettingsRoute(): WidgetSettingsRoute {
     default:
       return null;
   }
-}
-
-/**
- * Hands the widget a sky the app drew, as a PNG data URL. Android keeps it
- * in the app's files, where the widget reads it without a binder.
- */
-export async function saveWidgetSnapshot(dataUrl: string): Promise<void> {
-  if (!Capacitor.isNativePlatform()) return;
-  await PrayerWidget.saveSnapshot({ dataUrl });
 }
 
 /**

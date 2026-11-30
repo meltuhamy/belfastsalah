@@ -118,9 +118,12 @@ object SeaPainter {
         val sun = moment.sun
         val showing = RealSky.discShowing(sun.discEl)
         if (showing > 0) {
+            // On the full-size picture, where the horizon is further down in
+            // pixels than on the small one the atmosphere was drawn on.
+            val horizon = horizonPx * height / lowH
             val (x, y) = screenPoint(
                 sun.discEl, sun.az, moment.bearing,
-                width.toDouble(), focal(width.toDouble(), horizonPx), horizonPx
+                width.toDouble(), RealSky.degreesPerPixel(width.toDouble(), horizon), horizon
             )
             bloom(canvas, paint, x.toFloat(), y.toFloat(),
                 sunDp / 40f * scale, sun.el, showing)
@@ -131,31 +134,36 @@ object SeaPainter {
     }
 
     /**
-     * The focal length, in pixels, of the perspective the sky is drawn with:
-     * the card's field of view across, but never so wide vertically that a
-     * narrow widget's short sky band reaches the dark zenith.
+     * Where the sun's disc is on a picture `width` x `height` pixels with the
+     * sea line at `horizonY` (a share of the height from the bottom), for
+     * the lens flare drawn over either painter's picture.
      */
-    private fun focal(width: Double, horizonPx: Double): Double {
-        val tanHalf = tan(RealSky.FIELD_OF_VIEW / 2 * PI / 180)
-        val across = width * 0.5 / tanHalf
-        val skyLimit = horizonPx / tan(55.0 * PI / 180)
-        return max(across, skyLimit)
+    internal fun sunOnPicture(
+        scene: SeaScene,
+        width: Int,
+        height: Int,
+        horizonY: Double
+    ): Pair<Float, Float> {
+        val horizon = (1 - horizonY) * height
+        val sun = scene.moment.sun
+        val (x, y) = screenPoint(
+            sun.discEl, sun.az, scene.moment.bearing, width.toDouble(),
+            RealSky.degreesPerPixel(width.toDouble(), horizon), horizon
+        )
+        return x.toFloat() to y.toFloat()
     }
 
-    /** A direction in the sky, on the same perspective the atmosphere uses. */
+    /** Where a direction in the sky is on the picture, as the shader maps it. */
     private fun screenPoint(
         el: Double,
         az: Double,
         bearing: Double,
         width: Double,
-        focal: Double,
+        degPx: Double,
         horizonPx: Double
     ): Pair<Double, Double> {
         val da = ((az - bearing + 540) % 360 + 360) % 360 - 180
-        return Pair(
-            width * 0.5 + focal * tan(da * PI / 180),
-            horizonPx - focal * tan(el * PI / 180)
-        )
+        return Pair(width * 0.5 + da / degPx, horizonPx - el / degPx)
     }
 
     // -----------------------------------------------------------------------
@@ -186,24 +194,17 @@ object SeaPainter {
         val sunDir = dirOf(sun.el, sun.az)
         val discDir = dirOf(sun.discEl, sun.az)
         val sunTrans = sunTransmission(discDir)
-        // The card's field of view is across, as a perspective camera sees
-        // it: a tall widget then looks up at a steeper angle near its top,
-        // never over the zenith and back down the other side. Scaling degrees
-        // straight by pixels did that on a one-column widget, so the sky and
-        // its sea were drawn twice down the height.
-        val focal = focal(width.toDouble(), horizonPx)
+        // Degrees straight by pixels, as the shader draws the card
+        // (realSkyShader.ts), so this and SeaGl draw the same sky.
+        val degPerPx = RealSky.degreesPerPixel(width.toDouble(), horizonPx)
 
         for (y in 0 until height) {
-            val sy = (horizonPx - (y + 0.5)) / focal
-            val el = atan(sy) * 180 / PI
+            val el = (horizonPx - (y + 0.5)) * degPerPx
             val rayEl = min(el, 89.5)
             val sinEl = sin(rayEl * PI / 180)
             val cosEl = cos(rayEl * PI / 180)
-            // A pixel covers more of the sky further from the middle.
-            val degPerPx = (180 / PI) / (focal * (1 + sy * sy))
             for (x in 0 until width) {
-                val sx = (x + 0.5 - width * 0.5) / focal
-                val az = m.bearing + atan(sx) * 180 / PI
+                val az = m.bearing + (x + 0.5 - width * 0.5) * degPerPx
                 val azRad = az * PI / 180
                 val rd = doubleArrayOf(
                     cosEl * sin(azRad), sinEl, -cosEl * cos(azRad)
@@ -667,17 +668,15 @@ object SeaPainter {
         )
     }
 
-    /** The text and highlight colours for a sky already drawn, as the widget's own picture. */
-    fun toneOfBitmap(bitmap: Bitmap, horizonY: Double): SkyState {
+    /**
+     * The colours the highlight is judged against, for a picture already
+     * drawn and settled: the whole picture, sea included, since the times
+     * sit on the sea. The words' colour is SeaText's; this one's is replaced.
+     */
+    fun toneOfBitmap(bitmap: Bitmap): SkyState {
         val pixels = IntArray(bitmap.width * bitmap.height)
         bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
-        return toneOf(
-            pixels,
-            bitmap.width,
-            bitmap.height,
-            (1 - horizonY) * bitmap.height,
-            0.0
-        )
+        return toneOf(pixels, bitmap.width, bitmap.height, bitmap.height.toDouble(), 0.0)
     }
 
     private fun contrastRatio(a: Int, b: Int): Double {
