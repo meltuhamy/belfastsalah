@@ -263,6 +263,19 @@ enum RealSky {
 
     // -----------------------------------------------------------------------
 
+    /**
+     * The sky's scale on a widget, in degrees a point, the same both ways as
+     * the card's shader has it: the card's field of view across, unless that
+     * would look past `maxLookUp` above the horizon, as a tall, narrow sky
+     * would - over the zenith and down the other side. RealSky.kt's
+     * degreesPerPixel; not in realSky.ts, as the card is always wide.
+     */
+    static func degreesPerPixel(_ width: Double, _ skyHeight: Double) -> Double {
+        min(fieldOfView / width, maxLookUp / max(skyHeight, 1))
+    }
+
+    static let maxLookUp = 55.0
+
     static func clamp(_ x: Double, _ lo: Double, _ hi: Double) -> Double {
         min(hi, max(lo, x))
     }
@@ -320,7 +333,6 @@ enum SeaPainter {
         (0.79, 0.13, 0.5, 0.8), (0.87, 0.30, 0.38, 0.6), (0.94, 0.10, 0.38, 0.7),
     ]
 
-    private static var cache = NSCache<NSString, UIImage>()
     private static let queue = DispatchQueue(label: "SeaPainter")
 
     /**
@@ -367,14 +379,47 @@ enum SeaPainter {
         )
     }
 
-    /** The picture, drawn once per moment and size. */
-    static func image(for scene: SeaScene, size: CGSize, family: WidgetFamily) -> UIImage? {
+    /**
+     * The picture for a moment and a size, and the colour its words are
+     * judged to read in on it (SeaText), drawn once and kept: the background
+     * and the text ask for the same one.
+     */
+    final class Picture {
+        let image: UIImage
+        let judgement: SeaText.Judgement
+        let sun: CGPoint
+        let sunOn: Double
+
+        var lightText: Bool { judgement.tone == .white }
+
+        init(image: UIImage, judgement: SeaText.Judgement, sun: CGPoint, sunOn: Double) {
+            self.image = image
+            self.judgement = judgement
+            self.sun = sun
+            self.sunOn = sunOn
+        }
+    }
+
+    private static var pictures = NSCache<NSString, Picture>()
+
+    static func picture(for scene: SeaScene, size: CGSize, family: WidgetFamily) -> Picture? {
         guard size.width > 0, size.height > 0 else { return nil }
-        let key = "\(scene.at)-\(Int(size.width))x\(Int(size.height))-\(familyKey(family))" as NSString
-        if let cached = cache.object(forKey: key) { return cached }
-        guard let image = render(scene, size: size, family: family) else { return nil }
-        cache.setObject(image, forKey: key)
-        return image
+        let key = "\(scene.at)-\(Int(size.width.rounded()))x\(Int(size.height.rounded()))-\(familyKey(family))" as NSString
+        if let cached = pictures.object(forKey: key) { return cached }
+        guard let picture = render(scene, size: size, family: family) else { return nil }
+        pictures.setObject(picture, forKey: key)
+        return picture
+    }
+
+    /** The sky as the widget's words are read on it: toneState's, with the colour judged on the picture. */
+    static func settledSky(_ sky: SkyState?, size: CGSize, family: WidgetFamily) -> SkyState? {
+        guard let sky, let sea = sky.sea,
+              let picture = picture(for: sea, size: size, family: family) else { return sky }
+        return SkyState(
+            top: sky.top, mid: sky.mid, horizon: sky.horizon,
+            lightText: picture.lightText,
+            sun: sky.sun, night: sky.night, light: sky.light, sea: sea
+        )
     }
 
     private static func familyKey(_ family: WidgetFamily) -> String {
@@ -386,91 +431,106 @@ enum SeaPainter {
         }
     }
 
-    private static func render(_ scene: SeaScene, size: CGSize, family: WidgetFamily) -> UIImage? {
+    private static func render(_ scene: SeaScene, size: CGSize, family: WidgetFamily) -> Picture? {
         let scale: CGFloat = 2
         let width = max(1, Int((size.width * scale).rounded()))
         let height = max(1, Int((size.height * scale).rounded()))
         let horizonY = horizon(for: family)
         let lowW = max(2, min(width, lowWidth))
         let lowH = max(2, Int((Double(height) * Double(lowW) / Double(width)).rounded()))
-        let horizonPx = (1 - horizonY) * Double(lowH)
 
-        var pixels = [UInt8](repeating: 0, count: lowW * lowH * 4)
-        fill(scene, &pixels, lowW, lowH, horizonPx)
+        var low = [UInt8](repeating: 0, count: lowW * lowH * 4)
+        fill(scene, &low, lowW, lowH, (1 - horizonY) * Double(lowH))
 
         let colourSpace = CGColorSpaceCreateDeviceRGB()
-        let lowContext = pixels.withUnsafeMutableBytes { buffer -> CGContext? in
+        let info = CGImageAlphaInfo.premultipliedLast.rawValue
+        let lowImage = low.withUnsafeMutableBytes { buffer -> CGImage? in
             CGContext(
-                data: buffer.baseAddress,
-                width: lowW, height: lowH, bitsPerComponent: 8, bytesPerRow: lowW * 4,
-                space: colourSpace,
-                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-            )
+                data: buffer.baseAddress, width: lowW, height: lowH, bitsPerComponent: 8,
+                bytesPerRow: lowW * 4, space: colourSpace, bitmapInfo: info
+            )?.makeImage()
         }
-        guard let low = lowContext?.makeImage() else { return nil }
+        guard let lowImage else { return nil }
 
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = scale
-        format.opaque = true
-        let renderer = UIGraphicsImageRenderer(size: size, format: format)
-        return renderer.image { context in
-            let cg = context.cgContext
+        // The horizon, in points from the top, and the sun on it, mapped as
+        // the shader maps the sky.
+        let horizonTop = Double(size.height) * (1 - horizonY)
+        let moment = scene.moment
+        let sun = moment.sun
+        let degPt = RealSky.degreesPerPixel(Double(size.width), horizonTop)
+        var da = (sun.az - moment.bearing).truncatingRemainder(dividingBy: 360)
+        if da > 180 { da -= 360 }
+        if da < -180 { da += 360 }
+        let sunPoint = CGPoint(
+            x: Double(size.width) / 2 + da / degPt,
+            y: horizonTop - sun.discEl / degPt
+        )
+        let showing = RealSky.discShowing(sun.discEl)
+
+        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        let drawn = pixels.withUnsafeMutableBytes { buffer -> Bool in
+            guard let cg = CGContext(
+                data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8,
+                bytesPerRow: width * 4, space: colourSpace, bitmapInfo: info
+            ) else { return false }
             cg.interpolationQuality = .high
-            cg.draw(low, in: CGRect(origin: .zero, size: size))
-
-            let moment = scene.moment
-            let horizon = size.height * CGFloat(horizonY)
+            cg.draw(lowImage, in: CGRect(x: 0, y: 0, width: width, height: height))
+            // From here on, points from the top-left, as the widget is laid out.
+            cg.translateBy(x: 0, y: CGFloat(height))
+            cg.scaleBy(x: scale, y: -scale)
 
             if moment.stars > 0 {
                 cg.setFillColor(UIColor.white.cgColor)
                 for star in stars {
                     let x = star.x * size.width
                     let y = star.y * size.height
-                    if y >= horizon { continue }
+                    if Double(y) >= horizonTop { continue }
                     cg.setAlpha(CGFloat(star.o * moment.stars))
-                    let r = CGFloat(star.r) * scale
+                    let r = CGFloat(star.r)
                     cg.fillEllipse(in: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2))
                 }
                 cg.setAlpha(1)
             }
-
-            let sun = moment.sun
-            let showing = RealSky.discShowing(sun.discEl)
             if showing > 0 {
-                // On the same perspective the atmosphere is drawn with.
-                let focal = focal(Double(size.width), Double(horizon))
-                var da = (sun.az - moment.bearing).truncatingRemainder(dividingBy: 360)
-                if da > 180 { da -= 360 }
-                if da < -180 { da += 360 }
-                let x = Double(size.width) * 0.5 + focal * tan(da * Double.pi / 180)
-                let y = Double(horizon) - focal * tan(sun.discEl * Double.pi / 180)
                 let sunDp = min(max(0.12 * Double(min(size.width, size.height)), 26), 40)
-                bloom(cg, x: x, y: y, k: sunDp / 40, el: sun.el, strength: showing)
+                bloom(cg, x: Double(sunPoint.x), y: Double(sunPoint.y),
+                      k: sunDp / 40, el: sun.el, strength: showing)
             }
+            return true
         }
-    }
+        guard drawn else { return nil }
 
-    private static func horizon(for family: WidgetFamily) -> Double {
-        // The horizon's height above the widget's foot: the sea is a band
-        // behind the prayers' row, not most of the widget.
-        switch family {
-        case .systemMedium: return 0.55
-        case .systemSmall: return 0.28
-        case .systemLarge: return 0.30
-        default: return 0.55
+        let judgement = SeaText.settle(&pixels, width: width, height: height, horizonY: horizonY)
+        let image = pixels.withUnsafeMutableBytes { buffer -> CGImage? in
+            CGContext(
+                data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8,
+                bytesPerRow: width * 4, space: colourSpace, bitmapInfo: info
+            )?.makeImage()
         }
+        guard let image else { return nil }
+        return Picture(
+            image: UIImage(cgImage: image, scale: scale, orientation: .up),
+            judgement: judgement,
+            sun: sunPoint,
+            sunOn: showing
+        )
     }
 
     /**
-     * The focal length, in pixels, of the perspective the sky is drawn with:
-     * the card's field of view across, but never so wide vertically that a
-     * narrow widget's short sky band reaches the dark zenith.
+     * The horizon's height above the widget's foot, as a share of its
+     * height: the top of the prayers' row, or each family's equivalent, as
+     * on Android (WidgetRenderer.seaHorizon).
      */
-    private static func focal(_ width: Double, _ horizonPx: Double) -> Double {
-        let tanHalf = tan(RealSky.fieldOfView / 2 * Double.pi / 180)
-        let across = width * 0.5 / tanHalf
-        let skyLimit = horizonPx / tan(55 * Double.pi / 180)
-        return max(across, skyLimit)
+    static func horizon(for family: WidgetFamily) -> Double {
+        switch family {
+        // The six times along the foot.
+        case .systemMedium: return 0.34
+        // Under the countdown, behind the next time and the place.
+        case .systemSmall: return 0.42
+        // The list of times, under the heading.
+        case .systemLarge: return 0.64
+        default: return 0.34
+        }
     }
 
     // MARK: The atmosphere
@@ -484,22 +544,16 @@ enum SeaPainter {
     ) {
         let moment = scene.moment
         let sunDir = dirOf(moment.sun.el, moment.sun.az)
-        // The card's field of view is across, as a perspective camera sees
-        // it: a tall widget then looks up at a steeper angle near its top,
-        // never over the zenith and back down the other side. Scaling degrees
-        // straight by pixels drew the sky and its sea twice down a column.
-        let focal = focal(Double(width), horizonPx)
+        // Degrees straight by pixels, as the shader draws the card and
+        // Android's widgets (RealSky.degreesPerPixel).
+        let degPerPx = RealSky.degreesPerPixel(Double(width), horizonPx)
         for y in 0..<height {
-            let sy = (horizonPx - (Double(y) + 0.5)) / focal
-            let el = atan(sy) * 180 / Double.pi
+            let el = (horizonPx - (Double(y) + 0.5)) * degPerPx
             let rayEl = min(el, 89.5)
             let e = rayEl * Double.pi / 180
             let cosEl = cos(e)
-            // A pixel covers more of the sky further from the middle.
-            let degPerPx = (180 / Double.pi) / (focal * (1 + sy * sy))
             for x in 0..<width {
-                let sx = (Double(x) + 0.5 - Double(width) / 2) / focal
-                let az = moment.bearing + atan(sx) * 180 / Double.pi
+                let az = moment.bearing + (Double(x) + 0.5 - Double(width) / 2) * degPerPx
                 let a = az * Double.pi / 180
                 let rd = [cosEl * sin(a), sin(e), -cosEl * cos(a)]
                 var colour: [Double]
@@ -957,5 +1011,176 @@ enum SeaPainter {
         }
         let s = (pow(b, 0.65) - pow(t, 0.62)) * 1.14
         return s > -0.1 ? 0 : -(s + 0.027) * 100
+    }
+}
+
+// MARK: - The text rule
+
+/**
+ * The Sea sky's text rule, ported from the "Text" part of src/lib/realSky.ts
+ * line for line, as SeaText.kt ports it for Android: APCA, the give-way, the
+ * colour, and the give each group of words needs. A widget cannot measure
+ * its words, so it judges them in two groups - on the sky above the horizon
+ * and on the sea below it - in one colour, and the sky gives way behind each
+ * only as far as that group needs (`settle`).
+ *
+ * SeaTests holds it to fixtures/real-sky/text.json.
+ */
+enum SeaText {
+    enum Tone { case black, white }
+
+    static let targetContrast = 60.0
+    static let giveCap = 0.55
+    /** The give-way the colour is chosen at: half what a group may take. */
+    static let chooseGive = giveCap / 2
+    /** How far the give-way fades across the horizon, as a share of the height. */
+    private static let feather = 0.06
+
+    private static let apcaLinear: [Double] = (0..<256).map { pow(Double($0) / 255, 2.4) }
+
+    static func apca(_ text: Double, _ bg: Double) -> Double {
+        func soft(_ y: Double) -> Double { y < 0.022 ? y + pow(0.022 - y, 1.414) : y }
+        let t = soft(max(0, text))
+        let b = soft(max(0, bg))
+        if b > t {
+            let s = (pow(b, 0.56) - pow(t, 0.57)) * 1.14
+            return s < 0.1 ? 0 : (s - 0.027) * 100
+        }
+        let s = (pow(b, 0.65) - pow(t, 0.62)) * 1.14
+        return s > -0.1 ? 0 : -(s + 0.027) * 100
+    }
+
+    static func apcaLuminance(_ r: UInt8, _ g: UInt8, _ b: UInt8) -> Double {
+        0.2126729 * apcaLinear[Int(r)] + 0.7151522 * apcaLinear[Int(g)] + 0.072175 * apcaLinear[Int(b)]
+    }
+
+    static func apcaLuminance(hex: String) -> Double {
+        let n = Int(hex.dropFirst(), radix: 16) ?? 0
+        return apcaLuminance(UInt8((n >> 16) & 255), UInt8((n >> 8) & 255), UInt8(n & 255))
+    }
+
+    static func givenWay(_ tone: Tone, _ bg: Double, _ give: Double) -> Double {
+        if give <= 0 { return bg }
+        switch tone {
+        case .white: return bg > 0.15 ? bg - give * (bg - 0.15) : bg
+        case .black: return bg < 0.24 ? bg + give * (0.24 - bg) : bg
+        }
+    }
+
+    private static func percentile(_ sorted: [Double], _ q: Double) -> Double {
+        sorted.isEmpty ? 0 : sorted[min(sorted.count - 1, Int(floor(Double(sorted.count) * q)))]
+    }
+
+    static func contrastOn(_ sorted: [Double], give: Double = 0) -> [Tone: Double] {
+        [
+            .black: apca(0, givenWay(.black, percentile(sorted, 0.05), give)),
+            .white: apca(1, givenWay(.white, percentile(sorted, 0.95), give)),
+        ]
+    }
+
+    struct JudgedWord {
+        let contrast: [Tone: Double]
+        let weight: Double
+    }
+
+    static func chooseTone(_ words: [JudgedWord], current: Tone?) -> Tone {
+        var black = 0.0
+        var white = 0.0
+        for word in words {
+            black += word.weight * max(0, targetContrast - (word.contrast[.black] ?? 0))
+            white += word.weight * max(0, targetContrast - (word.contrast[.white] ?? 0))
+        }
+        let best: Tone = black <= white ? .black : .white
+        guard let current else { return best }
+        let short: [Tone: Double] = [.black: black, .white: white]
+        let other: Tone = current == .black ? .white : .black
+        return short[other]! < short[current]! * 0.7 - 8 ? other : current
+    }
+
+    static func giveNeeded(target: Double = targetContrast, _ got: (Double) -> Double) -> Double {
+        if got(0) >= target { return 0 }
+        if got(giveCap) < target { return giveCap }
+        var lo = 0.0
+        var hi = giveCap
+        for _ in 0..<8 {
+            let mid = (lo + hi) / 2
+            if got(mid) >= target { hi = mid } else { lo = mid }
+        }
+        return hi
+    }
+
+    /** The sorted luminances of every second pixel each way in rows [top, bottom), RGBA. */
+    static func luminancesIn(_ px: [UInt8], width: Int, top: Int, bottom: Int) -> [Double] {
+        var out: [Double] = []
+        let rows = px.count / (width * 4)
+        var y = max(0, top)
+        while y < min(bottom, rows) {
+            var x = 0
+            while x < width {
+                let k = (y * width + x) * 4
+                out.append(apcaLuminance(px[k], px[k + 1], px[k + 2]))
+                x += 2
+            }
+            y += 2
+        }
+        return out.sorted()
+    }
+
+    struct Judgement {
+        let tone: Tone
+        let skyGive: Double
+        let seaGive: Double
+    }
+
+    /**
+     * Judges the words on `px` (RGBA, opaque, rows top-down) and gives way
+     * behind them, in place. `horizonY` is the sea line as a share of the
+     * height from the bottom.
+     */
+    static func settle(_ px: inout [UInt8], width: Int, height: Int, horizonY: Double) -> Judgement {
+        let line = min(max(Int((1 - horizonY) * Double(height)), 1), height - 1)
+        let sky = luminancesIn(px, width: width, top: 0, bottom: line)
+        let sea = luminancesIn(px, width: width, top: line, bottom: height)
+        let tone = chooseTone([
+            JudgedWord(contrast: contrastOn(sky, give: chooseGive), weight: Double(line).squareRoot()),
+            JudgedWord(contrast: contrastOn(sea, give: chooseGive), weight: Double(height - line).squareRoot()),
+        ], current: nil)
+        let skyGive = giveNeeded { contrastOn(sky, give: $0)[tone]! }
+        let seaGive = giveNeeded { contrastOn(sea, give: $0)[tone]! }
+        giveWay(&px, width: width, height: height, line: line, tone: tone, skyGive: skyGive, seaGive: seaGive)
+        return Judgement(tone: tone, skyGive: skyGive, seaGive: seaGive)
+    }
+
+    /** The shader's give-way, as SeaText.kt's: toward 0.15 behind white words, 0.24 behind black. */
+    private static func giveWay(
+        _ px: inout [UInt8], width: Int, height: Int, line: Int,
+        tone: Tone, skyGive: Double, seaGive: Double
+    ) {
+        if skyGive <= 0 && seaGive <= 0 { return }
+        let band = max(1, feather * Double(height))
+        for y in 0..<height {
+            let f = RealSky.smoothstep(Double(line) - band / 2, Double(line) + band / 2, Double(y) + 0.5)
+            let give = skyGive + (seaGive - skyGive) * f
+            if give <= 0.001 { continue }
+            for x in 0..<width {
+                let k = (y * width + x) * 4
+                var r = pow(Double(px[k]) / 255, 2.2)
+                var g = pow(Double(px[k + 1]) / 255, 2.2)
+                var b = pow(Double(px[k + 2]) / 255, 2.2)
+                let l = 0.2126 * r + 0.7152 * g + 0.0722 * b
+                switch tone {
+                case .white:
+                    if l <= 0.15 { continue }
+                    let m = 1 + give * (0.15 / l - 1)
+                    r *= m; g *= m; b *= m
+                case .black:
+                    if l >= 0.24 { continue }
+                    let a = give * (0.24 - l) / (1 - l)
+                    r += (1 - r) * a; g += (1 - g) * a; b += (1 - b) * a
+                }
+                func back(_ c: Double) -> UInt8 { UInt8(min(max(pow(min(max(c, 0), 1), 1 / 2.2) * 255, 0), 255)) }
+                px[k] = back(r); px[k + 1] = back(g); px[k + 2] = back(b)
+            }
+        }
     }
 }

@@ -13,18 +13,30 @@ struct PrayerWidgetEntryView: View {
     @Environment(\.widgetFamily) private var family
     @Environment(\.colorScheme) private var scheme
 
+    @Environment(\.widgetContentMargins) private var margins
+
     let entry: PrayerEntry
 
     var body: some View {
-        let colors = WidgetColors(settings: entry.settings, systemScheme: scheme, sky: entry.sky)
-        PrayerWidgetContent(entry: entry, family: family, colors: colors)
-            .containerBackground(for: .widget) {
-                switch family {
-                case .accessoryCircular: AccessoryWidgetBackground()
-                case .accessoryRectangular, .accessoryInline: Color.clear
-                default: WidgetBackground(colors: colors, family: family)
+        // Sea's words take their colour from the picture behind them, which
+        // fills the whole widget: the content's own size plus its margins.
+        GeometryReader { geometry in
+            let whole = CGSize(
+                width: geometry.size.width + margins.leading + margins.trailing,
+                height: geometry.size.height + margins.top + margins.bottom
+            )
+            let sky = SeaPainter.settledSky(entry.sky, size: whole, family: family)
+            let colors = WidgetColors(settings: entry.settings, systemScheme: scheme, sky: sky)
+            PrayerWidgetContent(entry: entry, family: family, colors: colors)
+                .frame(width: geometry.size.width, height: geometry.size.height)
+                .containerBackground(for: .widget) {
+                    switch family {
+                    case .accessoryCircular: AccessoryWidgetBackground()
+                    case .accessoryRectangular, .accessoryInline: Color.clear
+                    default: WidgetBackground(colors: colors, family: family)
+                    }
                 }
-            }
+        }
     }
 }
 
@@ -57,11 +69,25 @@ struct SeaBackground: View {
 
     var body: some View {
         GeometryReader { geometry in
-            if let image = SeaPainter.image(for: scene, size: geometry.size, family: family) {
-                Image(uiImage: image)
-                    .resizable()
-                    .frame(width: geometry.size.width, height: geometry.size.height)
-                    .clipped()
+            let size = geometry.size
+            if let picture = SeaPainter.picture(for: scene, size: size, family: family) {
+                ZStack {
+                    Image(uiImage: picture.image)
+                        .resizable()
+                        .frame(width: size.width, height: size.height)
+                    // The card's lens flare, still, about the sun the
+                    // painter drew.
+                    if picture.sunOn > 0 {
+                        LensFlare(
+                            sun: picture.sun,
+                            middle: CGPoint(x: size.width / 2, y: size.height / 2),
+                            scale: min(1, max(0.35, min(size.width, size.height) / 200)),
+                            on: picture.sunOn
+                        )
+                    }
+                }
+                .frame(width: size.width, height: size.height)
+                .clipped()
             } else {
                 Color.black
             }

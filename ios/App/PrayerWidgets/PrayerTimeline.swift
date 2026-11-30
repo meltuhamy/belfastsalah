@@ -95,6 +95,7 @@ enum PrayerTimeline {
         now: Date,
         settings: WidgetSettings
     ) -> (entries: [PrayerEntry], reload: Reload) {
+        let settings = settings.resolved(for: payload)
         guard let payload,
               let first = payload.upcoming.firstIndex(where: { $0.date > now })
         else {

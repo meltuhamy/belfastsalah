@@ -28,6 +28,21 @@ struct WidgetSettings: Equatable {
          * change all day, so each entry carries its own (PrayerEntry.sky).
          */
         case sky
+        /**
+         * Whatever the app's theme says (MEL-377): the sky when the app is
+         * on Sea, its default, and the phone's colours otherwise - so a new
+         * install's widgets match the app, and no one else's change.
+         * PrayerTimeline resolves it from the payload (`resolved(for:)`).
+         */
+        case app
+    }
+
+    /** `.app` made concrete for a payload; every other palette as it is. */
+    func resolved(for payload: WidgetPayload?) -> WidgetSettings {
+        guard palette == .app else { return self }
+        var settings = self
+        settings.palette = payload?.skyStyle == .sea ? .sky : .system
+        return settings
     }
 
     enum Countdown: String, CaseIterable {
@@ -92,7 +107,7 @@ struct WidgetColors {
 
         let dark: Bool
         switch settings.palette {
-        case .system: dark = systemScheme == .dark
+        case .system, .app: dark = systemScheme == .dark
         case .light: dark = false
         // A Sky widget with no sky has no times either, and is asking to be
         // opened: the night is the sky's resting state.

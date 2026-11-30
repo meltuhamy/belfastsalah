@@ -145,6 +145,20 @@ class SeaRenderTest {
     }
 
     @Test
+    fun `a widget no one has chosen colours for follows the app`() {
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        val unsaved = 4242
+        WidgetStore.write(context, PayloadFixture.forJan15Sea())
+        assertEquals(WidgetPalette.SKY, WidgetConfig.load(context, unsaved).palette)
+        WidgetStore.write(context, PayloadFixture.forJan15())
+        assertEquals(WidgetPalette.SYSTEM, WidgetConfig.load(context, unsaved).palette)
+        // A choice that was saved is kept, whatever the app's theme.
+        WidgetConfig.save(context, unsaved, WidgetConfig(palette = WidgetPalette.DARK))
+        WidgetStore.write(context, PayloadFixture.forJan15Sea())
+        assertEquals(WidgetPalette.DARK, WidgetConfig.load(context, unsaved).palette)
+    }
+
+    @Test
     fun `reads light text at night`() {
         val night = SeaPainter.paint(
             scene("2026-01-15T22:00:00Z"), 320, 150, 2f, 0.42, 40f

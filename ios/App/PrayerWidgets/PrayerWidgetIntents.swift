@@ -34,11 +34,11 @@ enum HighlightOption: String, AppEnum {
 }
 
 enum BackgroundOption: String, AppEnum {
-    case system, light, dark, sky
+    case app, system, light, dark, sky
 
     static let typeDisplayRepresentation: TypeDisplayRepresentation = "Background"
     static let caseDisplayRepresentations: [BackgroundOption: DisplayRepresentation] = [
-        .system: "Match the phone", .light: "Light", .dark: "Dark", .sky: "Sky",
+        .app: "Match the app", .system: "Match the phone", .light: "Light", .dark: "Dark", .sky: "Sky",
     ]
 
     var palette: WidgetSettings.Palette { WidgetSettings.Palette(rawValue: rawValue)! }
@@ -60,7 +60,7 @@ struct HomeScreenWidgetIntent: SettingsIntent {
     @Parameter(title: "Highlight", default: .blue)
     var highlight: HighlightOption
 
-    @Parameter(title: "Background", default: .system)
+    @Parameter(title: "Background", default: .app)
     var background: BackgroundOption
 
     @Parameter(title: "Show city", default: true)

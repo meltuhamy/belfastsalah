@@ -804,43 +804,62 @@ the one calculation the native side does itself:
 
 ### Sea widgets
 
-Sea follows the app's theme on the widgets too (MEL-377).
+Sea follows the app's theme on the widgets too (MEL-377): the Sky palette
+draws the real sky and its sea when the app is on `skyV2`.
 
 - **The payload says which sky**: `skyStyle` is `sea` when the app is on
   `skyV2` and `sky` otherwise, and `place` carries the timetable's reference
   point. Both arrived in payload version 5; a version 4 payload - what a
   placed widget holds until the app is next opened - is still read, as Sky.
+- **The default follows the app.** A widget no one has chosen colours for is
+  Sky on Sea and the phone's colours otherwise (`WidgetConfig.defaultPalette`
+  on Android, which the appearance screen starts on; iOS's "Match the app",
+  `WidgetSettings.Palette.app`, the Background default, resolved per
+  payload in `PrayerTimeline.build`). So a new install's widgets match the
+  app, and no one else's change.
 - **The model is ported, not re-invented**: `RealSky.kt` and `SeaSky.swift`
-  are ports of `src/lib/realSky.ts`, held to `fixtures/real-sky/*.json` by
-  `WidgetRealSkyTest` and `SeaTests` exactly as the Sky ports are held to
-  their samples. A change to `realSky.ts` - an anchor, the view's bearing,
-  exposure - has to be made natively too, and those tests say so.
-- **Android draws it with the card's own shader** (`SeaGl.kt`): the two
-  GLSL strings are generated into `android/app/src/main/assets/real-sky` by
+  port `src/lib/realSky.ts`, held to `fixtures/real-sky/*.json` by
+  `WidgetRealSkyTest` and `SeaTests`; the text rule (APCA, `givenWay`,
+  `chooseTone`, `giveNeeded`) is `SeaText` on both, held to
+  `fixtures/real-sky/text.json` by `SeaTextTest` and `SeaTests`. A change to
+  `realSky.ts` has to be made natively too, and those tests say so.
+- **Android draws it with the card's own shader** (`SeaGl.kt`): the GLSL is
+  generated into `android/app/src/main/assets/real-sky` by
   `scripts/widgets/real-sky-shaders.mjs` (`realSkyShader.test.ts` fails when
-  they are stale), compiled in an offscreen EGL context when a widget
-  redraws, and read back into `sky_background`. Both passes are drawn once,
-  the fade uniforms settled and the water still. It costs about 700ms the
-  first time in a cold process - the shader's compile - and about 60ms a box
-  after that on the emulator's software GPU. A flat frame (no GLES 3, or the
-  JVM tests' stubbed GL) falls back to a snapshot the app generated, and
-  then to the CPU painter.
+  it is stale), compiled in an offscreen EGL context when a widget redraws,
+  and read back. Both passes are drawn once, the fades settled and the water
+  still. About 800ms the first time in a cold process - the compile - and
+  60-400ms a box after that on the emulator's software GPU. No GLES 3, or the
+  JVM tests' stubbed GL, falls back to the CPU painter. `SeaGlWidgetTest`
+  (a device test) checks the shader drew it, at five fixed moments.
 - **iOS, and Android's fallback, paint it on the CPU** (`SeaPainter.kt`,
   `SeaPainter` in `SeaSky.swift`): the same single scattering, dawn, shafaq
-  and sea as the shader, at most 96 pixels wide and scaled up. A widget is
-  still, so there is no water motion. The sun is the card's bloom over it;
-  the Sea palette keeps the Sky palette's text and highlight rules.
-- **The sky is a perspective, with the sea as a band.** A widget's field of
-  view is the card's 130 degrees across, and its vertical extent follows the
-  shape, capped at 55 degrees above the horizon so a one-column widget never
-  looks past the zenith and draws the sky twice. `seaHorizon` is the
-  horizon's height above the foot: a band behind the prayers' row, not most
-  of the widget.
-- **The words' tone is read off the painted pixels** (`SeaPainter.toneOf`,
-  `toneState` in Swift), from the rows above the horizon, so `AUTO` text and
-  the highlight choose black or white against the sky that was drawn.
-- **Snapshot references for the Sky tests change**, because the fixture is
-  Sea: re-record them on the runner with `[record screenshots]` as usual.
+  and sea, at most 96 pixels wide and scaled up, with the card's bloom and
+  the painter's stars over it (the GL picture gets the same stars: on the
+  card they are a layer of their own, not the shader's). Then the card's
+  lens flare, still, about the disc.
+- **One geometry**: degrees straight by pixels, as the shader maps the card,
+  the card's 130 degrees across unless that would look more than 55 degrees
+  up (`RealSky.degreesPerPixel`), as the one-column widget would - over the
+  zenith and down the other side. The painters and the shader must agree,
+  or the fallback is a different sky.
+- **The horizon is the top of the prayers' row**, or each layout's
+  equivalent (`WidgetRenderer.seaHorizon`, `SeaPainter.horizon(for:)`): the
+  timetable's grows with the box (WidgetGrowth), the one row's runs between
+  names and times, the column's is behind its last row. A RemoteViews cannot
+  be measured, so `SeaHorizonTest` holds each to the laid-out widget at every
+  harness size; move a layout's row and that test says where to.
+- **The words are judged on the picture drawn** (`SeaText.settle`), in two
+  groups - on the sky above the horizon and on the sea below it - in one
+  colour, and the sky gives way behind each group with the shader's formula
+  only as far as that group needs, up to `GIVE_CAP`. The row on dark water
+  is why there are two groups. On iOS the background and the words ask for
+  the same cached picture (`SeaPainter.picture`), the words through
+  `settledSky` with the widget's content margins added back.
+- **Snapshots**: the Sky tests keep the painted sky (the Android fixture's
+  plain payload; on iOS `Fixture.entry(painted: true)`), and Sea has its own
+  frames - before Fajr, after Shuruq, midday, the red twilight and Isha -
+  recorded on the runner with `[record screenshots]` as usual.
 
 ### Sea (Sky V2)
 

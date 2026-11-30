@@ -1,3 +1,4 @@
+import WidgetKit
 import XCTest
 
 /**
@@ -147,11 +148,133 @@ final class SeaTests: XCTestCase {
             times: times,
             place: place
         )
-        let image = SeaPainter.image(for: scene, size: CGSize(width: 338, height: 158), family: .systemMedium)
-        XCTAssertNotNil(image)
+        let picture = SeaPainter.picture(for: scene, size: CGSize(width: 338, height: 158), family: .systemMedium)
+        XCTAssertNotNil(picture)
 
         let tone = SeaPainter.toneState(scene)
         XCTAssertEqual(tone.sea, scene)
         XCTAssertNotEqual(tone.top, tone.horizon)
+    }
+
+    /** "Match the app": the sky on Sea, the phone's colours otherwise; other choices kept. */
+    func testMatchTheAppFollowsTheTheme() {
+        let app = WidgetSettings(palette: .app)
+        XCTAssertEqual(app.resolved(for: Fixture.payload()).palette, .sky)
+        XCTAssertEqual(app.resolved(for: Fixture.payload(painted: true)).palette, .system)
+        XCTAssertEqual(app.resolved(for: nil).palette, .system)
+        XCTAssertEqual(WidgetSettings(palette: .dark).resolved(for: Fixture.payload()).palette, .dark)
+        XCTAssertEqual(BackgroundOption.app.palette, .app)
+    }
+
+    // MARK: The text rule (SeaText), held to text.json
+
+    private func tone(_ name: String) -> SeaText.Tone { name == "white" ? .white : .black }
+
+    private func number(_ any: Any?) throws -> Double { try XCTUnwrap(any as? NSNumber).doubleValue }
+
+    func testTextRuleConstants() throws {
+        let json = try fixture("text.json")
+        XCTAssertEqual(try number(json["giveCap"]), SeaText.giveCap)
+        XCTAssertEqual(try number(json["choose"]), SeaText.chooseGive, accuracy: 1e-9)
+    }
+
+    func testAPCA() throws {
+        let samples = try XCTUnwrap(try fixture("text.json")["apca"] as? [[String: Any]])
+        for s in samples {
+            let bg = SeaText.apcaLuminance(hex: try XCTUnwrap(s["bg"] as? String))
+            XCTAssertEqual(SeaText.apca(try number(s["text"]), bg), try number(s["lc"]), accuracy: 1e-4, "\(s)")
+        }
+    }
+
+    func testGiveWay() throws {
+        let samples = try XCTUnwrap(try fixture("text.json")["givenWay"] as? [[String: Any]])
+        for s in samples {
+            let got = SeaText.givenWay(
+                tone(try XCTUnwrap(s["tone"] as? String)), try number(s["bg"]), try number(s["give"])
+            )
+            XCTAssertEqual(got, try number(s["got"]), accuracy: 1e-6, "\(s)")
+        }
+    }
+
+    func testGroupsAndTheGiveTheyNeed() throws {
+        let groups = try XCTUnwrap(try fixture("text.json")["groups"] as? [[String: Any]])
+        for (i, g) in groups.enumerated() {
+            let lums = try XCTUnwrap(g["lums"] as? [NSNumber]).map(\.doubleValue)
+            for (key, give) in [("contrast", 0.0), ("chosenOn", SeaText.chooseGive)] {
+                let want = try XCTUnwrap(g[key] as? [String: Any])
+                let got = SeaText.contrastOn(lums, give: give)
+                XCTAssertEqual(got[.black]!, try number(want["black"]), accuracy: 1e-4, "\(i) \(key)")
+                XCTAssertEqual(got[.white]!, try number(want["white"]), accuracy: 1e-4, "\(i) \(key)")
+            }
+            let needs = try XCTUnwrap(g["give"] as? [String: Any])
+            for name in ["black", "white"] {
+                let got = SeaText.giveNeeded { SeaText.contrastOn(lums, give: $0)[self.tone(name)]! }
+                XCTAssertEqual(got, try number(needs[name]), accuracy: 1e-6, "\(i) give \(name)")
+            }
+        }
+    }
+
+    func testTheColourChosenForTwoGroups() throws {
+        let json = try fixture("text.json")
+        let groups = try XCTUnwrap(json["groups"] as? [[String: Any]])
+        let pairs = try XCTUnwrap(json["pairs"] as? [[String: Any]])
+        for p in pairs {
+            let which = try XCTUnwrap(p["groups"] as? [Int])
+            let words = try which.enumerated().map { k, index in
+                let lums = try XCTUnwrap(groups[index]["lums"] as? [NSNumber]).map(\.doubleValue)
+                return SeaText.JudgedWord(
+                    contrast: SeaText.contrastOn(lums, give: SeaText.chooseGive), weight: Double(k + 1)
+                )
+            }
+            XCTAssertEqual(SeaText.chooseTone(words, current: nil), tone(try XCTUnwrap(p["tone"] as? String)), "\(p)")
+        }
+    }
+
+    /** Every group of words reads once the sky has given way, or it gave all it may. */
+    func testTheSkyGivesWayUntilTheWordsRead() throws {
+        let json = try fixture("london-2026-01-15.json")
+        let times = try times(json)
+        let place = try place(json)
+        for offset in stride(from: -3 * 3_600_000, through: 15 * 3_600_000, by: 2 * 3_600_000) {
+            let at = times.fajr + Int64(offset)
+            let scene = SeaScene(
+                at: at,
+                moment: RealSky.skyMoment(Double(at), times, place, RealSky.layoutColumns()),
+                times: times,
+                place: place
+            )
+            for family in [WidgetFamily.systemSmall, .systemMedium, .systemLarge] {
+                let picture = try XCTUnwrap(
+                    SeaPainter.picture(for: scene, size: CGSize(width: 338, height: 158), family: family)
+                )
+                let cg = try XCTUnwrap(picture.image.cgImage)
+                var px = [UInt8](repeating: 0, count: cg.width * cg.height * 4)
+                let context = px.withUnsafeMutableBytes {
+                    CGContext(data: $0.baseAddress, width: cg.width, height: cg.height, bitsPerComponent: 8,
+                              bytesPerRow: cg.width * 4, space: CGColorSpaceCreateDeviceRGB(),
+                              bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+                }
+                px.withUnsafeMutableBytes { _ in
+                    context?.draw(cg, in: CGRect(x: 0, y: 0, width: cg.width, height: cg.height))
+                }
+                let line = Int((1 - SeaPainter.horizon(for: family)) * Double(cg.height))
+                let margin = Int(0.04 * Double(cg.height))
+                let tone: SeaText.Tone = picture.lightText ? .white : .black
+                let groups = [
+                    (0..<(line - margin), "sky", picture.judgement.skyGive),
+                    ((line + margin)..<cg.height, "sea", picture.judgement.seaGive),
+                ]
+                for (rows, name, give) in groups {
+                    guard !rows.isEmpty else { continue }
+                    let lums = SeaText.luminancesIn(px, width: cg.width, top: rows.lowerBound, bottom: rows.upperBound)
+                    let got = SeaText.contrastOn(lums)[tone]!
+                    // As far as the cap allows: not every group can reach it.
+                    XCTAssertTrue(
+                        got >= SeaText.targetContrast - 2 || give >= SeaText.giveCap,
+                        "\(family) \(offset / 3_600_000)h \(name): Lc \(got), give \(give)"
+                    )
+                }
+            }
+        }
     }
 }

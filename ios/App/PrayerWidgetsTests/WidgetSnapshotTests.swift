@@ -88,20 +88,41 @@ final class WidgetSnapshotTests: XCTestCase {
 
     func testSky() {
         let sky = WidgetSettings(palette: .sky)
+        func entry(at now: Date = Fixture.onePM) -> PrayerEntry {
+            Fixture.entry(at: now, settings: sky, painted: true)
+        }
         // Midday with the sun high, the sun going down just after Maghrib,
         // and stars after Isha. The phone's appearance makes no difference.
         for family in WidgetFamily.home {
-            snapshot(Fixture.entry(settings: sky), family, named: "\(family.slug)-midday")
+            snapshot(entry(), family, named: "\(family.slug)-midday")
         }
         // Before Fajr, the haze with Fajr's thread in it; before sunrise, the
         // dawn glow and no sun yet.
-        snapshot(Fixture.entry(at: Fixture.beforeFajr, settings: sky), .systemMedium, .dark,
-                 named: "medium-before-fajr")
-        snapshot(Fixture.entry(at: Fixture.beforeSunrise, settings: sky), .systemMedium,
-                 named: "medium-before-sunrise")
-        snapshot(Fixture.entry(at: Fixture.sunset, settings: sky), .systemMedium, named: "medium-sunset")
-        snapshot(Fixture.entry(at: Fixture.afterIsha, settings: sky), .systemMedium, .dark,
-                 named: "medium-after-isha")
+        snapshot(entry(at: Fixture.beforeFajr), .systemMedium, .dark, named: "medium-before-fajr")
+        snapshot(entry(at: Fixture.beforeSunrise), .systemMedium, named: "medium-before-sunrise")
+        snapshot(entry(at: Fixture.sunset), .systemMedium, named: "medium-sunset")
+        snapshot(entry(at: Fixture.afterIsha), .systemMedium, .dark, named: "medium-after-isha")
+    }
+
+    /**
+     * Sea (MEL-377): the Sky palette when the app is on Sea. False dawn and
+     * the thread, the sun just up, midday, the red twilight and Isha, on
+     * every home screen family.
+     */
+    func testSea() {
+        let sky = WidgetSettings(palette: .sky)
+        let moments: [(String, Date)] = [
+            ("before-fajr", Fixture.beforeFajr),
+            ("after-shuruq", Fixture.afterShuruq),
+            ("midday", Fixture.onePM),
+            ("twilight", Fixture.twilight),
+            ("isha", Fixture.afterIsha),
+        ]
+        for family in WidgetFamily.home {
+            for (name, at) in moments {
+                snapshot(Fixture.entry(at: at, settings: sky), family, named: "\(family.slug)-\(name)")
+            }
+        }
     }
 
     func testNoTimes() {
