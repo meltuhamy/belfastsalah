@@ -105,15 +105,7 @@ object SeaPainter {
 
         val moment = scene.moment
 
-        if (moment.stars > 0) {
-            for ((x, y, r, strength) in STARS) {
-                val py = y * height
-                if (py >= height * horizonPx / lowH) continue
-                paint.color = Color.WHITE
-                paint.alpha = (255 * strength * moment.stars).roundToInt().coerceIn(0, 255)
-                canvas.drawCircle(x * width, py, max(r * scale, 0.75f), paint)
-            }
-        }
+        drawStars(canvas, width, height, height * horizonPx / lowH, moment.stars, scale)
 
         val sun = moment.sun
         val showing = RealSky.discShowing(sun.discEl)
@@ -131,6 +123,30 @@ object SeaPainter {
 
         val tone = toneOf(pixels, lowW, lowH, horizonPx, moment.stars)
         return Picture(bitmap, tone)
+    }
+
+    /**
+     * The stars, still, above the horizon (`horizonPx` from the top), at
+     * `strength` (SkyMoment.stars). The shader has none: on the card they
+     * are a layer of their own, so the GL picture gets these too.
+     */
+    internal fun drawStars(
+        canvas: Canvas,
+        width: Int,
+        height: Int,
+        horizonPx: Double,
+        strength: Double,
+        pxPerDp: Float
+    ) {
+        if (strength <= 0) return
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        for ((x, y, r, o) in STARS) {
+            val py = y * height
+            if (py >= horizonPx) continue
+            paint.color = Color.WHITE
+            paint.alpha = (255 * o * strength).roundToInt().coerceIn(0, 255)
+            canvas.drawCircle(x * width, py, max(r * pxPerDp, 0.75f), paint)
+        }
     }
 
     /**

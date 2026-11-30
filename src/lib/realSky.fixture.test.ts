@@ -3,7 +3,19 @@ import { join } from "node:path";
 import { AsrMethod, PrayerLocation, createPrayerTimes } from "./PrayerTimes";
 import { timetableZoneFor } from "./PrayerTimeData";
 import { shiftZonedDay } from "./timeZone";
-import { SKY_LOOK, SKY_PLACES, skyMoment, skyTimesFor } from "./realSky";
+import {
+  GIVE_CAP,
+  SKY_LOOK,
+  SKY_PLACES,
+  apca,
+  apcaLuminance,
+  chooseTone,
+  contrastOn,
+  giveNeeded,
+  givenWay,
+  skyMoment,
+  skyTimesFor,
+} from "./realSky";
 
 /**
  * What Sky V2's model says through a whole day, for the widgets' ports of
@@ -76,4 +88,76 @@ describe("real sky fixtures", () => {
       expect(readFileSync(path, "utf8"), `${file} is out of date; run with UPDATE_FIXTURES=1 and check the diff`).toEqual(json);
     });
   }
+
+  // The text rule, for the widgets' ports (SeaText.kt, SeaText in
+  // SeaSky.swift): APCA, the give-way, the colour and the give each group
+  // needs, over backgrounds from black to white through the sky's colours.
+  it("text.json is what realSky.ts says", () => {
+    const round = (x: number) => Math.round(x * 1e6) / 1e6;
+    const grey = (v: number) => "#" + v.toString(16).padStart(2, "0").repeat(3);
+    const swatches = [
+      ...[0, 16, 40, 72, 100, 128, 150, 172, 196, 220, 255].map(grey),
+      "#0b1026", "#1d2b53", "#38598b", "#6f9bd1", "#a9c8ea", "#dbe9f6",
+      "#f3c27a", "#e0703a", "#8a2d3b", "#4a2a4f", "#ffe9b0", "#9fb8c8",
+    ];
+    const apcaSamples = swatches.flatMap((bg) =>
+      [0, 1].map((text) => ({ bg, text, lc: round(apca(text, apcaLuminance(bg))) }))
+    );
+    const givenSamples = [0.02, 0.1, 0.15, 0.2, 0.24, 0.4, 0.8].flatMap((bg) =>
+      (["black", "white"] as const).flatMap((tone) =>
+        [0.25, 0.55, 1].map((give) => ({ tone, bg, give, got: round(givenWay(tone, bg, give)) }))
+      )
+    );
+    // Groups of pixels as a widget judges them: a band of the sky's colours.
+    const groups = [
+      ["#0b1026", "#1d2b53", "#38598b"],
+      ["#38598b", "#6f9bd1", "#a9c8ea"],
+      ["#6f9bd1", "#a9c8ea", "#dbe9f6", "#ffffff"],
+      ["#f3c27a", "#e0703a", "#8a2d3b"],
+      ["#4a2a4f", "#8a2d3b", "#e0703a"],
+      ["#9fb8c8", "#ffe9b0", "#dbe9f6"],
+      ["#000000", "#ffffff"],
+    ].map((colours) => colours.flatMap((c) => Array(7).fill(round(apcaLuminance(c)))).sort((a, b) => a - b));
+    const choose = 0.275;
+    const groupSamples = groups.map((lums) => ({
+      lums,
+      contrast: contrastOn(lums, lums, 0),
+      chosenOn: contrastOn(lums, lums, choose),
+      give: {
+        black: round(giveNeeded((g) => contrastOn(lums, lums, g).black)),
+        white: round(giveNeeded((g) => contrastOn(lums, lums, g).white)),
+      },
+    }));
+    const pairs = groups.flatMap((a, i) =>
+      groups.slice(i + 1).map((b, j) => ({
+        groups: [i, i + 1 + j],
+        tone: chooseTone(
+          [a, b].map((lums, k) => ({ contrast: contrastOn(lums, lums, choose), weight: k + 1 })),
+          null
+        ),
+      }))
+    );
+    const roundContrast = (c: { black: number; white: number }) => ({ black: round(c.black), white: round(c.white) });
+    const json =
+      JSON.stringify(
+        {
+          giveCap: GIVE_CAP,
+          choose,
+          apca: apcaSamples,
+          givenWay: givenSamples,
+          groups: groupSamples.map((g) => ({
+            ...g,
+            contrast: roundContrast(g.contrast),
+            chosenOn: roundContrast(g.chosenOn),
+          })),
+          pairs,
+        },
+        null,
+        1
+      ) + "\n";
+    const path = join(DIR, "text.json");
+    if (process.env.UPDATE_FIXTURES) writeFileSync(path, json);
+    expect(existsSync(path), "text.json is missing; run with UPDATE_FIXTURES=1").toBe(true);
+    expect(readFileSync(path, "utf8"), "text.json is out of date; run with UPDATE_FIXTURES=1").toEqual(json);
+  });
 });

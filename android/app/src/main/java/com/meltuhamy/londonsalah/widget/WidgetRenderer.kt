@@ -3,6 +3,7 @@ package com.meltuhamy.londonsalah.widget
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.graphics.Canvas
 import android.os.Build
 import android.os.SystemClock
 import android.util.SizeF
@@ -285,7 +286,12 @@ object WidgetRenderer {
             val drawn = SeaGl.paint(
                 context, sea, widthDp, heightDp, density,
                 horizonY = horizon, maxPixels = maxPixels
-            ) ?: SeaPainter.paint(
+            )?.also {
+                SeaPainter.drawStars(
+                    Canvas(it), it.width, it.height, (1 - horizon) * it.height,
+                    sea.moment.stars, it.width.toFloat() / widthDp
+                )
+            } ?: SeaPainter.paint(
                 sea, widthDp, heightDp, density,
                 horizonY = horizon, sunDp = sunDp, maxPixels = maxPixels
             ).bitmap
