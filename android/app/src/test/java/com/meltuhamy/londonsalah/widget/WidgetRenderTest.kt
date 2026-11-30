@@ -5,8 +5,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.meltuhamy.londonsalah.R
 import com.meltuhamy.londonsalah.widget.PayloadFixture.AFTER_ISHA
 import com.meltuhamy.londonsalah.widget.PayloadFixture.ASR
-import com.meltuhamy.londonsalah.widget.PayloadFixture.FAJR
 import com.meltuhamy.londonsalah.widget.PayloadFixture.MAGHRIB
+import com.meltuhamy.londonsalah.widget.PayloadFixture.NIGHT_TIMES
 import com.meltuhamy.londonsalah.widget.PayloadFixture.ONE_PM
 import com.meltuhamy.londonsalah.widget.PayloadFixture.THREE_PM
 import com.meltuhamy.londonsalah.widget.WidgetHarness.CELLS
@@ -61,18 +61,18 @@ class WidgetRenderTest {
     }
 
     @Test
-    fun `after Isha the timetables show tomorrow`() {
-        // The day shown is the one the countdown is heading into. Before this,
-        // it was whichever day the app was last opened on: a widget left alone
-        // kept that date, and times up to a few minutes out, indefinitely.
+    fun `after Isha the timetables show the evening with Fajr last`() {
+        // As the app's strip does between Isha and Fajr: the evening's passed
+        // times, then the Fajr being waited for on the end, highlighted. The
+        // date stays the evening's. The countdown still heads into tomorrow.
         for (kind in timetables) {
             val widget = draw(kind, homeScreenSize(kind), nowMillis = AFTER_ISHA)
             val times = WidgetHarness.TIME_VIEWS.getValue(kind).map { widget.text(it) }
-            assertEquals("$kind times", PayloadFixture.TOMORROW_TIMES, times)
+            assertEquals("$kind times", PayloadFixture.NIGHT_TIMES, times)
         }
         for (kind in listOf(WidgetKind.WIDE, WidgetKind.TALL)) {
             val widget = draw(kind, homeScreenSize(kind), nowMillis = AFTER_ISHA)
-            assertEquals("$kind date", PayloadFixture.TOMORROW_DATE, widget.text(R.id.widget_date))
+            assertEquals("$kind date", PayloadFixture.DATE, widget.text(R.id.widget_date))
         }
     }
 
@@ -80,7 +80,10 @@ class WidgetRenderTest {
     fun `timetables highlight the next prayer, and only it`() {
         // Three different cells, including the first: a highlight stuck on the
         // one the layout's sample text marks would pass any one of these.
-        val cases = listOf(ONE_PM to ASR, THREE_PM to MAGHRIB, AFTER_ISHA to FAJR)
+        // After Isha the coming Fajr is last in the night row, not first.
+        val cases = listOf(
+            ONE_PM to ASR, THREE_PM to MAGHRIB, AFTER_ISHA to NIGHT_TIMES.lastIndex
+        )
         for (kind in timetables) {
             for ((now, expected) in cases) {
                 val widget = draw(kind, homeScreenSize(kind), nowMillis = now)
@@ -257,6 +260,51 @@ class WidgetRenderTest {
         val clear = WidgetConfig(palette = WidgetPalette.LIGHT, opacity = 0)
         val widget = draw(WidgetKind.WIDE, homeScreenSize(WidgetKind.WIDE), clear)
         assertEquals(Color.WHITE, widget.textColor(R.id.widget_countdown))
+    }
+
+    @Test
+    fun `every strip cell but the next is faded, by day and after Isha`() {
+        // The app fades the whole cell to 0.6, name and time together, in both
+        // the ordinary daytime row and the night row. The next cell keeps its
+        // full-strength text; which one that is moves with the clock.
+        for ((now, nextIndex) in listOf(ONE_PM to ASR, AFTER_ISHA to NIGHT_TIMES.lastIndex)) {
+            for (kind in timetables) {
+                val widget = draw(kind, homeScreenSize(kind), nowMillis = now)
+                val names = WidgetHarness.NAME_VIEWS.getValue(kind)
+                val times = WidgetHarness.TIME_VIEWS.getValue(kind)
+                for (i in 0..5) {
+                    val alpha = if (i == nextIndex) 255 else 153
+                    for (id in listOf(names[i], times[i])) {
+                        assertEquals(
+                            "$kind at ${clock(now)} cell $i view $id",
+                            alpha,
+                            Color.alpha(widget.textColor(id))
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `the fade keeps the sky's black and white underneath it`() {
+        // MEL-371 still decides the colour; the 0.6 is composed onto it.
+        for (kind in timetables) {
+            val widget = draw(kind, homeScreenSize(kind), sky, nowMillis = ONE_PM)
+            val next = widget.highlighted(CELLS.getValue(kind)).single()
+            for (i in 0..5) {
+                val time = widget.textColor(WidgetHarness.TIME_VIEWS.getValue(kind)[i])
+                // MEL-371: the sky's own text is black, but the solid highlight
+                // takes white on top of it. Both are now under the same fade.
+                val rgb = if (i == next) Color.WHITE else Color.BLACK
+                assertEquals("$kind cell $i colour", rgb and 0x00FFFFFF, time and 0x00FFFFFF)
+                assertEquals(
+                    "$kind cell $i alpha",
+                    if (i == next) 255 else 153,
+                    Color.alpha(time)
+                )
+            }
+        }
     }
 
     // --- The Sky palette -------------------------------------------------------
