@@ -802,6 +802,46 @@ the one calculation the native side does itself:
   a line there - with the haze shallower on short widgets. The screenshot
   tests have a Sky frame before Fajr and one before sunrise.
 
+### Sea widgets
+
+Sea follows the app's theme on the widgets too (MEL-377).
+
+- **The payload says which sky**: `skyStyle` is `sea` when the app is on
+  `skyV2` and `sky` otherwise, and `place` carries the timetable's reference
+  point. Both arrived in payload version 5; a version 4 payload - what a
+  placed widget holds until the app is next opened - is still read, as Sky.
+- **The model is ported, not re-invented**: `RealSky.kt` and `SeaSky.swift`
+  are ports of `src/lib/realSky.ts`, held to `fixtures/real-sky/*.json` by
+  `WidgetRealSkyTest` and `SeaTests` exactly as the Sky ports are held to
+  their samples. A change to `realSky.ts` - an anchor, the view's bearing,
+  exposure - has to be made natively too, and those tests say so.
+- **Android draws it with the card's own shader** (`SeaGl.kt`): the two
+  GLSL strings are generated into `android/app/src/main/assets/real-sky` by
+  `scripts/widgets/real-sky-shaders.mjs` (`realSkyShader.test.ts` fails when
+  they are stale), compiled in an offscreen EGL context when a widget
+  redraws, and read back into `sky_background`. Both passes are drawn once,
+  the fade uniforms settled and the water still. It costs about 700ms the
+  first time in a cold process - the shader's compile - and about 60ms a box
+  after that on the emulator's software GPU. A flat frame (no GLES 3, or the
+  JVM tests' stubbed GL) falls back to a snapshot the app generated, and
+  then to the CPU painter.
+- **iOS, and Android's fallback, paint it on the CPU** (`SeaPainter.kt`,
+  `SeaPainter` in `SeaSky.swift`): the same single scattering, dawn, shafaq
+  and sea as the shader, at most 96 pixels wide and scaled up. A widget is
+  still, so there is no water motion. The sun is the card's bloom over it;
+  the Sea palette keeps the Sky palette's text and highlight rules.
+- **The sky is a perspective, with the sea as a band.** A widget's field of
+  view is the card's 130 degrees across, and its vertical extent follows the
+  shape, capped at 55 degrees above the horizon so a one-column widget never
+  looks past the zenith and draws the sky twice. `seaHorizon` is the
+  horizon's height above the foot: a band behind the prayers' row, not most
+  of the widget.
+- **The words' tone is read off the painted pixels** (`SeaPainter.toneOf`,
+  `toneState` in Swift), from the rows above the horizon, so `AUTO` text and
+  the highlight choose black or white against the sky that was drawn.
+- **Snapshot references for the Sky tests change**, because the fixture is
+  Sea: re-record them on the runner with `[record screenshots]` as usual.
+
 ### Sea (Sky V2)
 
 Sea - `skyV2` in settings and code, where it was first called Sky V2

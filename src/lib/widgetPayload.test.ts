@@ -47,6 +47,29 @@ describe("buildWidgetPayload", () => {
     ]);
   });
 
+  it("Should carry the sky the theme asks for, and where it is seen from", async () => {
+    // Sea is a new install's default: the widgets draw the real atmosphere.
+    const sea = (await buildWidgetPayload(settingsWith(), MORNING))!;
+    expect(sea.skyStyle).toEqual("sea");
+    expect(sea.place).toEqual({ lat: 51.5073, lon: -0.12755 });
+
+    const sky = (await buildWidgetPayload(settingsWith({ theme: "sky" }), MORNING))!;
+    expect(sky.skyStyle).toEqual("sky");
+
+    // A theme that is not Sea keeps the painted sky, whichever it is.
+    for (const theme of ["light", "dark", "system"] as const) {
+      expect((await buildWidgetPayload(settingsWith({ theme }), MORNING))!.skyStyle).toEqual(
+        "sky"
+      );
+    }
+
+    const istanbul = (await buildWidgetPayload(
+      settingsWith({ location: PrayerLocation.Istanbul }),
+      MORNING
+    ))!;
+    expect(istanbul.place).toEqual({ lat: 41.014, lon: 28.972 });
+  });
+
   it("Should follow the location", async () => {
     const payload = (await buildWidgetPayload(
       settingsWith({ location: PrayerLocation.Belfast }),

@@ -1,7 +1,12 @@
 {
-  "version": 4,
+  "version": 5,
   "generatedAt": 1768435200000,
   "locationLabel": "Istanbul",
+  "skyStyle": "sea",
+  "place": {
+    "lat": 41.014,
+    "lon": 28.972
+  },
   "days": [
     {
       "dateLabel": "Thu 15 Jan",

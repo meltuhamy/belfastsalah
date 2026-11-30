@@ -46,9 +46,18 @@ extension WidgetDay {
     }
 }
 
+/** Which sky the Sky palette draws, following the app's theme. */
+enum WidgetSkyStyle: String, Codable {
+    case sky
+    case sea
+}
+
 struct WidgetPayload: Codable, Equatable {
     /** Must match WIDGET_PAYLOAD_VERSION in src/lib/widgetPayload.ts. */
-    static let supportedVersion = 4
+    static let supportedVersion = 5
+
+    /** The version before Sea: the painted sky, with no theme or place. */
+    static let precedingVersion = 4
 
     /**
      * The version before the sky, which is the same shape without `sky` and
@@ -68,6 +77,10 @@ struct WidgetPayload: Codable, Equatable {
     let upcoming: [WidgetUpcoming]
     /** Each sky point's colours, in the same order as every day's `sky`. */
     let skyColours: [SkyColours]
+    /** The app's theme's sky; Sky for a payload written before Sea. */
+    let skyStyle: WidgetSkyStyle
+    /** The timetable's reference point, where Sea's sky is seen from. */
+    let place: Place?
 
     /**
      * Nil for anything unusable - absent, malformed, or written by a version
@@ -77,16 +90,49 @@ struct WidgetPayload: Codable, Equatable {
     static func parse(_ json: String?) -> WidgetPayload? {
         guard let data = json?.data(using: .utf8),
               let payload = try? JSONDecoder().decode(WidgetPayload.self, from: data),
-              payload.version == supportedVersion || payload.version == skylessVersion
+              payload.version == supportedVersion || payload.version == precedingVersion
+                || payload.version == skylessVersion
         else { return nil }
         // The sky needs a whole day of points and a colour for each; a payload
         // that has a sky and less than that cannot be drawn.
-        if payload.version == supportedVersion {
+        if payload.version >= precedingVersion {
             guard payload.skyColours.count == skyPoints,
                   payload.days.allSatisfy({ $0.sky.count == skyPoints })
             else { return nil }
         }
         return payload
+    }
+
+    /**
+     * The sky a Sky widget draws at this moment: Sea's real atmosphere when
+     * the app is on Sea, and the painted sky otherwise.
+     */
+    func skyState(at now: Date) -> SkyState? {
+        if let sea = seaAt(now) { return SeaPainter.toneState(sea) }
+        return skyAt(now)
+    }
+
+    /**
+     * The real sky Sea draws at this moment, or nil when the app is not on
+     * Sea, the payload is too old to say where it is seen from, or there are
+     * no days to work it out from.
+     */
+    func seaAt(_ now: Date) -> SeaScene? {
+        guard skyStyle == .sea, let place, !days.isEmpty else { return nil }
+        let times = days.map(\.sky)
+        var index = 0
+        for i in times.indices where !times[i].isEmpty
+            && times[i][0] <= Int64((now.timeIntervalSince1970 * 1000).rounded(.down)) {
+            index = i
+        }
+        guard let sky = RealSky.skyTimesFor(times, index: index) else { return nil }
+        let at = Int64((now.timeIntervalSince1970 * 1000).rounded(.down))
+        return SeaScene(
+            at: at,
+            moment: RealSky.skyMoment(Double(at), sky, place, RealSky.layoutColumns()),
+            times: sky,
+            place: place
+        )
     }
 
     /**
@@ -121,6 +167,8 @@ extension WidgetPayload {
         days = try c.decode([WidgetDay].self, forKey: .days)
         upcoming = try c.decode([WidgetUpcoming].self, forKey: .upcoming)
         skyColours = try c.decodeIfPresent([SkyColours].self, forKey: .skyColours) ?? []
+        skyStyle = (try? c.decode(WidgetSkyStyle.self, forKey: .skyStyle)) ?? .sky
+        place = try c.decodeIfPresent(Place.self, forKey: .place)
     }
 }
 
@@ -150,6 +198,8 @@ struct SkyState: Equatable {
     let night: Double
     /** The sun's strength, the dawn glow and Fajr's thread. */
     let light: SkyLight
+    /** Sea's real sky, when the app is on Sea; nil for the painted one. */
+    var sea: SeaScene? = nil
 }
 
 /**

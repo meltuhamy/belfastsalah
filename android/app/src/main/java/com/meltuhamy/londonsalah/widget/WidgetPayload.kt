@@ -17,6 +17,22 @@ data class WidgetPrayer(val name: String, val time: String)
 /** `day` indexes [WidgetPayload.days]: the day this prayer belongs to. */
 data class WidgetUpcoming(val name: String, val at: Long, val time: String, val day: Int)
 
+/** Which sky the Sky palette draws, following the app's theme. */
+enum class WidgetSkyStyle {
+    /** Sky's painted gradient and its sun. */
+    SKY,
+
+    /** Sea: the real atmosphere and the sea (SeaPainter). */
+    SEA
+}
+
+/**
+ * The moment Sea draws: the model from [RealSky], and where it is seen from.
+ * Worked out by the widget when it redraws, since the sky moves all day and
+ * the payload is only written when the app runs.
+ */
+data class SeaScene(val at: Long, val moment: SkyMoment, val times: SkyTimes, val place: Place)
+
 /**
  * `sky` is the day's ten sky points as UTC instants, in the order
  * [WidgetPayload.skyColours] lists their colours - what WidgetSky works from.
@@ -31,7 +47,11 @@ data class WidgetPayload(
     val locationLabel: String,
     val days: List<WidgetDay>,
     val upcoming: List<WidgetUpcoming>,
-    val skyColours: List<SkyColours>
+    val skyColours: List<SkyColours>,
+    /** The app's theme's sky; Sky for a payload written before Sea. */
+    val skyStyle: WidgetSkyStyle = WidgetSkyStyle.SKY,
+    /** The timetable's reference point, where Sea's sky is seen from. */
+    val place: Place? = null
 ) {
     /**
      * The sky a Sky widget draws at this instant, or null with no days to
@@ -41,6 +61,28 @@ data class WidgetPayload(
     fun skyAt(nowMillis: Long): SkyState? =
         if (days.isEmpty() || skyColours.isEmpty()) null
         else WidgetSky.at(nowMillis, days.map { it.sky }, skyColours)
+
+    /**
+     * The real sky Sea draws at this instant, or null when the app is not on
+     * Sea, the payload is too old to say where it is seen from, or there are
+     * no days to work it out from.
+     */
+    fun seaAt(nowMillis: Long): SeaScene? {
+        if (skyStyle != WidgetSkyStyle.SEA || place == null || days.isEmpty()) return null
+        val times = days.map { it.sky }
+        var index = 0
+        for (i in times.indices) {
+            if (times[i].isNotEmpty() && times[i][0] <= nowMillis) index = i
+        }
+        val sky = RealSky.skyTimesFor(times, index) ?: return null
+        val columns = RealSky.layoutColumns()
+        return SeaScene(
+            at = nowMillis,
+            moment = RealSky.skyMoment(nowMillis.toDouble(), sky, place, columns),
+            times = sky,
+            place = place
+        )
+    }
 
     /** The first prayer still ahead, or null once the written window runs out. */
     fun nextAfter(nowMillis: Long): WidgetUpcoming? =
@@ -59,7 +101,10 @@ data class WidgetPayload(
         const val SKY_POINTS = 10
 
         /** Must match WIDGET_PAYLOAD_VERSION in src/lib/widgetPayload.ts. */
-        const val SUPPORTED_VERSION = 4
+        const val SUPPORTED_VERSION = 5
+
+        /** The version before Sea: the painted sky, with no theme or place. */
+        const val PRECEDING_VERSION = 4
 
         /**
          * The version before the sky, which is the same shape without `sky`
@@ -80,8 +125,11 @@ data class WidgetPayload(
             return try {
                 val root = JSONObject(json)
                 val version = root.optInt("version", -1)
-                if (version != SUPPORTED_VERSION && version != SKYLESS_VERSION) return null
-                val hasSky = version == SUPPORTED_VERSION
+                if (version != SUPPORTED_VERSION && version != PRECEDING_VERSION &&
+                    version != SKYLESS_VERSION
+                ) return null
+                val hasSky = version >= PRECEDING_VERSION
+                val hasSea = version == SUPPORTED_VERSION
 
                 val daysJson = root.getJSONArray("days")
                 val days = (0 until daysJson.length()).map { d ->
@@ -110,6 +158,12 @@ data class WidgetPayload(
                     )
                 }
 
+                val skyStyle = if (hasSea && root.optString("skyStyle") == "sea")
+                    WidgetSkyStyle.SEA else WidgetSkyStyle.SKY
+                val place = if (hasSea) root.optJSONObject("place")?.let {
+                    Place(it.getDouble("lat"), it.getDouble("lon"))
+                } else null
+
                 val coloursJson = if (hasSky) root.getJSONArray("skyColours") else null
                 val skyColours = (0 until (coloursJson?.length() ?: 0)).map { i ->
                     val c = coloursJson!!.getJSONObject(i)
@@ -125,7 +179,9 @@ data class WidgetPayload(
                     locationLabel = root.getString("locationLabel"),
                     days = days,
                     upcoming = upcoming,
-                    skyColours = skyColours
+                    skyColours = skyColours,
+                    skyStyle = skyStyle,
+                    place = place
                 )
             } catch (e: JSONException) {
                 null

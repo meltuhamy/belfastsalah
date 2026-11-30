@@ -84,7 +84,7 @@ final class WidgetPayloadTests: XCTestCase {
         XCTAssertNil(WidgetPayload.parse(""))
         XCTAssertNil(WidgetPayload.parse("{not json"))
         let otherVersion = Fixture.json("london-2026-01-15")
-            .replacingOccurrences(of: "\"version\": 4", with: "\"version\": 99")
+            .replacingOccurrences(of: "\"version\": 5", with: "\"version\": 99")
         XCTAssertNil(WidgetPayload.parse(otherVersion))
     }
 }

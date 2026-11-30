@@ -170,7 +170,7 @@ enum PrayerTimeline {
                 nextAt: next.date,
                 minutesLeft: minutesLeft
             )),
-            sky: settings.palette == .sky ? payload.skyAt(date) : nil
+            sky: settings.palette == .sky ? payload.skyState(at: date) : nil
         )
     }
 }

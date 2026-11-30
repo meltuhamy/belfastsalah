@@ -35,9 +35,36 @@ struct WidgetBackground: View {
 
     var body: some View {
         if let sky = colors.sky {
-            SkyBackground(sky: sky, sunArc: family == .systemMedium ? .medium : .raw)
+            if let sea = sky.sea {
+                SeaBackground(scene: sea, family: family)
+            } else {
+                SkyBackground(sky: sky, sunArc: family == .systemMedium ? .medium : .raw)
+            }
         } else {
             colors.background
+        }
+    }
+}
+
+/**
+ * Sea's real sky and its sea, drawn once for the moment and the widget's
+ * size (SeaPainter). The picture is a still, as on Android: a widget cannot
+ * animate the water, and its timeline gives it a new sky every quarter hour.
+ */
+struct SeaBackground: View {
+    let scene: SeaScene
+    let family: WidgetFamily
+
+    var body: some View {
+        GeometryReader { geometry in
+            if let image = SeaPainter.image(for: scene, size: geometry.size, family: family) {
+                Image(uiImage: image)
+                    .resizable()
+                    .frame(width: geometry.size.width, height: geometry.size.height)
+                    .clipped()
+            } else {
+                Color.black
+            }
         }
     }
 }

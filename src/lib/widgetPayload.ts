@@ -25,9 +25,10 @@ import { resolveDisplayTimeZone } from "./displayZone";
 import { formatDateInZone, getZonedDateParts } from "./timeZone";
 import { formatClockTime, uses24Hour } from "./timeFormat";
 import { SkyColours, skyColourTable, skyPoints } from "./sky";
+import { SKY_PLACES } from "./realSky";
 
 /** Bump when the shape changes, so an old widget ignores a payload it cannot read. */
-export const WIDGET_PAYLOAD_VERSION = 4;
+export const WIDGET_PAYLOAD_VERSION = 5;
 
 /** How far ahead to write, so the widget survives the app going unopened. */
 export const DEFAULT_HORIZON_DAYS = 90;
@@ -69,6 +70,17 @@ export type WidgetPayload = {
   generatedAt: number;
   locationLabel: string;
   /**
+   * Which sky the Sky palette draws: the painted one ("sky"), or the real
+   * atmosphere and its sea ("sea"), following the app's theme. Sea is the
+   * default theme, so this is "sea" for a new install.
+   */
+  skyStyle: WidgetSkyStyle;
+  /**
+   * The timetable's reference point, where Sea's sky is seen from
+   * (SKY_PLACES). Null in a payload written before there was a Sea sky.
+   */
+  place: { lat: number; lon: number } | null;
+  /**
    * Today and every day after it that `upcoming` reaches into.
    *
    * A widget shows the day of the prayer it is counting down to, so it moves
@@ -82,6 +94,13 @@ export type WidgetPayload = {
   /** Each sky point's colours, in the same order as every day's `sky`. */
   skyColours: Array<SkyColours>;
 };
+
+/**
+ * Sea (skyV2) draws the real sky; every other theme keeps the painted one.
+ * The widgets are native and cannot read the app's settings, so the style is
+ * carried in the payload.
+ */
+export type WidgetSkyStyle = "sky" | "sea";
 
 function prayerTimesFor(settings: AppSettings): PrayerTimes | null {
   if (settings.location === null) {
@@ -194,6 +213,8 @@ export async function buildWidgetPayload(
     version: WIDGET_PAYLOAD_VERSION,
     generatedAt: now.getTime(),
     locationLabel: locationNames[settings.location],
+    skyStyle: settings.theme === "skyV2" ? "sea" : "sky",
+    place: SKY_PLACES[settings.location],
     days,
     upcoming,
     skyColours: skyColourTable(),

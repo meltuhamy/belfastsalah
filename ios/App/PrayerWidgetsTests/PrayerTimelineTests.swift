@@ -120,7 +120,9 @@ final class PrayerTimelineTests: XCTestCase {
         let (entries, _) = build(at: Fixture.onePM, WidgetSettings(palette: .sky))
         let payload = Fixture.payload()
         for entry in entries.prefix(20) {
-            XCTAssertEqual(entry.sky, payload.skyAt(entry.date))
+            // The fixture's settings are Sea (the default), so each entry
+            // carries Sea's real sky, not the painted one.
+            XCTAssertEqual(entry.sky, payload.skyState(at: entry.date))
         }
         XCTAssertNotEqual(entries[0].sky, entries[19].sky)
     }
