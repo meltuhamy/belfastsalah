@@ -494,7 +494,8 @@ object SeaPainter {
 
         // The sun in the water: the share of facets tilted to send the disc
         // to the eye. Only while some of the disc is above the horizon.
-        val seed = asin(sun.discEl.coerceIn(-90.0, 90.0) * PI / 180) * 180 / PI
+        // The shader's asin(uDisc.y) is the disc's height itself.
+        val seed = sun.discEl.coerceIn(-90.0, 90.0)
         val covering = RealSky.clamp(
             (seed + RealSky.SUN_RADIUS) / (2 * RealSky.SUN_RADIUS), 0.0, 1.0
         )

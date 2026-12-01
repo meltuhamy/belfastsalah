@@ -206,8 +206,11 @@ object SeaGl {
             f("uAzSky", moment.bearing.toFloat())
             f("uAzSkyPrev", moment.bearing.toFloat())
 
+            // Pass 0 draws into `sky`, so it is not bound for reading until
+            // pass 1: a texture both read and drawn into is a feedback loop,
+            // undefined even when unsampled. The web binds a stand-in too.
             GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
-            GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, sky)
+            GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, blank)
             GLES30.glUniform1i(uniform("uSky"), 0)
             GLES30.glActiveTexture(GLES30.GL_TEXTURE1)
             GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, blank)
@@ -227,6 +230,8 @@ object SeaGl {
 
             // Pass 1: the sky, the sun and the sea, onto the pbuffer.
             f("uPass", 1f)
+            GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
+            GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, sky)
             GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
             GLES30.glViewport(0, 0, width, height)
             GLES30.glDrawArrays(GLES30.GL_TRIANGLES, 0, 3)

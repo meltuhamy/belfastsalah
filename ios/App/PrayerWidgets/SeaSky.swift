@@ -787,7 +787,8 @@ enum SeaPainter {
                    RealSky.lerp(refl[1] * 0.075, refl[1], f),
                    RealSky.lerp(refl[2] * 0.095, refl[2], f)]
 
-        let seed = asin(RealSky.clamp(moment.sun.discEl, -90, 90) * Double.pi / 180) * 180 / Double.pi
+        // The shader's asin(uDisc.y) is the disc's height itself.
+        let seed = RealSky.clamp(moment.sun.discEl, -90, 90)
         let covering = RealSky.clamp(
             (seed + RealSky.sunRadius) / (2 * RealSky.sunRadius), 0, 1
         )
