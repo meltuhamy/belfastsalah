@@ -49,6 +49,19 @@ class SeaRenderTest {
     }
 
     @Test
+    fun `before Fajr the night's ends come from the calendar days, not the night rows`() {
+        // The fixture was written before the 15th's Fajr, so that Fajr points
+        // at a night row after the calendar days (MEL-373), which repeats the
+        // 15th's sky points. The night before it ends at the 14th's Isha - no
+        // later than Fajr - not at the Isha of whichever row came before it.
+        val times = scene("2026-01-15T06:00:00Z").times
+        assertEquals(payload.days[0].sky[1], times.fajr)
+        assertTrue(times.prevIsha < times.fajr)
+        assertEquals(payload.days[1].sky[1], times.nextFajr)
+        assertEquals(2, WidgetPayload.calendarSky(payload.days.map { it.sky }).size)
+    }
+
+    @Test
     fun `paints every shape at every part of the day`() {
         previews.mkdirs()
         val moments = listOf(

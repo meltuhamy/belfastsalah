@@ -117,9 +117,26 @@ struct WidgetPayload: Codable, Equatable {
      * Sea, the payload is too old to say where it is seen from, or there are
      * no days to work it out from.
      */
+    /**
+     * The calendar days' sky points, without the night rows written after
+     * them (MEL-373). A night row repeats its coming day's points, so the
+     * calendar ends where a row's sky stops moving on from the one before.
+     * Sea reads the previous Isha and next Fajr off the neighbouring rows, and
+     * a night row's neighbours are not its days: the first one's "previous" is
+     * the last calendar day, months ahead.
+     */
+    static func calendarSky(_ days: [[Int64]]) -> [[Int64]] {
+        var end = 1
+        while end < days.count, let first = days[end].first,
+              let before = days[end - 1].first, first > before {
+            end += 1
+        }
+        return Array(days.prefix(end))
+    }
+
     func seaAt(_ now: Date) -> SeaScene? {
         guard skyStyle == .sea, let place, !days.isEmpty else { return nil }
-        let times = days.map(\.sky)
+        let times = WidgetPayload.calendarSky(days.map(\.sky))
         var index = 0
         for i in times.indices where !times[i].isEmpty
             && times[i][0] <= Int64((now.timeIntervalSince1970 * 1000).rounded(.down)) {

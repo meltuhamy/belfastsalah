@@ -69,7 +69,7 @@ data class WidgetPayload(
      */
     fun seaAt(nowMillis: Long): SeaScene? {
         if (skyStyle != WidgetSkyStyle.SEA || place == null || days.isEmpty()) return null
-        val times = days.map { it.sky }
+        val times = calendarSky(days.map { it.sky })
         var index = 0
         for (i in times.indices) {
             if (times[i].isNotEmpty() && times[i][0] <= nowMillis) index = i
@@ -99,6 +99,22 @@ data class WidgetPayload(
     companion object {
         /** A day's sky points: SKY_PHASES in src/lib/sky.ts. */
         const val SKY_POINTS = 10
+
+        /**
+         * The calendar days' sky points, without the night rows written after
+         * them (MEL-373). A night row repeats its coming day's points, so the
+         * calendar ends where a row's sky stops moving on from the one before.
+         * Sea reads the previous Isha and next Fajr off the neighbouring rows,
+         * and a night row's neighbours are not its days: the first one's
+         * "previous" is the last calendar day, months ahead.
+         */
+        internal fun calendarSky(days: List<LongArray>): List<LongArray> {
+            var end = 1
+            while (end < days.size && days[end].isNotEmpty() && days[end - 1].isNotEmpty() &&
+                days[end][0] > days[end - 1][0]
+            ) end++
+            return days.take(end)
+        }
 
         /** Must match WIDGET_PAYLOAD_VERSION in src/lib/widgetPayload.ts. */
         const val SUPPORTED_VERSION = 5

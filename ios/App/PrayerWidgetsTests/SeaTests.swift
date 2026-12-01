@@ -123,6 +123,20 @@ final class SeaTests: XCTestCase {
         XCTAssertEqual(times?.nextFajr, 444)
     }
 
+    func testBeforeFajrTheNightsEndsComeFromTheCalendarDays() throws {
+        // The fixture was written before the 15th's Fajr, so that Fajr points
+        // at a night row after the calendar days (MEL-373), which repeats the
+        // 15th's sky points. The night before it ends at the 14th's Isha - no
+        // later than Fajr - not at the Isha of whichever row came before it.
+        let payload = Fixture.payload()
+        let dawn = try XCTUnwrap(ISO8601DateFormatter().date(from: "2026-01-15T06:00:00Z"))
+        let times = try XCTUnwrap(payload.seaAt(dawn)).times
+        XCTAssertEqual(times.fajr, payload.days[0].sky[1])
+        XCTAssertLessThan(times.prevIsha, times.fajr)
+        XCTAssertEqual(times.nextFajr, payload.days[1].sky[1])
+        XCTAssertEqual(WidgetPayload.calendarSky(payload.days.map(\.sky)).count, 2)
+    }
+
     func testPutsTheSunOverEachPrayersDotAtItsTime() throws {
         let json = try fixture("london-2026-01-15.json")
         let times = try times(json)
