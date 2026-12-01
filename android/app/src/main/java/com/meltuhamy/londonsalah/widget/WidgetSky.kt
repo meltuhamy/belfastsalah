@@ -27,8 +27,16 @@ data class SkyState(
     /** 0 by day, 1 once the stars are fully out. */
     val night: Double,
     /** The sun's strength, the dawn glow and Fajr's thread. */
-    val light: SkyLight
+    val light: SkyLight,
+    /**
+     * How strong the prayers that are not next are drawn: the card's 0.6, or
+     * on Sea only as far as the words can spare (SeaText.dimFor).
+     */
+    val stripFade: Double = STRIP_FADE
 )
+
+/** The card fades every strip cell but the next to this (PrayerDayCard.css). */
+const val STRIP_FADE = 0.6
 
 /**
  * Fajr's white thread in a haze, as fajrThread in src/lib/sky.ts gives it:

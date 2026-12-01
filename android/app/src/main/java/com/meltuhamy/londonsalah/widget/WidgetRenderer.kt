@@ -3,6 +3,8 @@ package com.meltuhamy.londonsalah.widget
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.graphics.Canvas
+import android.graphics.Color
 import android.os.Build
 import android.os.SystemClock
 import android.util.SizeF
@@ -142,11 +144,19 @@ object WidgetRenderer {
         val payload = WidgetPayload.parse(WidgetStore.read(context))
         val next = payload?.nextAfter(nowMillis)
         val day = if (payload != null && next != null) payload.dayOf(next) else null
+        // Sea follows the app's theme (the payload's skyStyle); it is drawn
+        // from the ported model rather than sky.ts's painted gradient.
+        val sea =
+            if (config.palette == WidgetPalette.SKY && next != null) payload?.seaAt(nowMillis)
+            else null
         val sky =
-            if (config.palette == WidgetPalette.SKY && next != null) payload?.skyAt(nowMillis)
+            if (sea == null && config.palette == WidgetPalette.SKY && next != null)
+                payload?.skyAt(nowMillis)
             else null
 
-        paintSky(context, views, kind, config, sky, boxDp, pictures)
+        // For Sea this is the painted sky's tone, sampled by the painter: the
+        // text and the highlight are judged against what is actually drawn.
+        val skyTone = paintSky(context, views, kind, config, sky, sea, boxDp, pictures)
 
         // The font scale, as far as this kind has room for (WidgetTextScale),
         // and then as far as the launcher's box is bigger than the one the
@@ -165,13 +175,13 @@ object WidgetRenderer {
         return when (kind) {
             WidgetKind.TILE ->
                 renderTile(
-                    context, views, config, sky, payload, next, sizeDp, nowMillis, textScale
+                    context, views, config, skyTone, payload, next, sizeDp, nowMillis, textScale
                 )
             WidgetKind.COMPACT ->
-                renderInline(context, views, config, sky, day, next, COMPACT_IDS, nowMillis)
+                renderInline(context, views, config, skyTone, day, next, COMPACT_IDS, nowMillis)
             WidgetKind.COLUMN ->
-                renderInline(context, views, config, sky, day, next, COLUMN_IDS_INLINE, nowMillis)
-            else -> renderTimetable(context, views, config, sky, payload, day, next, nowMillis)
+                renderInline(context, views, config, skyTone, day, next, COLUMN_IDS_INLINE, nowMillis)
+            else -> renderTimetable(context, views, config, skyTone, payload, day, next, nowMillis)
         }
     }
 
@@ -255,30 +265,103 @@ object WidgetRenderer {
         kind: WidgetKind,
         config: WidgetConfig,
         sky: SkyState?,
+        sea: SeaScene?,
         boxDp: Pair<Int, Int>?,
         pictures: Int
-    ) {
-        if (sky == null) {
+    ): SkyState? {
+        if (sea == null && sky == null) {
             views.setViewVisibility(R.id.sky_background, View.GONE)
-            return
+            return null
         }
         val (widthDp, heightDp) = boxDp ?: usualBoxDp(kind)
         val narrow = kind == WidgetKind.COMPACT || kind == WidgetKind.COLUMN
-        views.setImageViewBitmap(
-            R.id.sky_background,
+        val density = context.resources.displayMetrics.density
+        val sunDp = sunDiameterDp(widthDp, heightDp, narrow)
+        val maxPixels = SkyPainter.MAX_PIXELS / pictures.coerceAtLeast(1)
+        val (bitmap, tone) = if (sea != null) {
+            // Sea is drawn by the card's own shader, and by the CPU painter
+            // where that cannot run - a device with no GLES 3, and the JVM
+            // tests. Then its words are judged on what was drawn, and the
+            // sky gives way behind them (SeaText).
+            val horizon = seaHorizon(kind, widthDp to heightDp)
+            val drawn = SeaGl.paint(
+                context, sea, widthDp, heightDp, density,
+                horizonY = horizon, maxPixels = maxPixels
+            )?.also {
+                SeaPainter.drawStars(
+                    Canvas(it), it.width, it.height, (1 - horizon) * it.height,
+                    sea.moment.stars, it.width.toFloat() / widthDp
+                )
+            } ?: SeaPainter.paint(
+                sea, widthDp, heightDp, density,
+                horizonY = horizon, sunDp = sunDp, maxPixels = maxPixels
+            ).bitmap
+            // The card's lens flare, still, about wherever the disc was drawn.
+            val (sunX, sunY) = SeaPainter.sunOnPicture(sea, drawn.width, drawn.height, horizon)
+            SkyPainter.stillFlare(
+                drawn, sunX, sunY, widthDp, heightDp,
+                RealSky.discShowing(sea.moment.sun.discEl)
+            )
+            val (settled, judgement) = SeaText.settle(drawn, horizon)
+            settled to SeaPainter.toneOfBitmap(settled).copy(
+                lightText = judgement.tone == SeaText.Tone.WHITE,
+                stripFade = judgement.dim
+            )
+        } else {
             SkyPainter.paint(
-                sky,
+                sky!!,
                 widthDp,
                 heightDp,
-                context.resources.displayMetrics.density,
-                sunDp = sunDiameterDp(widthDp, heightDp, narrow),
-                sunArc = if (kind == WidgetKind.WIDE) SkyPainter.SunArc.WIDE else SkyPainter.SunArc.RAW,
-                maxPixels = SkyPainter.MAX_PIXELS / pictures.coerceAtLeast(1)
-            )
-        )
+                density,
+                sunDp = sunDp,
+                sunArc = if (kind == WidgetKind.WIDE) SkyPainter.SunArc.WIDE
+                else SkyPainter.SunArc.RAW,
+                maxPixels = maxPixels
+            ) to sky
+        }
+        views.setImageViewBitmap(R.id.sky_background, bitmap)
         views.setInt(R.id.sky_background, "setImageAlpha", config.alpha())
         views.setViewVisibility(R.id.sky_background, View.VISIBLE)
+        return tone
     }
+
+    /**
+     * Where the sea line sits, as a share of the height from the bottom
+     * (onCard's `horizonY`). A RemoteViews cannot be measured as it is drawn,
+     * so each kind's edge is worked out here, and SeaHorizonTest holds it to
+     * the laid-out widget at every size it is checked at:
+     *
+     * - the timetable: the top of the prayers' row, which grows with the box
+     *   (WidgetGrowth), so it is the row's height in the design box, grown;
+     * - the tall one: the top of the list of times, under a heading of fixed
+     *   height;
+     * - one row: between the names and the times, as the card's horizon runs
+     *   through the middle of its row;
+     * - the column, six rows and no heading: behind the last row;
+     * - the tile: under the countdown, behind the place.
+     */
+    internal fun seaHorizon(kind: WidgetKind, boxDp: Pair<Int, Int>): Double {
+        val heightDp = boxDp.second.coerceAtLeast(1).toDouble()
+        val share = when (kind) {
+            WidgetKind.WIDE -> {
+                val growth = WidgetGrowth.of(kind, boxDp)
+                WIDE_ROW_DP * growth.body * growth.room / heightDp
+            }
+            WidgetKind.TALL -> 1 - TALL_HEADING_DP / heightDp
+            WidgetKind.COMPACT -> 0.53
+            WidgetKind.COLUMN -> 0.19
+            // The place under it is shown from 120dp (renderTile); without it
+            // the centred words sit lower.
+            WidgetKind.TILE -> if (min(boxDp.first, boxDp.second) < 120) 0.33 else 0.42
+        }
+        return share.coerceIn(0.1, 0.9)
+    }
+
+    /** The timetable's prayer row, in its design box (WidgetGrowth.designBoxDp). */
+    private const val WIDE_ROW_DP = 58.0
+
+    /** The tall widget's heading, above its list of times. */
+    private const val TALL_HEADING_DP = 84.0
 
     /**
      * The sun's diameter on a widget: 12% of its shorter side, from 26dp up to
@@ -288,6 +371,17 @@ object WidgetRenderer {
     internal fun sunDiameterDp(widthDp: Int, heightDp: Int, narrow: Boolean): Float =
         if (narrow) 20f
         else (0.12 * min(widthDp, heightDp)).roundToInt().coerceIn(26, 40).toFloat()
+
+    /**
+     * The app fades every strip cell but the next prayer, name and time
+     * together (PrayerDayCard.css): to 0.6, or on Sea only as far as its words
+     * can spare. RemoteViews cannot set a view's alpha, so the widget composes
+     * the fade into each cell's two text colours. The Sky palette's black or
+     * white is kept underneath it rather than replaced.
+     */
+    internal fun stripTextColor(color: Int, isNext: Boolean, fade: Double = STRIP_FADE): Int =
+        if (isNext) color
+        else (color and 0x00FFFFFF) or ((Color.alpha(color) * fade).roundToInt() shl 24)
 
     /**
      * The whole timetable, with no room for a countdown of its own.
@@ -339,11 +433,11 @@ object WidgetRenderer {
             val onHighlight = highlight != 0
             views.setTextColor(
                 ids.names[i],
-                if (onHighlight) onAccent else secondary
+                stripTextColor(if (onHighlight) onAccent else secondary, isNext, sky?.stripFade ?: STRIP_FADE)
             )
             views.setTextColor(
                 ids.times[i],
-                if (onHighlight) onAccent else primary
+                stripTextColor(if (onHighlight) onAccent else primary, isNext, sky?.stripFade ?: STRIP_FADE)
             )
 
             if (isNext && next != null && config.countdown == CountdownMode.SECONDS) {
@@ -471,7 +565,7 @@ object WidgetRenderer {
             if (config.showDate) View.VISIBLE else View.GONE
         )
         views.setTextViewText(R.id.widget_location, payload.locationLabel)
-        views.setTextViewText(R.id.widget_date, day.dateLabel)
+        views.setTextViewText(R.id.widget_date, day.dateLabelAt(nowMillis))
         WidgetCountdown.bind(
             views,
             context,
@@ -496,17 +590,17 @@ object WidgetRenderer {
 
             // Matched by name because that is what both sides agree on: the
             // upcoming list and today's rows come from the same source.
-            val highlight =
-                if (prayer.name == next.name) config.accentDrawable(context, sky) else 0
+            val isNext = prayer.name == next.name
+            val highlight = if (isNext) config.accentDrawable(context, sky) else 0
             views.setInt(COLUMN_IDS[i], "setBackgroundResource", highlight)
             val onHighlight = highlight != 0
             views.setTextColor(
                 NAME_IDS[i],
-                if (onHighlight) onAccent else secondary
+                stripTextColor(if (onHighlight) onAccent else secondary, isNext, sky?.stripFade ?: STRIP_FADE)
             )
             views.setTextColor(
                 TIME_IDS[i],
-                if (onHighlight) onAccent else primary
+                stripTextColor(if (onHighlight) onAccent else primary, isNext, sky?.stripFade ?: STRIP_FADE)
             )
         }
 

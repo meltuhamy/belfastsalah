@@ -228,6 +228,30 @@ object SkyPainter {
     }
 
     /**
+     * The lens flare on a picture already drawn, about a sun at (`sunX`,
+     * `sunY`) in its pixels: Sea's, whose sun the shader or SeaPainter drew.
+     * The same flare and scale as the Sky palette's, screen-blended.
+     */
+    internal fun stillFlare(
+        bitmap: Bitmap,
+        sunX: Float,
+        sunY: Float,
+        widthDp: Int,
+        heightDp: Int,
+        on: Double
+    ) {
+        if (on <= 0 || !bitmap.isMutable) return
+        val scale = bitmap.width.toFloat() / max(widthDp, 1)
+        val k = (min(widthDp, heightDp) / 200f).coerceIn(0.35f, 1f) * scale
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        paint.xfermode = PorterDuffXfermode(PorterDuff.Mode.SCREEN)
+        flare(
+            Canvas(bitmap), paint, sunX, sunY,
+            bitmap.width / 2f, bitmap.height / 2f, k, on, scale
+        )
+    }
+
+    /**
      * The card's lens flare (LensFlare.tsx), held still since a widget cannot
      * move: a faint veil about the sun, and its five ghosts on the line from
      * the sun through the widget's middle - a touch stronger than the card's,

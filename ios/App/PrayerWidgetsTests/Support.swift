@@ -16,6 +16,8 @@ enum Fixture {
     static let names = ["Fajr", "Shuruq", "Duhr", "Asr", "Maghrib", "Isha"]
     static let times = ["06:20", "07:57", "12:15", "14:02", "16:24", "18:01"]
     static let tomorrowTimes = ["06:19", "07:56", "12:15", "14:03", "16:26", "18:03"]
+    /** The 15th's passed prayers, then the 16th's Fajr, as the night's row. */
+    static let nightTimes = ["07:57", "12:15", "14:02", "16:24", "18:01", "06:19"]
     static let date = "Thu 15 Jan"
     static let tomorrowDate = "Fri 16 Jan"
 
@@ -29,8 +31,16 @@ enum Fixture {
         return text
     }
 
-    static func payload(_ name: String = "london-2026-01-15") -> WidgetPayload {
-        guard let payload = WidgetPayload.parse(json(name)) else {
+    /**
+     * The payloads are written on Sea, the app's default theme. `painted`
+     * reads one as the Sky theme writes it, for the painted sky's tests.
+     */
+    static func payload(_ name: String = "london-2026-01-15", painted: Bool = false) -> WidgetPayload {
+        var text = json(name)
+        if painted {
+            text = text.replacingOccurrences(of: "\"skyStyle\": \"sea\"", with: "\"skyStyle\": \"sky\"")
+        }
+        guard let payload = WidgetPayload.parse(text) else {
             fatalError("\(name).json did not parse - has the payload version moved on?")
         }
         return payload
@@ -52,15 +62,22 @@ enum Fixture {
     static let onePM = on15th("13:00", seconds: -0.5) // Asr next, 1:02:00 away
     static let threePM = on15th("15:00", seconds: -0.5) // Maghrib: the longest name
     static let afterIsha = on15th("18:02", seconds: -0.5) // tomorrow's Fajr
+    static let afterMidnight = on15th("02:00", seconds: -0.5).addingTimeInterval(24 * 3600)
+    static let on16thFajr = on15th("06:19").addingTimeInterval(24 * 3600)
     static let sunset = on15th("16:30", seconds: -0.5) // just after Maghrib, 16:24
+    static let afterShuruq = on15th("08:10", seconds: -0.5) // the sun just up
+    static let twilight = on15th("16:50", seconds: -0.5) // the red twilight
 
     /** The first entry at `now`, for drawing. */
     static func entry(
         at now: Date = onePM,
         settings: WidgetSettings = WidgetSettings(),
-        payload: String = "london-2026-01-15"
+        payload: String = "london-2026-01-15",
+        painted: Bool = false
     ) -> PrayerEntry {
-        PrayerTimeline.build(payload: Fixture.payload(payload), now: now, settings: settings).entries[0]
+        PrayerTimeline.build(
+            payload: Fixture.payload(payload, painted: painted), now: now, settings: settings
+        ).entries[0]
     }
 }
 
@@ -126,7 +143,18 @@ struct WidgetFrame: View {
     var probing = false
 
     var body: some View {
-        let colors = WidgetColors(settings: entry.settings, systemScheme: scheme, sky: entry.sky)
+        GeometryReader { geometry in
+            framed(whole: geometry.size)
+                .frame(width: geometry.size.width, height: geometry.size.height)
+        }
+        .environment(\.fitProbing, probing)
+        .environment(\.colorScheme, family.isAccessory ? .dark : scheme)
+    }
+
+    /** As PrayerWidgetEntryView: Sea's words take their colour from the whole widget's picture. */
+    @ViewBuilder private func framed(whole: CGSize) -> some View {
+        let sky = SeaPainter.settledSky(entry.sky, size: whole, family: family)
+        let colors = WidgetColors(settings: entry.settings, systemScheme: scheme, sky: sky)
         Group {
             if family.isAccessory {
                 PrayerWidgetContent(entry: entry, family: family, colors: colors)
@@ -140,8 +168,6 @@ struct WidgetFrame: View {
                     .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
             }
         }
-        .environment(\.fitProbing, probing)
-        .environment(\.colorScheme, family.isAccessory ? .dark : scheme)
     }
 }
 

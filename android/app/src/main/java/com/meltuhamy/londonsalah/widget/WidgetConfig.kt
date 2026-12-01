@@ -183,9 +183,23 @@ data class WidgetConfig(
 
         private const val FILE = "prayer_widget_config"
 
+        /**
+         * The palette of a widget no one has chosen colours for, and the one
+         * the appearance screen starts on: the sky when the app is on Sea,
+         * its default theme (MEL-377), and the phone's colours otherwise, as
+         * before - so a new install's widgets match the app, and no one
+         * else's change.
+         */
+        internal fun defaultPalette(context: Context): WidgetPalette =
+            if (WidgetPayload.parse(WidgetStore.read(context))?.skyStyle == WidgetSkyStyle.SEA) {
+                WidgetPalette.SKY
+            } else {
+                WidgetPalette.SYSTEM
+            }
+
         fun load(context: Context, appWidgetId: Int): WidgetConfig {
             val prefs = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
-            val default = WidgetConfig()
+            val default = WidgetConfig(palette = defaultPalette(context))
             return WidgetConfig(
                 palette = runCatching {
                     WidgetPalette.valueOf(

@@ -42,14 +42,44 @@ final class PrayerTimelineTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(times(entries[2])).nextName, "Isha")
     }
 
-    func testShowsTomorrowOnceIshaHasGone() throws {
-        // As the app's strip does: the day shown is the next prayer's.
-        let (entries, _) = build(at: Fixture.afterIsha)
+    func testShowsTheEveningWithFajrLastBetweenIshaAndFajr() throws {
+        // The same row before and after midnight: the evening's passed times,
+        // the coming Fajr last and highlighted. The date is the reader's own,
+        // as on the day card: the evening's, then the new day's from midnight.
+        for (now, date) in [(Fixture.afterIsha, Fixture.date), (Fixture.afterMidnight, Fixture.tomorrowDate)] {
+            let (entries, _) = build(at: now)
+            let first = try XCTUnwrap(times(entries[0]))
+            XCTAssertEqual(first.nextName, "Fajr")
+            XCTAssertEqual(first.dateLabel, date)
+            XCTAssertEqual(first.prayers.map(\.time), Fixture.nightTimes)
+            XCTAssertEqual(first.nextIndex, 5)
+        }
+    }
+
+    func testTurnsTheNightsDateOverAtMidnight() throws {
+        // One entry at Isha's end and another at midnight, both counting down
+        // to Fajr, so the date changes when the card's does - in every mode.
+        let midnight = Fixture.on15th("00:00").addingTimeInterval(24 * 3600)
+        for settings in [WidgetSettings(), WidgetSettings(countdown: .minutes), WidgetSettings(palette: .sky)] {
+            // Half an hour before: the minutes mode's cap is well short of
+            // the six hours from Isha.
+            let (entries, _) = build(at: midnight.addingTimeInterval(-1800.5), settings)
+            let before = try XCTUnwrap(entries.last { $0.date < midnight })
+            let after = try XCTUnwrap(entries.first { $0.date >= midnight })
+            XCTAssertEqual(after.date, midnight, "\(settings)")
+            XCTAssertEqual(try XCTUnwrap(times(before)).dateLabel, Fixture.date)
+            XCTAssertEqual(try XCTUnwrap(times(after)).dateLabel, Fixture.tomorrowDate)
+            XCTAssertEqual(try XCTUnwrap(times(after)).nextName, "Fajr")
+        }
+    }
+
+    func testShowsTheNewDayAtFajr() throws {
+        let (entries, _) = build(at: Fixture.on16thFajr)
         let first = try XCTUnwrap(times(entries[0]))
-        XCTAssertEqual(first.nextName, "Fajr")
+        XCTAssertEqual(first.nextName, "Shuruq")
         XCTAssertEqual(first.dateLabel, Fixture.tomorrowDate)
         XCTAssertEqual(first.prayers.map(\.time), Fixture.tomorrowTimes)
-        XCTAssertEqual(first.nextIndex, 0)
+        XCTAssertEqual(first.nextIndex, 1)
     }
 
     func testAsksToBeOpenedWhenTheWrittenTimesRunOut() {
@@ -120,7 +150,9 @@ final class PrayerTimelineTests: XCTestCase {
         let (entries, _) = build(at: Fixture.onePM, WidgetSettings(palette: .sky))
         let payload = Fixture.payload()
         for entry in entries.prefix(20) {
-            XCTAssertEqual(entry.sky, payload.skyAt(entry.date))
+            // The fixture's settings are Sea (the default), so each entry
+            // carries Sea's real sky, not the painted one.
+            XCTAssertEqual(entry.sky, payload.skyState(at: entry.date))
         }
         XCTAssertNotEqual(entries[0].sky, entries[19].sky)
     }

@@ -352,11 +352,19 @@ const App: React.FC = () => {
   }, [deviceUses24Hour]);
 
   // Same dependencies as the reminder scheduling above: anything that changes
-  // which times are shown changes what the widgets should say.
+  // which times are shown changes what the widgets should say. The theme too:
+  // the payload's skyStyle is whether they draw Sea (MEL-377).
   useEffect(() => {
     refreshWidgets(settings, undefined, uses24Hour);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [location, asrMethod, showTimesInDeviceZone, timeFormat, uses24Hour]);
+  }, [
+    location,
+    asrMethod,
+    showTimesInDeviceZone,
+    timeFormat,
+    uses24Hour,
+    settings?.theme,
+  ]);
 
   useEffect(() => {
     function handleSavedEvent() {

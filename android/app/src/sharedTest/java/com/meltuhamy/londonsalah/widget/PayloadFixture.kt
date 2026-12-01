@@ -41,6 +41,20 @@ object PayloadFixture {
     const val TOMORROW_DATE = "Fri 16 Jan"
 
     /**
+     * The row the app writes between the 15th's Isha and the 16th's Fajr: the
+     * evening's passed prayers, with the Fajr being waited for last. The date
+     * stays the evening's; the widget only highlights the last cell.
+     */
+    val NIGHT_TIMES =
+        listOf(TIMES[1], TIMES[2], TIMES[3], TIMES[4], TIMES[5], TOMORROW_TIMES[FAJR])
+    val NIGHT_NAMES =
+        listOf(NAMES[1], NAMES[2], NAMES[3], NAMES[4], NAMES[5], NAMES[FAJR])
+
+    /** The same row on a 12-hour clock. */
+    val NIGHT_TIMES_12 =
+        listOf(TIMES_12[1], TIMES_12[2], TIMES_12[3], TIMES_12[4], TIMES_12[5], TOMORROW_TIMES_12[FAJR])
+
+    /**
      * The sky points' colours, as src/lib/sky.ts sends them - copied from
      * fixtures/widget-payload, which TypeScript writes.
      */
@@ -58,6 +72,9 @@ object PayloadFixture {
 
     /** Midnight at the start of 16 January 2026, UTC. */
     private const val JAN_16 = JAN_15 + 24 * HOUR
+
+    /** The reader's midnight before the 16th's Fajr: London is on GMT in January. */
+    val MIDNIGHT_16TH = JAN_16
 
     /**
      * A day's ten sky points from its six prayer instants, as skyPoints in
@@ -83,9 +100,14 @@ object PayloadFixture {
     private val SKY_16TH = skyTimes(instants(JAN_16, TOMORROW_TIMES))
 
     /** The instant a "HH:mm" clock string names on the 15th. */
-    fun on15th(clock: String): Long {
+    fun on15th(clock: String): Long = instant(JAN_15, clock)
+
+    /** The instant a "HH:mm" clock string names on the 16th. */
+    fun on16th(clock: String): Long = instant(JAN_16, clock)
+
+    private fun instant(midnight: Long, clock: String): Long {
         val (h, m) = clock.split(":").map { it.toInt() }
-        return JAN_15 + h * HOUR + m * MINUTE
+        return midnight + h * HOUR + m * MINUTE
     }
 
     /**
@@ -118,19 +140,68 @@ object PayloadFixture {
     /** 16:30 - just after Maghrib at 16:23, under the sunset sky. */
     val SUNSET = on15th("16:30") - SPARE
 
+    /** 08:10 - Shuruq was 07:57: the sun just clear of the horizon. */
+    val AFTER_SHURUQ = on15th("08:10") - SPARE
+
+    /** 16:50 - between Maghrib and Isha: the red twilight. */
+    val TWILIGHT = on15th("16:50") - SPARE
+
     /** 18:01 - after Isha, so the next prayer is tomorrow's Fajr, "12:18:00" away. */
     val AFTER_ISHA = on15th("18:01") - SPARE
 
     /** 21:00 - full night, with the stars out: the Sky highlight's lighter block. */
     val LATE_NIGHT = on15th("21:00") - SPARE
 
-    /** The payload for the 15th, with tomorrow's Fajr as the last upcoming prayer. */
-    fun forJan15(): String {
+    /**
+     * The payload for the 15th, with tomorrow's Fajr as the last upcoming
+     * prayer. As the app writes it, that Fajr points at a display row: the
+     * evening's five passed times with the Fajr last, dated the 15th.
+     */
+    fun forJan15(): String = jan15(sea = false)
+
+    /**
+     * The 15th as the app writes it on Sea: the real sky, seen from London's
+     * reference point (src/lib/realSky.ts's SKY_PLACES).
+     */
+    fun forJan15Sea(): String = jan15(sea = true)
+
+    private fun jan15(sea: Boolean): String {
         val upcoming = NAMES.indices.map { i ->
             Upcoming(NAMES[i], on15th(TIMES[i]), TIMES[i], day = 0)
-        } + Upcoming("Fajr", JAN_16_FAJR, TOMORROW_TIMES[FAJR], day = 1)
+        } + listOf(
+            Upcoming("Fajr", JAN_16_FAJR, TOMORROW_TIMES[FAJR], day = 2),
+            // The 16th's ordinary row, which takes over once its Fajr comes in.
+            *(1 until NAMES.size).map { i ->
+                Upcoming(NAMES[i], on16th(TOMORROW_TIMES[i]), TOMORROW_TIMES[i], day = 1)
+            }.toTypedArray()
+        )
         return json(
-            listOf(Day(DATE, TIMES, SKY_15TH), Day(TOMORROW_DATE, TOMORROW_TIMES, SKY_16TH)),
+            listOf(
+                Day(DATE, NAMES, TIMES, SKY_15TH),
+                Day(TOMORROW_DATE, NAMES, TOMORROW_TIMES, SKY_16TH),
+                Day(DATE, NIGHT_NAMES, NIGHT_TIMES, SKY_16TH, MIDNIGHT_16TH to TOMORROW_DATE)
+            ),
+            upcoming,
+            sea
+        )
+    }
+
+    /** The 15th's payload on a 12-hour clock. */
+    fun forJan15TwelveHour(): String {
+        val upcoming = NAMES.indices.map { i ->
+            Upcoming(NAMES[i], on15th(TIMES[i]), TIMES_12[i], day = 0)
+        } + listOf(
+            Upcoming("Fajr", JAN_16_FAJR, TOMORROW_TIMES_12[FAJR], day = 2),
+            *(1 until NAMES.size).map { i ->
+                Upcoming(NAMES[i], on16th(TOMORROW_TIMES[i]), TOMORROW_TIMES_12[i], day = 1)
+            }.toTypedArray()
+        )
+        return json(
+            listOf(
+                Day(DATE, NAMES, TIMES_12, SKY_15TH),
+                Day(TOMORROW_DATE, NAMES, TOMORROW_TIMES_12, SKY_16TH),
+                Day(DATE, NIGHT_NAMES, NIGHT_TIMES_12, SKY_16TH, MIDNIGHT_16TH to TOMORROW_DATE)
+            ),
             upcoming
         )
     }
@@ -142,38 +213,33 @@ object PayloadFixture {
      * For tests on a device, where the widgets read the real clock and a fixed
      * date would already be in the past.
      */
-    /** The 15th's payload on a 12-hour clock. */
-    fun forJan15TwelveHour(): String {
-        val upcoming = NAMES.indices.map { i ->
-            Upcoming(NAMES[i], on15th(TIMES[i]), TIMES_12[i], day = 0)
-        } + Upcoming("Fajr", JAN_16_FAJR, TOMORROW_TIMES_12[FAJR], day = 1)
-        return json(
-            listOf(
-                Day(DATE, TIMES_12, SKY_15TH),
-                Day(TOMORROW_DATE, TOMORROW_TIMES_12, SKY_16TH)
-            ),
-            upcoming
-        )
-    }
-
     fun relativeTo(now: Long, next: Int, inMillis: Long = 2 * HOUR): String {
         val instants = NAMES.indices.map { i -> now + inMillis + (i - next) * HOUR }
         val upcoming = (next until NAMES.size).map { i ->
             Upcoming(NAMES[i], instants[i], TIMES[i], day = 0)
         }
-        return json(listOf(Day(DATE, TIMES, skyTimes(instants))), upcoming)
+        return json(listOf(Day(DATE, NAMES, TIMES, skyTimes(instants))), upcoming)
     }
 
     private data class Upcoming(val name: String, val at: Long, val time: String, val day: Int)
 
-    private data class Day(val date: String, val times: List<String>, val sky: List<Long>)
+    private data class Day(
+        val date: String,
+        val names: List<String>,
+        val times: List<String>,
+        val sky: List<Long>,
+        /** A night row's date from the reader's midnight on, as the payload writes it. */
+        val after: Pair<Long, String>? = null
+    )
 
-    private fun json(days: List<Day>, upcoming: List<Upcoming>): String {
-        val dayJson = days.joinToString(",") { (date, times, sky) ->
-            val prayers = NAMES.indices.joinToString(",") { i ->
-                """{"name":"${NAMES[i]}","time":"${times[i]}"}"""
+    private fun json(days: List<Day>, upcoming: List<Upcoming>, sea: Boolean = false): String {
+        val dayJson = days.joinToString(",") { (date, names, times, sky, after) ->
+            val prayers = names.indices.joinToString(",") { i ->
+                """{"name":"${names[i]}","time":"${times[i]}"}"""
             }
-            """{"dateLabel":"$date","prayers":[$prayers],"sky":[${sky.joinToString(",")}]}"""
+            val dateAfter =
+                after?.let { (at, label) -> ""","dateAfter":{"at":$at,"label":"$label"}""" } ?: ""
+            """{"dateLabel":"$date"$dateAfter,"prayers":[$prayers],"sky":[${sky.joinToString(",")}]}"""
         }
         val next = upcoming.joinToString(",") { (name, at, time, day) ->
             """{"name":"$name","at":$at,"time":"$time","day":$day}"""
@@ -183,6 +249,8 @@ object PayloadFixture {
               "version": ${WidgetPayload.SUPPORTED_VERSION},
               "generatedAt": 0,
               "locationLabel": "$LOCATION",
+              "skyStyle": "${if (sea) "sea" else "sky"}",
+              "place": ${if (sea) """{"lat":51.5073,"lon":-0.12755}""" else "null"},
               "days": [$dayJson],
               "upcoming": [$next],
               "skyColours": $SKY_COLOURS

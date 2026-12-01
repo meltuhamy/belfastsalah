@@ -13,18 +13,30 @@ struct PrayerWidgetEntryView: View {
     @Environment(\.widgetFamily) private var family
     @Environment(\.colorScheme) private var scheme
 
+    @Environment(\.widgetContentMargins) private var margins
+
     let entry: PrayerEntry
 
     var body: some View {
-        let colors = WidgetColors(settings: entry.settings, systemScheme: scheme, sky: entry.sky)
-        PrayerWidgetContent(entry: entry, family: family, colors: colors)
-            .containerBackground(for: .widget) {
-                switch family {
-                case .accessoryCircular: AccessoryWidgetBackground()
-                case .accessoryRectangular, .accessoryInline: Color.clear
-                default: WidgetBackground(colors: colors, family: family)
+        // Sea's words take their colour from the picture behind them, which
+        // fills the whole widget: the content's own size plus its margins.
+        GeometryReader { geometry in
+            let whole = CGSize(
+                width: geometry.size.width + margins.leading + margins.trailing,
+                height: geometry.size.height + margins.top + margins.bottom
+            )
+            let sky = SeaPainter.settledSky(entry.sky, size: whole, family: family)
+            let colors = WidgetColors(settings: entry.settings, systemScheme: scheme, sky: sky)
+            PrayerWidgetContent(entry: entry, family: family, colors: colors)
+                .frame(width: geometry.size.width, height: geometry.size.height)
+                .containerBackground(for: .widget) {
+                    switch family {
+                    case .accessoryCircular: AccessoryWidgetBackground()
+                    case .accessoryRectangular, .accessoryInline: Color.clear
+                    default: WidgetBackground(colors: colors, family: family)
+                    }
                 }
-            }
+        }
     }
 }
 
@@ -35,9 +47,50 @@ struct WidgetBackground: View {
 
     var body: some View {
         if let sky = colors.sky {
-            SkyBackground(sky: sky, sunArc: family == .systemMedium ? .medium : .raw)
+            if let sea = sky.sea {
+                SeaBackground(scene: sea, family: family)
+            } else {
+                SkyBackground(sky: sky, sunArc: family == .systemMedium ? .medium : .raw)
+            }
         } else {
             colors.background
+        }
+    }
+}
+
+/**
+ * Sea's real sky and its sea, drawn once for the moment and the widget's
+ * size (SeaPainter). The picture is a still, as on Android: a widget cannot
+ * animate the water, and its timeline gives it a new sky every quarter hour.
+ */
+struct SeaBackground: View {
+    let scene: SeaScene
+    let family: WidgetFamily
+
+    var body: some View {
+        GeometryReader { geometry in
+            let size = geometry.size
+            if let picture = SeaPainter.picture(for: scene, size: size, family: family) {
+                ZStack {
+                    Image(uiImage: picture.image)
+                        .resizable()
+                        .frame(width: size.width, height: size.height)
+                    // The card's lens flare, still, about the sun the
+                    // painter drew.
+                    if picture.sunOn > 0 {
+                        LensFlare(
+                            sun: picture.sun,
+                            middle: CGPoint(x: size.width / 2, y: size.height / 2),
+                            scale: min(1, max(0.35, min(size.width, size.height) / 200)),
+                            on: picture.sunOn
+                        )
+                    }
+                }
+                .frame(width: size.width, height: size.height)
+                .clipped()
+            } else {
+                Color.black
+            }
         }
     }
 }
@@ -442,6 +495,15 @@ private struct NextPill: View {
     }
 }
 
+/**
+ * The app fades every strip cell but the next prayer, name and time together
+ * (PrayerDayCard.css) - the passed ones and the ones still to come alike: to
+ * 0.6, or on Sea only as far as its words can spare. The widgets have the
+ * same rule; keeping it in one place makes the value testable and the two
+ * home-screen strips agree.
+ */
+func stripCellOpacity(isNext: Bool, fade: Double = SkyState.stripFade) -> Double { isNext ? 1 : fade }
+
 /** "London · Thu 15 Jan", or whichever half is wanted, or nothing. */
 private func placeLine(_ times: PrayerEntry.Times, _ settings: WidgetSettings) -> String? {
     let parts = [
@@ -571,6 +633,7 @@ private struct MediumContent: View {
                     }
                     .lineLimit(1)
                     .foregroundStyle(next && colors.accent != nil ? colors.onAccent : colors.primary)
+                    .opacity(stripCellOpacity(isNext: next, fade: colors.stripFade))
                     .padding(.vertical, 5)
                     .frame(maxWidth: .infinity)
                     .background {
@@ -605,6 +668,7 @@ private struct LargeContent: View {
                     }
                     .lineLimit(1)
                     .foregroundStyle(next && colors.accent != nil ? colors.onAccent : colors.primary)
+                    .opacity(stripCellOpacity(isNext: next, fade: colors.stripFade))
                     .padding(.horizontal, 12)
                     .padding(.vertical, 8)
                     .background {
