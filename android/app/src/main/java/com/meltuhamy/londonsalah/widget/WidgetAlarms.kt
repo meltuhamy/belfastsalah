@@ -17,14 +17,15 @@ object WidgetAlarms {
     const val SKY_TICK_MILLIS = 15 * 60_000L
 
     /**
-     * Sets one alarm, at the next prayer, to redraw the widgets - and while
+     * Sets one alarm, at the next prayer - or the midnight before it, where
+     * the night's date turns over - to redraw the widgets, and while
      * any widget uses the Sky palette, another for the sky's next quarter of
      * an hour.
      */
     fun scheduleNextBoundary(context: Context) {
         val payload = WidgetPayload.parse(WidgetStore.read(context)) ?: return
         val now = System.currentTimeMillis()
-        val next = payload.nextAfter(now) ?: return
+        val at = payload.nextRedrawAfter(now) ?: return
 
         val alarmManager =
             context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
@@ -41,14 +42,14 @@ object WidgetAlarms {
         try {
             alarmManager.setExactAndAllowWhileIdle(
                 AlarmManager.RTC,
-                next.at,
+                at,
                 pendingIntent
             )
         } catch (e: SecurityException) {
-            alarmManager.set(AlarmManager.RTC, next.at, pendingIntent)
+            alarmManager.set(AlarmManager.RTC, at, pendingIntent)
         }
 
-        scheduleSkyTick(context, alarmManager, now, next.at)
+        scheduleSkyTick(context, alarmManager, now, at)
     }
 
     /**

@@ -34,6 +34,25 @@ struct WidgetDay: Codable, Equatable {
      * `WidgetPayload.skyColours` lists their colours - what WidgetSky works from.
      */
     let sky: [Int64]
+    /**
+     * A night row's date from the reader's midnight on: the day card's date
+     * overnight turns over then, so the row says `dateLabel` until `at` and
+     * this after. Nil on calendar days.
+     */
+    var dateAfter: DateAfter? = nil
+
+    struct DateAfter: Codable, Equatable {
+        let at: Int64
+        let label: String
+
+        var date: Date { Date(timeIntervalSince1970: TimeInterval(at) / 1000) }
+    }
+
+    /** The date to show at this moment. */
+    func dateLabel(at moment: Date) -> String {
+        if let dateAfter, moment >= dateAfter.date { return dateAfter.label }
+        return dateLabel
+    }
 }
 
 extension WidgetDay {
@@ -43,6 +62,7 @@ extension WidgetDay {
         dateLabel = try c.decode(String.self, forKey: .dateLabel)
         prayers = try c.decode([WidgetPrayer].self, forKey: .prayers)
         sky = try c.decodeIfPresent([Int64].self, forKey: .sky) ?? []
+        dateAfter = try c.decodeIfPresent(DateAfter.self, forKey: .dateAfter)
     }
 }
 

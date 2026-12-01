@@ -545,7 +545,10 @@ the date is the reader's own, turning over at their midnight. The widgets
 show the same six (MEL-373): `buildWidgetPayload` writes each night's strip
 as a display row after the calendar days, from `stripCells` and
 `stripOffset`, and the coming Fajr's `day` points at it, so the card is the
-one source of where each prayer sits.
+one source of where each prayer sits. The row's date is the card's too: the
+evening's, and from the reader's midnight the new day's (`dateAfter`), at
+which Android sets its redraw alarm (`nextRedrawAfter`) and iOS adds a
+timeline entry.
 
 ## Hidden test notification
 

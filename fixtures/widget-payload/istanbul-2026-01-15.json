@@ -92,6 +92,10 @@
     },
     {
       "dateLabel": "Wed 14 Jan",
+      "dateAfter": {
+        "at": 1768424400000,
+        "label": "Thu 15 Jan"
+      },
       "prayers": [
         {
           "name": "Shuruq",
@@ -133,6 +137,10 @@
     },
     {
       "dateLabel": "Thu 15 Jan",
+      "dateAfter": {
+        "at": 1768510800000,
+        "label": "Fri 16 Jan"
+      },
       "prayers": [
         {
           "name": "Shuruq",

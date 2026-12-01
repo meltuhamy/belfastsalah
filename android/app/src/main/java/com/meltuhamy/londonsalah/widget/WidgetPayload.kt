@@ -40,8 +40,21 @@ data class SeaScene(val at: Long, val moment: SkyMoment, val times: SkyTimes, va
 data class WidgetDay(
     val dateLabel: String,
     val prayers: List<WidgetPrayer>,
-    val sky: LongArray
-)
+    val sky: LongArray,
+    /**
+     * A night row's date from the reader's midnight on: the day card's date
+     * overnight turns over then, so the row says [dateLabel] until `at` and
+     * this after. Null on calendar days.
+     */
+    val dateAfter: DateAfter? = null
+) {
+    /** The date to show at this instant. */
+    fun dateLabelAt(nowMillis: Long): String =
+        if (dateAfter != null && nowMillis >= dateAfter.at) dateAfter.label else dateLabel
+}
+
+/** See [WidgetDay.dateAfter]. */
+data class DateAfter(val at: Long, val label: String)
 
 data class WidgetPayload(
     val locationLabel: String,
@@ -82,6 +95,17 @@ data class WidgetPayload(
             times = sky,
             place = place
         )
+    }
+
+    /**
+     * When the widgets next have to be redrawn: the next prayer, or before it
+     * the midnight its night row's date turns over at. Null once the written
+     * window runs out.
+     */
+    fun nextRedrawAfter(nowMillis: Long): Long? {
+        val next = nextAfter(nowMillis) ?: return null
+        val turn = dayOf(next)?.dateAfter?.at
+        return if (turn != null && turn > nowMillis && turn < next.at) turn else next.at
     }
 
     /** The first prayer still ahead, or null once the written window runs out. */
@@ -159,7 +183,10 @@ data class WidgetPayload(
                             WidgetPrayer(p.getString("name"), p.getString("time"))
                         },
                         if (skyJson == null) LongArray(0)
-                        else LongArray(skyJson.length()) { skyJson.getLong(it) }
+                        else LongArray(skyJson.length()) { skyJson.getLong(it) },
+                        day.optJSONObject("dateAfter")?.let {
+                            DateAfter(it.getLong("at"), it.getString("label"))
+                        }
                     )
                 }
 

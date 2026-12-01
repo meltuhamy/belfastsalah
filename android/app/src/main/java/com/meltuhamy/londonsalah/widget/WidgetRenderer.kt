@@ -565,7 +565,7 @@ object WidgetRenderer {
             if (config.showDate) View.VISIBLE else View.GONE
         )
         views.setTextViewText(R.id.widget_location, payload.locationLabel)
-        views.setTextViewText(R.id.widget_date, day.dateLabel)
+        views.setTextViewText(R.id.widget_date, day.dateLabelAt(nowMillis))
         WidgetCountdown.bind(
             views,
             context,

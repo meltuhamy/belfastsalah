@@ -64,7 +64,8 @@ class WidgetRenderTest {
     fun `after Isha the timetables show the evening with Fajr last`() {
         // As the app's strip does between Isha and Fajr: the evening's passed
         // times, then the Fajr being waited for on the end, highlighted. The
-        // date stays the evening's. The countdown still heads into tomorrow.
+        // date is the evening's until midnight, then the new day's, as the
+        // card's is. The countdown still heads into tomorrow.
         for (kind in timetables) {
             val widget = draw(kind, homeScreenSize(kind), nowMillis = AFTER_ISHA)
             val times = WidgetHarness.TIME_VIEWS.getValue(kind).map { widget.text(it) }
@@ -73,6 +74,8 @@ class WidgetRenderTest {
         for (kind in listOf(WidgetKind.WIDE, WidgetKind.TALL)) {
             val widget = draw(kind, homeScreenSize(kind), nowMillis = AFTER_ISHA)
             assertEquals("$kind date", PayloadFixture.DATE, widget.text(R.id.widget_date))
+            val late = draw(kind, homeScreenSize(kind), nowMillis = PayloadFixture.MIDNIGHT_16TH + 60_000)
+            assertEquals("$kind date", PayloadFixture.TOMORROW_DATE, late.text(R.id.widget_date))
         }
     }
 

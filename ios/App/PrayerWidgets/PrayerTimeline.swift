@@ -109,6 +109,13 @@ enum PrayerTimeline {
         for upcoming in payload.upcoming[first...] {
             guard payload.days.indices.contains(upcoming.day) else { break }
             let day = payload.days[upcoming.day]
+            // A night row's date turns over at the reader's midnight: an entry
+            // then, whatever else falls between.
+            let turn = day.dateAfter.map(\.date)
+            func turnsBetween(_ from: Date, _ to: Date) -> Date? {
+                guard let turn, from < turn, turn < to else { return nil }
+                return turn
+            }
 
             if settings.countdown == .minutes {
                 var moment = start
@@ -117,7 +124,13 @@ enum PrayerTimeline {
                     entries.append(entry(moment, settings, payload, day, upcoming, left))
                     if entries.count >= limit { return (entries, .atEnd) }
                     // The instant the count drops by one; at 0, the prayer.
-                    moment = upcoming.date.addingTimeInterval(-Double(left) * 60)
+                    let following = upcoming.date.addingTimeInterval(-Double(left) * 60)
+                    if let turn = turnsBetween(moment, following) {
+                        entries.append(entry(turn, settings, payload, day, upcoming,
+                                             minutesLeft(from: turn, to: upcoming.date)))
+                        if entries.count >= limit { return (entries, .atEnd) }
+                    }
+                    moment = following
                 }
             } else if settings.palette == .sky {
                 var moment = start
@@ -125,12 +138,23 @@ enum PrayerTimeline {
                     let left = minutesLeft(from: moment, to: upcoming.date)
                     entries.append(entry(moment, settings, payload, day, upcoming, left))
                     if entries.count >= limit { return (entries, .atEnd) }
+                    let following = min(nextSkyStep(after: moment), upcoming.date)
+                    if let turn = turnsBetween(moment, following) {
+                        entries.append(entry(turn, settings, payload, day, upcoming,
+                                             minutesLeft(from: turn, to: upcoming.date)))
+                        if entries.count >= limit { return (entries, .atEnd) }
+                    }
                     moment = nextSkyStep(after: moment)
                 }
             } else {
                 let left = minutesLeft(from: start, to: upcoming.date)
                 entries.append(entry(start, settings, payload, day, upcoming, left))
                 if entries.count >= limit { return (entries, .atEnd) }
+                if let turn = turnsBetween(start, upcoming.date) {
+                    entries.append(entry(turn, settings, payload, day, upcoming,
+                                         minutesLeft(from: turn, to: upcoming.date)))
+                    if entries.count >= limit { return (entries, .atEnd) }
+                }
             }
             start = upcoming.date
         }
@@ -163,7 +187,7 @@ enum PrayerTimeline {
             settings: settings,
             content: .times(PrayerEntry.Times(
                 location: payload.locationLabel,
-                dateLabel: day.dateLabel,
+                dateLabel: day.dateLabel(at: date),
                 prayers: day.prayers,
                 nextIndex: day.prayers.firstIndex { $0.name == next.name },
                 nextName: next.name,

@@ -73,6 +73,9 @@ object PayloadFixture {
     /** Midnight at the start of 16 January 2026, UTC. */
     private const val JAN_16 = JAN_15 + 24 * HOUR
 
+    /** The reader's midnight before the 16th's Fajr: London is on GMT in January. */
+    val MIDNIGHT_16TH = JAN_16
+
     /**
      * A day's ten sky points from its six prayer instants, as skyPoints in
      * src/lib/sky.ts places them: an hour before Fajr, the prayers, ninety
@@ -176,7 +179,7 @@ object PayloadFixture {
             listOf(
                 Day(DATE, NAMES, TIMES, SKY_15TH),
                 Day(TOMORROW_DATE, NAMES, TOMORROW_TIMES, SKY_16TH),
-                Day(DATE, NIGHT_NAMES, NIGHT_TIMES, SKY_16TH)
+                Day(DATE, NIGHT_NAMES, NIGHT_TIMES, SKY_16TH, MIDNIGHT_16TH to TOMORROW_DATE)
             ),
             upcoming,
             sea
@@ -197,7 +200,7 @@ object PayloadFixture {
             listOf(
                 Day(DATE, NAMES, TIMES_12, SKY_15TH),
                 Day(TOMORROW_DATE, NAMES, TOMORROW_TIMES_12, SKY_16TH),
-                Day(DATE, NIGHT_NAMES, NIGHT_TIMES_12, SKY_16TH)
+                Day(DATE, NIGHT_NAMES, NIGHT_TIMES_12, SKY_16TH, MIDNIGHT_16TH to TOMORROW_DATE)
             ),
             upcoming
         )
@@ -224,15 +227,19 @@ object PayloadFixture {
         val date: String,
         val names: List<String>,
         val times: List<String>,
-        val sky: List<Long>
+        val sky: List<Long>,
+        /** A night row's date from the reader's midnight on, as the payload writes it. */
+        val after: Pair<Long, String>? = null
     )
 
     private fun json(days: List<Day>, upcoming: List<Upcoming>, sea: Boolean = false): String {
-        val dayJson = days.joinToString(",") { (date, names, times, sky) ->
+        val dayJson = days.joinToString(",") { (date, names, times, sky, after) ->
             val prayers = names.indices.joinToString(",") { i ->
                 """{"name":"${names[i]}","time":"${times[i]}"}"""
             }
-            """{"dateLabel":"$date","prayers":[$prayers],"sky":[${sky.joinToString(",")}]}"""
+            val dateAfter =
+                after?.let { (at, label) -> ""","dateAfter":{"at":$at,"label":"$label"}""" } ?: ""
+            """{"dateLabel":"$date"$dateAfter,"prayers":[$prayers],"sky":[${sky.joinToString(",")}]}"""
         }
         val next = upcoming.joinToString(",") { (name, at, time, day) ->
             """{"name":"$name","at":$at,"time":"$time","day":$day}"""

@@ -180,18 +180,33 @@ class WidgetPayloadTest {
         val payload = WidgetPayload.parse(PayloadFixture.forJan15())!!
 
         // Between the 15th's Isha and the 16th's Fajr, and after midnight too,
-        // the row keeps the evening's date and times with Fajr last. This is
-        // what the app writes for the widget to bind; no native arithmetic.
-        for (now in listOf(
-            PayloadFixture.AFTER_ISHA,
-            PayloadFixture.on15th("02:00") + 24 * 60 * 60 * 1000
+        // the row keeps the evening's times with Fajr last. The date is the
+        // reader's own, as on the day card: the evening's until midnight, the
+        // 16th's after. This is what the app writes for the widget to bind;
+        // no native arithmetic.
+        for ((now, date) in listOf(
+            PayloadFixture.AFTER_ISHA to PayloadFixture.DATE,
+            PayloadFixture.MIDNIGHT_16TH - 1 to PayloadFixture.DATE,
+            PayloadFixture.MIDNIGHT_16TH to PayloadFixture.TOMORROW_DATE,
+            PayloadFixture.on15th("02:00") + 24 * 60 * 60 * 1000 to PayloadFixture.TOMORROW_DATE
         )) {
             val next = payload.nextAfter(now)!!
             val row = payload.dayOf(next)!!
             assertEquals("Fajr", next.name)
-            assertEquals(PayloadFixture.DATE, row.dateLabel)
+            assertEquals(date, row.dateLabelAt(now))
             assertEquals(PayloadFixture.NIGHT_TIMES, row.prayers.map { it.time })
         }
+
+        // So the widgets are redrawn at midnight, not only at Fajr.
+        assertEquals(PayloadFixture.MIDNIGHT_16TH, payload.nextRedrawAfter(PayloadFixture.AFTER_ISHA))
+        assertEquals(
+            payload.nextAfter(PayloadFixture.MIDNIGHT_16TH)!!.at,
+            payload.nextRedrawAfter(PayloadFixture.MIDNIGHT_16TH)
+        )
+        assertEquals(
+            payload.nextAfter(PayloadFixture.ONE_PM)!!.at,
+            payload.nextRedrawAfter(PayloadFixture.ONE_PM)
+        )
 
         // At Fajr the row is the new day's ordinary one again, with no stale
         // state from the night.

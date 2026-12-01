@@ -44,14 +44,32 @@ final class PrayerTimelineTests: XCTestCase {
 
     func testShowsTheEveningWithFajrLastBetweenIshaAndFajr() throws {
         // The same row before and after midnight: the evening's passed times,
-        // the coming Fajr last and highlighted, and the evening's date.
-        for now in [Fixture.afterIsha, Fixture.afterMidnight] {
+        // the coming Fajr last and highlighted. The date is the reader's own,
+        // as on the day card: the evening's, then the new day's from midnight.
+        for (now, date) in [(Fixture.afterIsha, Fixture.date), (Fixture.afterMidnight, Fixture.tomorrowDate)] {
             let (entries, _) = build(at: now)
             let first = try XCTUnwrap(times(entries[0]))
             XCTAssertEqual(first.nextName, "Fajr")
-            XCTAssertEqual(first.dateLabel, Fixture.date)
+            XCTAssertEqual(first.dateLabel, date)
             XCTAssertEqual(first.prayers.map(\.time), Fixture.nightTimes)
             XCTAssertEqual(first.nextIndex, 5)
+        }
+    }
+
+    func testTurnsTheNightsDateOverAtMidnight() throws {
+        // One entry at Isha's end and another at midnight, both counting down
+        // to Fajr, so the date changes when the card's does - in every mode.
+        let midnight = Fixture.on15th("00:00").addingTimeInterval(24 * 3600)
+        for settings in [WidgetSettings(), WidgetSettings(countdown: .minutes), WidgetSettings(palette: .sky)] {
+            // Half an hour before: the minutes mode's cap is well short of
+            // the six hours from Isha.
+            let (entries, _) = build(at: midnight.addingTimeInterval(-1800.5), settings)
+            let before = try XCTUnwrap(entries.last { $0.date < midnight })
+            let after = try XCTUnwrap(entries.first { $0.date >= midnight })
+            XCTAssertEqual(after.date, midnight, "\(settings)")
+            XCTAssertEqual(try XCTUnwrap(times(before)).dateLabel, Fixture.date)
+            XCTAssertEqual(try XCTUnwrap(times(after)).dateLabel, Fixture.tomorrowDate)
+            XCTAssertEqual(try XCTUnwrap(times(after)).nextName, "Fajr")
         }
     }
 

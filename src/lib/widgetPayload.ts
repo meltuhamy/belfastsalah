@@ -27,6 +27,7 @@ import {
   formatDateInZone,
   getZonedDateParts,
   shiftZonedDay,
+  zonedTime,
 } from "./timeZone";
 import { formatClockTime, uses24Hour } from "./timeFormat";
 import { stripCells, stripOffset } from "./prayerStrip";
@@ -62,6 +63,13 @@ export type WidgetUpcoming = {
 export type WidgetDay = {
   /** e.g. "Sun 15 Feb", in the display zone. */
   dateLabel: string;
+  /**
+   * A night row's date from the reader's midnight on (`at`, epoch ms): the
+   * day card's date overnight is the reader's own, turning over at their
+   * midnight, so the row says the evening's date until then and this after.
+   * Absent on calendar days, and on a night with no midnight before Fajr.
+   */
+  dateAfter?: { at: number; label: string };
   prayers: Array<WidgetPrayer>;
   /**
    * The day's ten sky points as epoch milliseconds, in SKY_PHASES order -
@@ -149,9 +157,19 @@ function nightRow(
   twentyFourHour: boolean
 ): WidgetDay {
   const offset = stripOffset({ kind: "night", fajr: coming[Prayer.Fajr] });
+  // As on the day card overnight: the reader's own date, which turns over at
+  // their midnight - the evening's date from Isha, the coming day's after.
+  const isha = evening[Prayer.Isha].time;
+  const fajr = coming[Prayer.Fajr].time;
+  const dateLabel = formatDateInZone(isha, displayZone);
+  const fajrLabel = formatDateInZone(fajr, displayZone);
+  const { year, month, day } = getZonedDateParts(fajr, displayZone);
+  const midnight = zonedTime(year, month, day, 0, displayZone).getTime();
   return {
-    // The evening's date, as on the day card between Isha and Fajr.
-    dateLabel: formatDateInZone(evening[Prayer.Duhr].time, displayZone),
+    dateLabel,
+    ...(fajrLabel !== dateLabel && midnight > isha.getTime()
+      ? { dateAfter: { at: midnight, label: fajrLabel } }
+      : {}),
     prayers: stripCells({ days: [evening, coming], offset })
       .slice(offset, offset + 6)
       .map((p) => ({

@@ -1,7 +1,13 @@
 import { buildWidgetPayload, WIDGET_PAYLOAD_VERSION } from "./widgetPayload";
 import { AsrMethod, PrayerLocation } from "./PrayerTimes";
 import { AppSettings, getDefaultSettings } from "./settings";
-import { UK_TIME_ZONE, getDeviceTimeZone, zonesAgree } from "./timeZone";
+import {
+  UK_TIME_ZONE,
+  formatDateInZone,
+  formatTimeInZone,
+  getDeviceTimeZone,
+  zonesAgree,
+} from "./timeZone";
 
 // The payload is where all the widget's thinking happens - the native side
 // only binds fields to views - so this is where the widget is actually tested.
@@ -233,6 +239,12 @@ describe("between Isha and Fajr", () => {
 
     expect(next.name).toEqual("Fajr");
     expect(row.dateLabel).toEqual("Sun 15 Feb");
+    // The day card's date overnight is the reader's own: it turns over at
+    // their midnight, and the widget is told when and to what.
+    expect(row.dateAfter).toEqual({
+      at: Date.parse("2026-02-16T00:00:00Z"),
+      label: "Mon 16 Feb",
+    });
     expect(row.prayers.map((p) => p.name)).toEqual([
       "Shuruq", "Duhr", "Asr", "Maghrib", "Isha", "Fajr",
     ]);
@@ -248,10 +260,42 @@ describe("between Isha and Fajr", () => {
     const { next, row } = rowFor(await buildWidgetPayload(settingsWith(), new Date(at)), at);
 
     expect(next.name).toEqual("Fajr");
-    expect(row.dateLabel).toEqual("Sun 15 Feb");
+    expect(row.dateAfter?.label).toEqual("Mon 16 Feb");
+    expect(row.dateAfter!.at).toBeLessThanOrEqual(at);
     expect(row.prayers.map((p) => p.time)).toEqual([
       "07:12", "12:20", "14:46", "17:19", "18:49", "05:33",
     ]);
+  });
+
+  it("Should turn the night's date over at the reader's own midnight", async () => {
+    // On the device's clock, under whichever zone the suite runs in
+    // (test:zones): where that zone's midnight falls between Isha and Fajr,
+    // the date turns over exactly then, to the date Fajr falls on there.
+    const zone = getDeviceTimeZone();
+    const settings = settingsWith({ showTimesInDeviceZone: true });
+    const payload = (await buildWidgetPayload(settings, MORNING))!;
+    const nights = payload.upcoming.filter((u) => u.name === "Fajr");
+    expect(nights.length).toBeGreaterThan(80);
+
+    for (const fajr of nights) {
+      const row = payload.days[fajr.day];
+      if (row.dateAfter === undefined) {
+        expect(formatDateInZone(new Date(fajr.at), zone)).toEqual(row.dateLabel);
+        continue;
+      }
+      expect(formatTimeInZone(new Date(row.dateAfter.at), zone)).toEqual("00:00");
+      expect(row.dateAfter.at).toBeLessThanOrEqual(fajr.at);
+      expect(row.dateAfter.label).toEqual(formatDateInZone(new Date(fajr.at), zone));
+      expect(row.dateAfter.label).not.toEqual(row.dateLabel);
+    }
+  });
+
+  it("Should leave the calendar days with one date each", async () => {
+    const at = Date.parse("2026-02-15T20:00:00Z");
+    const payload = (await buildWidgetPayload(settingsWith(), new Date(at)))!;
+    const next = payload.upcoming.find((u) => u.at > at)!;
+
+    expect(payload.days.slice(0, next.day).every((d) => d.dateAfter === undefined)).toBe(true);
   });
 
   it("Should go back to the new day at Fajr", async () => {
