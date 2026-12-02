@@ -550,6 +550,62 @@ evening's, and from the reader's midnight the new day's (`dateAfter`), at
 which Android sets its redraw alarm (`nextRedrawAfter`) and iOS adds a
 timeline entry.
 
+## The Hijri date
+
+Home, the Hijri date screen and settings show a Hijri date beside the
+Gregorian one (MEL-391). `src/lib/hijri.ts` decides it; nothing is
+generated but Diyanet's few deltas.
+
+- **The calendar is Umm al-Qura, live from `Intl`**: `formatToParts` on
+  `en-GB-u-ca-islamic-umalqura`, in UTC, read as numbers. Chrome 24 and
+  Safari 10 added it. A check, not a belief: `supportsHijri` reads a known
+  date, 10 December 2026 = 1 Rajab 1448, because an engine can name the
+  calendar and count the Gregorian one. Intl's month names are not used
+  ("Dhuʻl-Qiʻdah", with "AH"): `HIJRI_MONTH_NAMES` has the designs' own
+  ("Dhu al-Qaʿdah", "Shaʿban").
+- **Diyanet's calendar is a sparse table of deltas against Umm al-Qura**:
+  `{ "1448-06": -1 }` means Diyanet's Jumada II 1448 begins a day earlier.
+  Diyanet's own month starts are in
+  `scripts/timetables/data/diyanet-hijri.json`, read off its Dini Günler
+  lists (the URLs are in MEL-391); `scripts/timetables/diyanet-hijri.mjs`
+  checks each month is 29 or 30 days, diffs them against `Intl` and writes
+  `src/lib/hijriDiyanetDeltas.ts`. Never edit either by hand: run the
+  script, and `--check` (which `npm test` covers) fails when it is stale.
+  Past 1457-11, and before 1443-06, there is no data and both calendars
+  agree.
+- **Istanbul is Diyanet's, London and Belfast are Umm al-Qura's**
+  (`defaultHijriCalendar`), until a calendar is chosen on the Hijri date
+  screen. Settings' ±2 days move the Gregorian day before either lookup
+  (`hijriAdjustment`), as the designs' "+1 day" shows the next day's date.
+- **The date turns at the place's Maghrib** (`hijriDay`): one of the
+timetable's days, read from the times already on hand in the app's state,
+  never from `UK_TIME_ZONE`. At midnight, chosen on the Hijri date screen,
+  it does not turn at all. Only that day's own Maghrib counts, so one in the
+  morning does not turn a second time. The Next 7 days card's rows and the
+  month's never turn: they are the day's own, daytime date.
+- **No Umm al-Qura, no Hijri date**: nothing on the day card, no divider on
+  Next 7 days, no Hijri section in settings, and `/settings/hijri` redirects
+  to settings (`e2e/hijri.spec.ts` stubs the engine to check it). Stored
+  settings are kept, so the date appears if a WebView update adds it.
+
+Settings has a Hijri calendar section, between Prayer time settings and
+Notifications: "Show dates" (Gregorian only, Gregorian first, Hijri first -
+Gregorian first for an upgrade and a new install) and the Hijri date row,
+which names today's date and its calendar. It is not on setup, which keeps
+its answers local and starts on Gregorian first.
+
+`HijriDatePage` (`/settings/hijri`) is today's date, in English and Arabic,
+with −/+ to adjust it by up to two days, the calendar (only Diyanet and Umm
+al-Qura: the sighting announcements are MEL-393), and "New day begins at".
+The Arabic is `arabicHijriDate`: `٢٢ جمادى الآخرة ١٤٤٨`.
+
+Tests: `src/lib/hijri.test.ts` pins Diyanet's and Umm al-Qura's month
+starts (10 December 2026 is 1 Rajab 1448, 19 February 2026 is 1 Ramadan
+1447 for Diyanet and the 18th for Umm al-Qura) and checks every month of
+three years comes out 29 or 30 days. Run `npm run test:zones` after touching
+the date, and the e2e suite with its clock pinned: the month starts and the
+Maghrib turn in `e2e/hijri.spec.ts`.
+
 ## Hidden test notification
 
 Long-pressing the alarm icon on the Prayer Notifications row schedules a

@@ -33,6 +33,10 @@ const harness = vi.hoisted(() => {
       showTimesInDeviceZone: false,
       timeZoneNoticeSeen: true,
       keepAwake: false,
+      hijriDates: "gregorian-first",
+      hijriCalendar: null,
+      hijriDayStart: "maghrib",
+      hijriAdjustment: 0,
     },
   };
   const clearAndSetNotifications = vi.fn(
@@ -104,6 +108,10 @@ function enabledSettings(): AppSettings {
     showTimesInDeviceZone: false,
     timeZoneNoticeSeen: true,
     keepAwake: false,
+    hijriDates: "gregorian-first",
+    hijriCalendar: null,
+    hijriDayStart: "maghrib",
+    hijriAdjustment: 0,
   };
 }
 

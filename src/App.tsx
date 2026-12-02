@@ -14,6 +14,7 @@ import { locationTimeZones, timetableZoneFor } from "./lib/PrayerTimeData";
 import HomePage from "./pages/HomePage";
 import MonthPage from "./pages/MonthPage";
 import SettingsPage from "./pages/SettingsPage";
+import HijriDatePage from "./pages/HijriDatePage";
 import NotificationSettingsPage from "./pages/NotificationSettingsPage";
 import PrayerReminderPage from "./pages/PrayerReminderPage";
 import TestRemindersPage from "./pages/TestRemindersPage";
@@ -400,6 +401,11 @@ const App: React.FC = () => {
           <Route path="/" component={HomePage} exact={true} />
           <Route path="/month" component={MonthPage} exact={true} />
           <Route path="/settings" component={SettingsPage} exact={true} />
+          <Route
+            path="/settings/hijri"
+            component={HijriDatePage}
+            exact={true}
+          />
           <Route
             path="/settings/debug/day-card"
             component={DayCardPreviewPage}

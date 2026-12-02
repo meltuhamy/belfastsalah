@@ -38,6 +38,17 @@
   --nd-today-text: var(--ion-color-primary);
 }
 
+/* The Hijri date, marked in the accent as the designs have it (MEL-391). */
+.NextDaysCard {
+  --nd-hijri: var(--ion-color-primary);
+}
+
+/* On the dark skies a lighter tint stays readable, as "Today" has above. */
+.ion-palette-dark .NextDaysCard,
+.sky-theme .NextDaysCard {
+  --nd-hijri: var(--ion-color-primary-tint);
+}
+
 .NextDaysCard__header {
   display: flex;
   flex-wrap: wrap;
@@ -153,8 +164,31 @@
 }
 
 .NextDaysCard__day {
+  display: inline-flex;
+  align-items: center;
   font-size: var(--nd-date);
   font-weight: 600;
+}
+
+/*
+  The other calendar's day under the main date (MEL-391), small and in the
+  accent like the designs' moon: ☾27 under a Gregorian date, or "7 Dec" under
+  a Hijri one. Never a second number of the same size, which would read as
+  the date.
+*/
+.NextDaysCard__other {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 1px;
+  font-size: calc(10px * var(--nd-scale));
+  font-weight: 500;
+  color: var(--nd-hijri);
+  white-space: nowrap;
+}
+
+.NextDaysCard__moon {
+  flex: none;
+  margin-right: 1px;
 }
 
 /*

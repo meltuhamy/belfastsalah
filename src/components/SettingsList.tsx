@@ -12,6 +12,7 @@ import {
 } from "@ionic/react";
 import {
   alarm,
+  calendarOutline,
   map,
   sunny,
   contrast,
@@ -34,6 +35,17 @@ import {
 } from "../lib/timeFormat";
 import { describeTimeZone, getDeviceTimeZone } from "../lib/timeZone";
 import { zoneChoiceApplies } from "../lib/displayZone";
+import {
+  HIJRI_DATES,
+  HijriDates,
+  hijriCalendarFor,
+  hijriCalendarLabels,
+  hijriDateLabel,
+  hijriDatesLabels,
+  supportsHijri,
+} from "../lib/hijri";
+import { useTodayHijri } from "../lib/useHijri";
+import CrescentIcon from "./CrescentIcon";
 import LocationSelector from "./LocationSelector";
 import { Capacitor } from "@capacitor/core";
 import { App as CapacitorApp } from "@capacitor/app";
@@ -68,6 +80,14 @@ type Props = {
   onThemeChange: (newTheme: Theme) => void;
   onTimeFormatChange: (newTimeFormat: TimeFormat) => void;
   onShowTimesInDeviceZoneChange: (newShowTimesInDeviceZone: boolean) => void;
+  /**
+   * Which calendars the dates are. Left out on the setup screen, which keeps
+   * its answers local until Done and starts on Gregorian first: without it
+   * there is no Hijri calendar section at all.
+   */
+  onHijriDatesChange?: (newHijriDates: HijriDates) => void;
+  /** Where the Hijri date row goes, and nothing else. */
+  hijriDateHref?: string;
 };
 const SettingsList: React.FC<Props> = ({
   settings,
@@ -78,6 +98,8 @@ const SettingsList: React.FC<Props> = ({
   onThemeChange,
   onTimeFormatChange,
   onShowTimesInDeviceZoneChange,
+  onHijriDatesChange,
+  hijriDateHref,
 }) => {
   // A select's label goes above its value at a large text size: beside it,
   // the value was squeezed to "Syste..." (MEL-105).
@@ -91,6 +113,9 @@ const SettingsList: React.FC<Props> = ({
   const now = new Date();
   const deviceTimeZone = getDeviceTimeZone();
   const showZoneChoice = zoneChoiceApplies(settings.location, now);
+  // Today's Hijri date, as the row under "Hijri date" names it. Null on an
+  // engine that cannot count one, which hides the whole section.
+  const todayHijri = useTodayHijri();
 
   // From API 33 the app holds USE_EXACT_ALARM, which cannot be turned off,
   // so the exact-alarm row rarely shows. On Android 12 and 12L the same
@@ -239,6 +264,54 @@ const SettingsList: React.FC<Props> = ({
               </p>
             </IonLabel>
           </IonItem>
+        </>
+      )}
+      {onHijriDatesChange !== undefined &&
+        todayHijri !== null &&
+        supportsHijri() && (
+        <>
+          <IonListHeader>
+            <IonLabel>Hijri calendar</IonLabel>
+          </IonListHeader>
+          <IonItem>
+            <IonIcon icon={calendarOutline} slot="start" />
+            <IonSelect
+              label="Show dates"
+              labelPlacement={selectLabelPlacement}
+              value={settings.hijriDates}
+              interface="alert"
+              okText="Choose"
+              cancelText="Cancel"
+              data-testid="hijri-dates-select"
+              onIonChange={(event) =>
+                onHijriDatesChange(event.detail.value as HijriDates)
+              }
+            >
+              {HIJRI_DATES.map((dates) => (
+                <IonSelectOption key={dates} value={dates}>
+                  {hijriDatesLabels[dates]}
+                </IonSelectOption>
+              ))}
+            </IonSelect>
+          </IonItem>
+          {hijriDateHref !== undefined && (
+            <IonItem
+              routerLink={hijriDateHref}
+              detail={true}
+              data-testid="hijri-date-row"
+            >
+              <span slot="start" className="settings-list__crescent">
+                <CrescentIcon size={20} />
+              </span>
+              <IonLabel>
+                <h2>Hijri date</h2>
+                <p>
+                  {hijriDateLabel(todayHijri.date)} ·{" "}
+                  {hijriCalendarLabels[hijriCalendarFor(settings)].name}
+                </p>
+              </IonLabel>
+            </IonItem>
+          )}
         </>
       )}
       <IonListHeader>
