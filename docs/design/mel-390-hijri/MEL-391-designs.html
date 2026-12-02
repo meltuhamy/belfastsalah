@@ -1,0 +1,1589 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MEL-391 designs: Hijri date on Home, with its settings</title>
+<!--
+  Design export for MEL-391 (Hijri date on Home, with its settings), from the Claude Design canvas
+  "Hijri date and settings (MEL-339)", Final designs page:
+  https://claude.ai/artifact/MDe9PchAfrjTe318jeNjrv
+  Each <section class="board"> is one screen, as static HTML with inline styles.
+  The copy, layout, colours and font sizes are the design. Times and dates are
+  sample data from the design (Istanbul and London, Dec 2026 - Mar 2027), not values
+  to hardcode: assert against the timetable as CLAUDE.md says.
+  The app is Ionic React; rebuild these with the app's own components, don't paste this markup.
+-->
+<style>
+html,body{margin:0;background:#0c0e19;color:#e6e8f0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+.doc{max-width:900px;margin:0 auto;padding:32px 24px 64px}
+.doc h1{font-size:24px;margin:0 0 8px}
+.doc .rules{white-space:pre-wrap;background:#1b1e2b;border-radius:12px;padding:16px 18px;font-size:14px;line-height:1.5}
+.doc a{color:#aab3f0}
+.board{margin:48px 0 0}
+.board h2{font-size:18px;margin:0 0 4px}
+.board .meta{margin:0 0 12px;font-size:13px;color:#9aa0b4}
+.frame{border-radius:32px;overflow:hidden;outline:1px solid #2a3155}
+#home-gregorian-first a{color:#8f9ae6}
+#home-gregorian-first a:hover{color:#aab3f0}
+#home-gregorian-first button{font:inherit}
+#home-gregorian-first-rajab-begins a{color:#8f9ae6}
+#home-gregorian-first-rajab-begins a:hover{color:#aab3f0}
+#home-gregorian-first-rajab-begins button{font:inherit}
+#home-gregorian-first-january-begins a{color:#8f9ae6}
+#home-gregorian-first-january-begins a:hover{color:#aab3f0}
+#home-gregorian-first-january-begins button{font:inherit}
+#home-hijri-first-rajab-begins a{color:#8f9ae6}
+#home-hijri-first-rajab-begins a:hover{color:#aab3f0}
+#home-hijri-first-rajab-begins button{font:inherit}
+#home-hijri-first-january-begins a{color:#8f9ae6}
+#home-hijri-first-january-begins a:hover{color:#aab3f0}
+#home-hijri-first-january-begins button{font:inherit}
+#settings-hijri-calendar-section a{color:inherit;text-decoration:none}
+#settings-hijri-calendar-section button{font:inherit}
+#hijri-date-screen a{color:inherit;text-decoration:none}
+#hijri-date-screen button{font:inherit;cursor:pointer}
+#hijri-date-screen input[type=radio]{accent-color:#8f9ae6;width:20px;height:20px;margin:0}
+#hijri-date-screen-midnight-plus-one a{color:inherit;text-decoration:none}
+#hijri-date-screen-midnight-plus-one button{font:inherit;cursor:pointer}
+#hijri-date-screen-midnight-plus-one input[type=radio]{accent-color:#8f9ae6;width:20px;height:20px;margin:0}
+</style>
+</head>
+<body>
+<main class="doc">
+<h1>MEL-391: Hijri date on Home, with its settings</h1>
+<p>Final designs from the canvas <a href="https://claude.ai/artifact/MDe9PchAfrjTe318jeNjrv">Hijri date and settings (MEL-339)</a>.</p>
+<h2>The rules (from the canvas)</h2>
+<div class="rules">The rules
+
+• Each day shows the main calendar's date, and the other calendar's day under it, small. The moon always marks the Hijri date: ☾27 under a Gregorian date, or ☾28 as the main date with '7 Dec' under it.
+• The day card: city, then the main date, then the other. Years are Hijri only: 'Mon 28 Jumada II 1448', '7 Dec'.
+• The Month link is named for the current month: 'December', or 'Jumada II'.
+• A thin separator wherever either calendar's month begins: 'Rajab 1448', 'January 2027'. The week, the month screen, both orders.
+• The Hijri date turns at Maghrib.
+• The 29th-of-the-month question depends on the location, not the calendar: places that wait for a sighting announcement (London, Belfast) ask; Istanbul just says Eid Mubarak. Settings › Hijri date offers only the calculated calendars, Diyanet and Umm al-Qura.
+• The Month toggle changes only the Month screen, and the screen remembers it.
+• Settings › Show dates: Gregorian only, Gregorian first, Hijri first.</div>
+<h2>Screens</h2>
+<ul>
+<li><a href="#home-gregorian-first">Home, Gregorian first (Istanbul, Tue 1 Dec 2026, 11:27 pm, after Maghrib)</a></li>
+<li><a href="#home-gregorian-first-rajab-begins">Home, Gregorian first: Rajab begins (today Mon 7 Dec)</a></li>
+<li><a href="#home-gregorian-first-january-begins">Home, Gregorian first: January begins (today Mon 28 Dec)</a></li>
+<li><a href="#home-hijri-first-rajab-begins">Home, Hijri first: Rajab begins (today Mon 7 Dec)</a></li>
+<li><a href="#home-hijri-first-january-begins">Home, Hijri first: January begins (today Mon 28 Dec)</a></li>
+<li><a href="#settings-hijri-calendar-section">Settings: Hijri calendar section</a></li>
+<li><a href="#hijri-date-screen">Hijri date screen (default: Diyanet, day begins at Maghrib, as calculated)</a></li>
+<li><a href="#hijri-date-screen-midnight-plus-one">Hijri date screen after choosing Midnight and pressing + once</a></li>
+</ul>
+<section class="board" id="home-gregorian-first" aria-labelledby="home-gregorian-first-h">
+<h2 id="home-gregorian-first-h">Home, Gregorian first (Istanbul, Tue 1 Dec 2026, 11:27 pm, after Maghrib)</h2>
+<p class="meta">Artboard 390 CSS px wide. Static snapshot: buttons do nothing.</p>
+<div class="frame" style="width:390px">
+<div><div style="width: 390px; height: 844px; overflow: hidden;">
+  <div><div style="width: 390px; height: 844px; box-sizing: border-box; background: rgb(12, 14, 25); font-family: Roboto, system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif; color: rgb(255, 255, 255); display: flex; flex-direction: column; overflow: hidden; padding-top: 32px;">
+  <header style="height: 72px; display: flex; align-items: center; justify-content: space-between; padding: 0px 12px 0px 18px; flex-shrink: 0;">
+    <h1 style="margin: 0px; font-size: 21px; font-weight: 500;">Prayer Times</h1>
+    <div style="display: flex; gap: 10px; align-items: center;">
+      <button aria-label="Keep screen on" style="width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgb(42, 49, 85); background: rgb(21, 26, 51); display: flex; align-items: center; justify-content: center; color: rgb(232, 163, 58); padding: 0px;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3h4"></path><path d="M12 3v2"></path><path d="M8 9a4 4 0 0 1 8 0v9H8z" fill="rgba(232,163,58,0.35)"></path><path d="M7 21h10"></path></svg>
+      </button>
+      <button aria-label="Settings" style="width: 44px; height: 44px; border-width: medium; border-style: none; border-color: currentcolor; border-image: none; background: none; display: flex; align-items: center; justify-content: center; color: rgb(255, 255, 255); padding: 0px;">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.1 12.9a7.4 7.4 0 0 0 0-1.8l2-1.5-2-3.4-2.3.9a7 7 0 0 0-1.6-.9L14.9 4h-3.8l-.3 2.2a7 7 0 0 0-1.6.9l-2.3-.9-2 3.4 2 1.5a7.4 7.4 0 0 0 0 1.8l-2 1.5 2 3.4 2.3-.9c.5.4 1 .7 1.6.9l.3 2.2h3.8l.3-2.2c.6-.2 1.1-.5 1.6-.9l2.3.9 2-3.4zM13 15.2a3.2 3.2 0 1 1 0-6.4 3.2 3.2 0 0 1 0 6.4z" transform="translate(-1 0)"></path></svg>
+      </button>
+    </div>
+  </header>
+
+  <section aria-label="Today" style="margin: 0px 15px; height: 232px; border-radius: 24px; position: relative; overflow: hidden; background: linear-gradient(rgb(8, 10, 20) 0%, rgb(13, 17, 34) 62%, rgb(26, 35, 80) 66%, rgb(16, 20, 42) 100%); flex-shrink: 0;">
+    
+      <span aria-hidden="true" style="position: absolute; left: 12%; top: 4%; width: 3px; height: 3px; border-radius: 50%; background: rgba(230, 234, 250, 0.35);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 22%; top: 18%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.55);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 36%; top: 8%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.75);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 48%; top: 30%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.35);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 60%; top: 14%; width: 3px; height: 3px; border-radius: 50%; background: rgba(230, 234, 250, 0.55);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 71%; top: 42%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.75);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 83%; top: 22%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.35);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 90%; top: 8%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.55);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 95%; top: 34%; width: 3px; height: 3px; border-radius: 50%; background: rgba(230, 234, 250, 0.75);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 54%; top: 52%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.35);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 76%; top: 58%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.55);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 40%; top: 60%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.75);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 66%; top: 70%; width: 3px; height: 3px; border-radius: 50%; background: rgba(230, 234, 250, 0.35);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 86%; top: 50%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.55);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 30%; top: 40%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.75);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 18%; top: 64%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.35);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 8%; top: 70%; width: 3px; height: 3px; border-radius: 50%; background: rgba(230, 234, 250, 0.55);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 98%; top: 62%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.75);"></span>
+    
+    <div style="position: relative; display: flex; justify-content: space-between; align-items: flex-start; padding: 22px 22px 0px; gap: 8px;">
+      <div style="display: flex; flex-direction: column;">
+        <p style="margin: 0px; font-size: 14px; color: rgb(223, 226, 236);">Fajr in</p>
+        <p style="margin: 0px; font-size: 48px; font-weight: 300; line-height: 1.12; color: rgb(230, 232, 240);"><span class="sc-interp">7h 4m</span></p>
+        <p style="margin: 4px 0px 0px; font-size: 13px; color: rgb(223, 226, 236);"><span class="sc-interp">Isha was 4h 18m ago</span></p>
+      </div>
+      <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 5px; text-align: right; padding-top: 2px;">
+        <p style="margin: 0px; font-size: 13px; color: rgb(230, 232, 240);">Istanbul</p>
+        <p style="margin: 0px; font-size: 13px; color: rgb(230, 232, 240);"><span class="sc-interp">Tue 1 Dec</span></p>
+        <p style="margin: 0px; font-size: 13px; color: rgb(230, 232, 240);"><span class="sc-interp">22 Jumada II 1448</span></p>
+      </div>
+    </div>
+    <div aria-hidden="true" style="position: absolute; left: 0px; width: 82%; top: 151px; height: 1.5px; background: linear-gradient(90deg, rgba(220, 224, 240, 0.9) 0%, rgba(220, 224, 240, 0.9) 80%, rgba(220, 224, 240, 0) 100%);"></div>
+    <div style="position: absolute; left: 10px; right: 10px; top: 147px; display: grid; grid-template-columns: repeat(6, minmax(0px, 1fr));">
+      
+        <div style="display: flex; flex-direction: column; align-items: center;">
+          <span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: rgb(223, 226, 236); margin-bottom: 17px;"></span>
+          <div style="text-align: center; padding: 14px 0px 9px; width: 100%; border-radius: 12px; margin-top: -14px;">
+            <p style="margin: 0px; font-size: 12.5px; color: rgb(223, 226, 236);"><span class="sc-interp">Shuruq</span></p>
+            <p style="margin: 3px 0px 0px; font-size: 16px; letter-spacing: 0.3px; font-weight: 400; color: rgb(230, 232, 240);"><span class="sc-interp">8:02</span></p>
+          </div>
+        </div>
+      
+        <div style="display: flex; flex-direction: column; align-items: center;">
+          <span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: rgb(223, 226, 236); margin-bottom: 17px;"></span>
+          <div style="text-align: center; padding: 14px 0px 9px; width: 100%; border-radius: 12px; margin-top: -14px;">
+            <p style="margin: 0px; font-size: 12.5px; color: rgb(223, 226, 236);"><span class="sc-interp">Duhr</span></p>
+            <p style="margin: 3px 0px 0px; font-size: 16px; letter-spacing: 0.3px; font-weight: 400; color: rgb(230, 232, 240);"><span class="sc-interp">12:58</span></p>
+          </div>
+        </div>
+      
+        <div style="display: flex; flex-direction: column; align-items: center;">
+          <span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: rgb(223, 226, 236); margin-bottom: 17px;"></span>
+          <div style="text-align: center; padding: 14px 0px 9px; width: 100%; border-radius: 12px; margin-top: -14px;">
+            <p style="margin: 0px; font-size: 12.5px; color: rgb(223, 226, 236);"><span class="sc-interp">Asr</span></p>
+            <p style="margin: 3px 0px 0px; font-size: 16px; letter-spacing: 0.3px; font-weight: 400; color: rgb(230, 232, 240);"><span class="sc-interp">3:22</span></p>
+          </div>
+        </div>
+      
+        <div style="display: flex; flex-direction: column; align-items: center;">
+          <span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: rgb(223, 226, 236); margin-bottom: 17px;"></span>
+          <div style="text-align: center; padding: 14px 0px 9px; width: 100%; border-radius: 12px; margin-top: -14px;">
+            <p style="margin: 0px; font-size: 12.5px; color: rgb(223, 226, 236);"><span class="sc-interp">Maghrib</span></p>
+            <p style="margin: 3px 0px 0px; font-size: 16px; letter-spacing: 0.3px; font-weight: 400; color: rgb(230, 232, 240);"><span class="sc-interp">5:44</span></p>
+          </div>
+        </div>
+      
+        <div style="display: flex; flex-direction: column; align-items: center;">
+          <span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: rgb(223, 226, 236); margin-bottom: 17px;"></span>
+          <div style="text-align: center; padding: 14px 0px 9px; width: 100%; border-radius: 12px; margin-top: -14px;">
+            <p style="margin: 0px; font-size: 12.5px; color: rgb(223, 226, 236);"><span class="sc-interp">Isha</span></p>
+            <p style="margin: 3px 0px 0px; font-size: 16px; letter-spacing: 0.3px; font-weight: 400; color: rgb(230, 232, 240);"><span class="sc-interp">7:09</span></p>
+          </div>
+        </div>
+      
+        <div style="display: flex; flex-direction: column; align-items: center;">
+          <span aria-hidden="true" style="width: 7px; height: 7px; border-radius: 50%; border: 1.2px solid rgb(223, 226, 236); box-sizing: border-box; margin-bottom: 18px;"></span>
+          <div style="text-align: center; padding: 14px 0px 9px; width: 100%; border-radius: 12px; margin-top: -14px; background: rgba(150, 160, 200, 0.22); border: 1px solid rgba(220, 224, 240, 0.45); box-sizing: border-box;">
+            <p style="margin: 0px; font-size: 12.5px; color: rgb(223, 226, 236);"><span class="sc-interp">Fajr</span></p>
+            <p style="margin: 3px 0px 0px; font-size: 16px; letter-spacing: 0.3px; font-weight: 600; color: rgb(230, 232, 240);"><span class="sc-interp">6:32</span></p>
+          </div>
+        </div>
+      
+    </div>
+  </section>
+
+  <section aria-label="Next 7 days" style="margin: 15px 15px 0px; background: rgb(27, 30, 43); border-radius: 24px; padding: 8px; flex-shrink: 0;">
+    <div style="display: flex; justify-content: space-between; align-items: center; padding: 6px 10px 2px 18px;">
+      <div style="display: flex; flex-direction: column; gap: 3px;">
+        <h2 style="margin: 0px; font-size: 15px; font-weight: 600;">Next 7 days</h2>
+        
+      </div>
+      <a href="#" style="font-size: 15px; text-decoration: none; min-height: 44px; display: flex; align-items: center; gap: 6px; padding: 0px 8px;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"></rect><path d="M3.5 10h17M8 3v4M16 3v4"></path></svg>
+        <span class="sc-interp">December</span>
+      </a>
+    </div>
+    <div style="display: grid; grid-template-columns: 52px repeat(6, minmax(0px, 1fr)); font-size: 10.5px; font-weight: 500; color: rgb(185, 189, 202); padding: 12px 0px 8px; text-align: center;">
+      <span></span><span>Fajr</span><span>Shuruq</span><span>Duhr</span><span>Asr</span><span>Maghrib</span><span>Isha</span>
+    </div>
+    
+      <div>
+        
+        <div style="display: grid; grid-template-columns: 52px repeat(6, minmax(0px, 1fr)); align-items: center; text-align: center; font-size: 14px; letter-spacing: 0.2px; padding: 5px 0px; border-radius: 16px; background: rgb(37, 42, 59); font-weight: 700;">
+          <div style="display: flex; flex-direction: column; align-items: center; line-height: 1.1;">
+            <span style="font-size: 10px; font-weight: 600; color: rgb(143, 154, 230);"><span class="sc-interp">Today</span></span>
+            <span style="display: inline-flex; align-items: center; font-size: 13.5px; font-weight: 700;"><span class="sc-interp">1</span></span>
+            
+              <span style="display: inline-flex; align-items: center; margin-top: 1px; color: rgb(170, 179, 240); font-size: 10px; font-weight: 500; white-space: nowrap;">
+                <svg width="7" height="7" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="margin-right: 0.5px;"><path d="M14.5 2.5a9.5 9.5 0 1 0 7 15.9A8 8 0 0 1 14.5 2.5z"></path></svg><span class="sc-interp">21</span>
+              </span>
+            
+          </div>
+          <span><span class="sc-interp">6:31</span></span><span><span class="sc-interp">8:02</span></span><span><span class="sc-interp">12:58</span></span><span><span class="sc-interp">3:22</span></span><span><span class="sc-interp">5:44</span></span><span><span class="sc-interp">7:09</span></span>
+        </div>
+      </div>
+    
+      <div>
+        
+        <div style="display: grid; grid-template-columns: 52px repeat(6, minmax(0px, 1fr)); align-items: center; text-align: center; font-size: 14px; letter-spacing: 0.2px; padding: 5px 0px; border-radius: 16px; color: rgb(230, 232, 240);">
+          <div style="display: flex; flex-direction: column; align-items: center; line-height: 1.1;">
+            <span style="font-size: 10px; font-weight: 600; color: rgb(201, 204, 216);"><span class="sc-interp">Wed</span></span>
+            <span style="display: inline-flex; align-items: center; font-size: 13.5px; font-weight: 700;"><span class="sc-interp">2</span></span>
+            
+              <span style="display: inline-flex; align-items: center; margin-top: 1px; color: rgb(170, 179, 240); font-size: 10px; font-weight: 500; white-space: nowrap;">
+                <svg width="7" height="7" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="margin-right: 0.5px;"><path d="M14.5 2.5a9.5 9.5 0 1 0 7 15.9A8 8 0 0 1 14.5 2.5z"></path></svg><span class="sc-interp">22</span>
+              </span>
+            
+          </div>
+          <span><span class="sc-interp">6:32</span></span><span><span class="sc-interp">8:03</span></span><span><span class="sc-interp">12:58</span></span><span><span class="sc-interp">3:22</span></span><span><span class="sc-interp">5:43</span></span><span><span class="sc-interp">7:09</span></span>
+        </div>
+      </div>
+    
+      <div>
+        
+        <div style="display: grid; grid-template-columns: 52px repeat(6, minmax(0px, 1fr)); align-items: center; text-align: center; font-size: 14px; letter-spacing: 0.2px; padding: 5px 0px; border-radius: 16px; color: rgb(230, 232, 240);">
+          <div style="display: flex; flex-direction: column; align-items: center; line-height: 1.1;">
+            <span style="font-size: 10px; font-weight: 600; color: rgb(201, 204, 216);"><span class="sc-interp">Thu</span></span>
+            <span style="display: inline-flex; align-items: center; font-size: 13.5px; font-weight: 700;"><span class="sc-interp">3</span></span>
+            
+              <span style="display: inline-flex; align-items: center; margin-top: 1px; color: rgb(170, 179, 240); font-size: 10px; font-weight: 500; white-space: nowrap;">
+                <svg width="7" height="7" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="margin-right: 0.5px;"><path d="M14.5 2.5a9.5 9.5 0 1 0 7 15.9A8 8 0 0 1 14.5 2.5z"></path></svg><span class="sc-interp">23</span>
+              </span>
+            
+          </div>
+          <span><span class="sc-interp">6:33</span></span><span><span class="sc-interp">8:04</span></span><span><span class="sc-interp">12:59</span></span><span><span class="sc-interp">3:22</span></span><span><span class="sc-interp">5:43</span></span><span><span class="sc-interp">7:09</span></span>
+        </div>
+      </div>
+    
+      <div>
+        
+        <div style="display: grid; grid-template-columns: 52px repeat(6, minmax(0px, 1fr)); align-items: center; text-align: center; font-size: 14px; letter-spacing: 0.2px; padding: 5px 0px; border-radius: 16px; color: rgb(230, 232, 240);">
+          <div style="display: flex; flex-direction: column; align-items: center; line-height: 1.1;">
+            <span style="font-size: 10px; font-weight: 600; color: rgb(201, 204, 216);"><span class="sc-interp">Fri</span></span>
+            <span style="display: inline-flex; align-items: center; font-size: 13.5px; font-weight: 700;"><span class="sc-interp">4</span></span>
+            
+              <span style="display: inline-flex; align-items: center; margin-top: 1px; color: rgb(170, 179, 240); font-size: 10px; font-weight: 500; white-space: nowrap;">
+                <svg width="7" height="7" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="margin-right: 0.5px;"><path d="M14.5 2.5a9.5 9.5 0 1 0 7 15.9A8 8 0 0 1 14.5 2.5z"></path></svg><span class="sc-interp">24</span>
+              </span>
+            
+          </div>
+          <span><span class="sc-interp">6:34</span></span><span><span class="sc-interp">8:05</span></span><span><span class="sc-interp">12:59</span></span><span><span class="sc-interp">3:22</span></span><span><span class="sc-interp">5:43</span></span><span><span class="sc-interp">7:09</span></span>
+        </div>
+      </div>
+    
+      <div>
+        
+        <div style="display: grid; grid-template-columns: 52px repeat(6, minmax(0px, 1fr)); align-items: center; text-align: center; font-size: 14px; letter-spacing: 0.2px; padding: 5px 0px; border-radius: 16px; color: rgb(230, 232, 240);">
+          <div style="display: flex; flex-direction: column; align-items: center; line-height: 1.1;">
+            <span style="font-size: 10px; font-weight: 600; color: rgb(201, 204, 216);"><span class="sc-interp">Sat</span></span>
+            <span style="display: inline-flex; align-items: center; font-size: 13.5px; font-weight: 700;"><span class="sc-interp">5</span></span>
+            
+              <span style="display: inline-flex; align-items: center; margin-top: 1px; color: rgb(170, 179, 240); font-size: 10px; font-weight: 500; white-space: nowrap;">
+                <svg width="7" height="7" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="margin-right: 0.5px;"><path d="M14.5 2.5a9.5 9.5 0 1 0 7 15.9A8 8 0 0 1 14.5 2.5z"></path></svg><span class="sc-interp">25</span>
+              </span>
+            
+          </div>
+          <span><span class="sc-interp">6:35</span></span><span><span class="sc-interp">8:06</span></span><span><span class="sc-interp">12:59</span></span><span><span class="sc-interp">3:22</span></span><span><span class="sc-interp">5:43</span></span><span><span class="sc-interp">7:09</span></span>
+        </div>
+      </div>
+    
+      <div>
+        
+        <div style="display: grid; grid-template-columns: 52px repeat(6, minmax(0px, 1fr)); align-items: center; text-align: center; font-size: 14px; letter-spacing: 0.2px; padding: 5px 0px; border-radius: 16px; color: rgb(230, 232, 240);">
+          <div style="display: flex; flex-direction: column; align-items: center; line-height: 1.1;">
+            <span style="font-size: 10px; font-weight: 600; color: rgb(201, 204, 216);"><span class="sc-interp">Sun</span></span>
+            <span style="display: inline-flex; align-items: center; font-size: 13.5px; font-weight: 700;"><span class="sc-interp">6</span></span>
+            
+              <span style="display: inline-flex; align-items: center; margin-top: 1px; color: rgb(170, 179, 240); font-size: 10px; font-weight: 500; white-space: nowrap;">
+                <svg width="7" height="7" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="margin-right: 0.5px;"><path d="M14.5 2.5a9.5 9.5 0 1 0 7 15.9A8 8 0 0 1 14.5 2.5z"></path></svg><span class="sc-interp">26</span>
+              </span>
+            
+          </div>
+          <span><span class="sc-interp">6:36</span></span><span><span class="sc-interp">8:07</span></span><span><span class="sc-interp">1:00</span></span><span><span class="sc-interp">3:22</span></span><span><span class="sc-interp">5:43</span></span><span><span class="sc-interp">7:09</span></span>
+        </div>
+      </div>
+    
+      <div>
+        
+        <div style="display: grid; grid-template-columns: 52px repeat(6, minmax(0px, 1fr)); align-items: center; text-align: center; font-size: 14px; letter-spacing: 0.2px; padding: 5px 0px; border-radius: 16px; color: rgb(230, 232, 240);">
+          <div style="display: flex; flex-direction: column; align-items: center; line-height: 1.1;">
+            <span style="font-size: 10px; font-weight: 600; color: rgb(201, 204, 216);"><span class="sc-interp">Mon</span></span>
+            <span style="display: inline-flex; align-items: center; font-size: 13.5px; font-weight: 700;"><span class="sc-interp">7</span></span>
+            
+              <span style="display: inline-flex; align-items: center; margin-top: 1px; color: rgb(170, 179, 240); font-size: 10px; font-weight: 500; white-space: nowrap;">
+                <svg width="7" height="7" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="margin-right: 0.5px;"><path d="M14.5 2.5a9.5 9.5 0 1 0 7 15.9A8 8 0 0 1 14.5 2.5z"></path></svg><span class="sc-interp">27</span>
+              </span>
+            
+          </div>
+          <span><span class="sc-interp">6:37</span></span><span><span class="sc-interp">8:08</span></span><span><span class="sc-interp">1:00</span></span><span><span class="sc-interp">3:22</span></span><span><span class="sc-interp">5:43</span></span><span><span class="sc-interp">7:09</span></span>
+        </div>
+      </div>
+    
+  </section></div></div></div></div>
+</div>
+</section>
+
+<section class="board" id="home-gregorian-first-rajab-begins" aria-labelledby="home-gregorian-first-rajab-begins-h">
+<h2 id="home-gregorian-first-rajab-begins-h">Home, Gregorian first: Rajab begins (today Mon 7 Dec)</h2>
+<p class="meta">Artboard 390 CSS px wide. Static snapshot: buttons do nothing.</p>
+<div class="frame" style="width:390px">
+<div><div style="width: 390px; height: 844px; overflow: hidden;">
+  <div><div style="width: 390px; height: 844px; box-sizing: border-box; background: rgb(12, 14, 25); font-family: Roboto, system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif; color: rgb(255, 255, 255); display: flex; flex-direction: column; overflow: hidden; padding-top: 32px;">
+  <header style="height: 72px; display: flex; align-items: center; justify-content: space-between; padding: 0px 12px 0px 18px; flex-shrink: 0;">
+    <h1 style="margin: 0px; font-size: 21px; font-weight: 500;">Prayer Times</h1>
+    <div style="display: flex; gap: 10px; align-items: center;">
+      <button aria-label="Keep screen on" style="width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgb(42, 49, 85); background: rgb(21, 26, 51); display: flex; align-items: center; justify-content: center; color: rgb(232, 163, 58); padding: 0px;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3h4"></path><path d="M12 3v2"></path><path d="M8 9a4 4 0 0 1 8 0v9H8z" fill="rgba(232,163,58,0.35)"></path><path d="M7 21h10"></path></svg>
+      </button>
+      <button aria-label="Settings" style="width: 44px; height: 44px; border-width: medium; border-style: none; border-color: currentcolor; border-image: none; background: none; display: flex; align-items: center; justify-content: center; color: rgb(255, 255, 255); padding: 0px;">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.1 12.9a7.4 7.4 0 0 0 0-1.8l2-1.5-2-3.4-2.3.9a7 7 0 0 0-1.6-.9L14.9 4h-3.8l-.3 2.2a7 7 0 0 0-1.6.9l-2.3-.9-2 3.4 2 1.5a7.4 7.4 0 0 0 0 1.8l-2 1.5 2 3.4 2.3-.9c.5.4 1 .7 1.6.9l.3 2.2h3.8l.3-2.2c.6-.2 1.1-.5 1.6-.9l2.3.9 2-3.4zM13 15.2a3.2 3.2 0 1 1 0-6.4 3.2 3.2 0 0 1 0 6.4z" transform="translate(-1 0)"></path></svg>
+      </button>
+    </div>
+  </header>
+
+  <section aria-label="Today" style="margin: 0px 15px; height: 232px; border-radius: 24px; position: relative; overflow: hidden; background: linear-gradient(rgb(8, 10, 20) 0%, rgb(13, 17, 34) 62%, rgb(26, 35, 80) 66%, rgb(16, 20, 42) 100%); flex-shrink: 0;">
+    
+      <span aria-hidden="true" style="position: absolute; left: 12%; top: 4%; width: 3px; height: 3px; border-radius: 50%; background: rgba(230, 234, 250, 0.35);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 22%; top: 18%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.55);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 36%; top: 8%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.75);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 48%; top: 30%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.35);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 60%; top: 14%; width: 3px; height: 3px; border-radius: 50%; background: rgba(230, 234, 250, 0.55);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 71%; top: 42%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.75);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 83%; top: 22%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.35);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 90%; top: 8%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.55);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 95%; top: 34%; width: 3px; height: 3px; border-radius: 50%; background: rgba(230, 234, 250, 0.75);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 54%; top: 52%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.35);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 76%; top: 58%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.55);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 40%; top: 60%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.75);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 66%; top: 70%; width: 3px; height: 3px; border-radius: 50%; background: rgba(230, 234, 250, 0.35);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 86%; top: 50%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.55);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 30%; top: 40%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.75);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 18%; top: 64%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.35);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 8%; top: 70%; width: 3px; height: 3px; border-radius: 50%; background: rgba(230, 234, 250, 0.55);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 98%; top: 62%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.75);"></span>
+    
+    <div style="position: relative; display: flex; justify-content: space-between; align-items: flex-start; padding: 22px 22px 0px; gap: 8px;">
+      <div style="display: flex; flex-direction: column;">
+        <p style="margin: 0px; font-size: 14px; color: rgb(223, 226, 236);">Fajr in</p>
+        <p style="margin: 0px; font-size: 48px; font-weight: 300; line-height: 1.12; color: rgb(230, 232, 240);"><span class="sc-interp">7h 9m</span></p>
+        <p style="margin: 4px 0px 0px; font-size: 13px; color: rgb(223, 226, 236);"><span class="sc-interp">Isha was 4h 18m ago</span></p>
+      </div>
+      <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 5px; text-align: right; padding-top: 2px;">
+        <p style="margin: 0px; font-size: 13px; color: rgb(230, 232, 240);">Istanbul</p>
+        <p style="margin: 0px; font-size: 13px; color: rgb(230, 232, 240);"><span class="sc-interp">Mon 7 Dec</span></p>
+        <p style="margin: 0px; font-size: 13px; color: rgb(230, 232, 240);"><span class="sc-interp">28 Jumada II 1448</span></p>
+      </div>
+    </div>
+    <div aria-hidden="true" style="position: absolute; left: 0px; width: 82%; top: 151px; height: 1.5px; background: linear-gradient(90deg, rgba(220, 224, 240, 0.9) 0%, rgba(220, 224, 240, 0.9) 80%, rgba(220, 224, 240, 0) 100%);"></div>
+    <div style="position: absolute; left: 10px; right: 10px; top: 147px; display: grid; grid-template-columns: repeat(6, minmax(0px, 1fr));">
+      
+        <div style="display: flex; flex-direction: column; align-items: center;">
+          <span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: rgb(223, 226, 236); margin-bottom: 17px;"></span>
+          <div style="text-align: center; padding: 14px 0px 9px; width: 100%; border-radius: 12px; margin-top: -14px;">
+            <p style="margin: 0px; font-size: 12.5px; color: rgb(223, 226, 236);"><span class="sc-interp">Shuruq</span></p>
+            <p style="margin: 3px 0px 0px; font-size: 16px; letter-spacing: 0.3px; font-weight: 400; color: rgb(230, 232, 240);"><span class="sc-interp">8:08</span></p>
+          </div>
+        </div>
+      
+        <div style="display: flex; flex-direction: column; align-items: center;">
+          <span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: rgb(223, 226, 236); margin-bottom: 17px;"></span>
+          <div style="text-align: center; padding: 14px 0px 9px; width: 100%; border-radius: 12px; margin-top: -14px;">
+            <p style="margin: 0px; font-size: 12.5px; color: rgb(223, 226, 236);"><span class="sc-interp">Duhr</span></p>
+            <p style="margin: 3px 0px 0px; font-size: 16px; letter-spacing: 0.3px; font-weight: 400; color: rgb(230, 232, 240);"><span class="sc-interp">1:00</span></p>
+          </div>
+        </div>
+      
+        <div style="display: flex; flex-direction: column; align-items: center;">
+          <span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: rgb(223, 226, 236); margin-bottom: 17px;"></span>
+          <div style="text-align: center; padding: 14px 0px 9px; width: 100%; border-radius: 12px; margin-top: -14px;">
+            <p style="margin: 0px; font-size: 12.5px; color: rgb(223, 226, 236);"><span class="sc-interp">Asr</span></p>
+            <p style="margin: 3px 0px 0px; font-size: 16px; letter-spacing: 0.3px; font-weight: 400; color: rgb(230, 232, 240);"><span class="sc-interp">3:22</span></p>
+          </div>
+        </div>
+      
+        <div style="display: flex; flex-direction: column; align-items: center;">
+          <span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: rgb(223, 226, 236); margin-bottom: 17px;"></span>
+          <div style="text-align: center; padding: 14px 0px 9px; width: 100%; border-radius: 12px; margin-top: -14px;">
+            <p style="margin: 0px; font-size: 12.5px; color: rgb(223, 226, 236);"><span class="sc-interp">Maghrib</span></p>
+            <p style="margin: 3px 0px 0px; font-size: 16px; letter-spacing: 0.3px; font-weight: 400; color: rgb(230, 232, 240);"><span class="sc-interp">5:43</span></p>
+          </div>
+        </div>
+      
+        <div style="display: flex; flex-direction: column; align-items: center;">
+          <span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: rgb(223, 226, 236); margin-bottom: 17px;"></span>
+          <div style="text-align: center; padding: 14px 0px 9px; width: 100%; border-radius: 12px; margin-top: -14px;">
+            <p style="margin: 0px; font-size: 12.5px; color: rgb(223, 226, 236);"><span class="sc-interp">Isha</span></p>
+            <p style="margin: 3px 0px 0px; font-size: 16px; letter-spacing: 0.3px; font-weight: 400; color: rgb(230, 232, 240);"><span class="sc-interp">7:09</span></p>
+          </div>
+        </div>
+      
+        <div style="display: flex; flex-direction: column; align-items: center;">
+          <span aria-hidden="true" style="width: 7px; height: 7px; border-radius: 50%; border: 1.2px solid rgb(223, 226, 236); box-sizing: border-box; margin-bottom: 18px;"></span>
+          <div style="text-align: center; padding: 14px 0px 9px; width: 100%; border-radius: 12px; margin-top: -14px; background: rgba(150, 160, 200, 0.22); border: 1px solid rgba(220, 224, 240, 0.45); box-sizing: border-box;">
+            <p style="margin: 0px; font-size: 12.5px; color: rgb(223, 226, 236);"><span class="sc-interp">Fajr</span></p>
+            <p style="margin: 3px 0px 0px; font-size: 16px; letter-spacing: 0.3px; font-weight: 600; color: rgb(230, 232, 240);"><span class="sc-interp">6:37</span></p>
+          </div>
+        </div>
+      
+    </div>
+  </section>
+
+  <section aria-label="Next 7 days" style="margin: 15px 15px 0px; background: rgb(27, 30, 43); border-radius: 24px; padding: 8px; flex-shrink: 0;">
+    <div style="display: flex; justify-content: space-between; align-items: center; padding: 6px 10px 2px 18px;">
+      <div style="display: flex; flex-direction: column; gap: 3px;">
+        <h2 style="margin: 0px; font-size: 15px; font-weight: 600;">Next 7 days</h2>
+        
+      </div>
+      <a href="#" style="font-size: 15px; text-decoration: none; min-height: 44px; display: flex; align-items: center; gap: 6px; padding: 0px 8px;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"></rect><path d="M3.5 10h17M8 3v4M16 3v4"></path></svg>
+        <span class="sc-interp">December</span>
+      </a>
+    </div>
+    <div style="display: grid; grid-template-columns: 52px repeat(6, minmax(0px, 1fr)); font-size: 10.5px; font-weight: 500; color: rgb(185, 189, 202); padding: 12px 0px 8px; text-align: center;">
+      <span></span><span>Fajr</span><span>Shuruq</span><span>Duhr</span><span>Asr</span><span>Maghrib</span><span>Isha</span>
+    </div>
+    
+      <div>
+        
+        <div style="display: grid; grid-template-columns: 52px repeat(6, minmax(0px, 1fr)); align-items: center; text-align: center; font-size: 14px; letter-spacing: 0.2px; padding: 5px 0px; border-radius: 16px; background: rgb(37, 42, 59); font-weight: 700;">
+          <div style="display: flex; flex-direction: column; align-items: center; line-height: 1.1;">
+            <span style="font-size: 10px; font-weight: 600; color: rgb(143, 154, 230);"><span class="sc-interp">Today</span></span>
+            <span style="display: inline-flex; align-items: center; font-size: 13.5px; font-weight: 700;"><span class="sc-interp">7</span></span>
+            
+              <span style="display: inline-flex; align-items: center; margin-top: 1px; color: rgb(170, 179, 240); font-size: 10px; font-weight: 500; white-space: nowrap;">
+                <svg width="7" height="7" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="margin-right: 0.5px;"><path d="M14.5 2.5a9.5 9.5 0 1 0 7 15.9A8 8 0 0 1 14.5 2.5z"></path></svg><span class="sc-interp">27</span>
+              </span>
+            
+          </div>
+          <span><span class="sc-interp">6:37</span></span><span><span class="sc-interp">8:08</span></span><span><span class="sc-interp">1:00</span></span><span><span class="sc-interp">3:22</span></span><span><span class="sc-interp">5:43</span></span><span><span class="sc-interp">7:09</span></span>
+        </div>
+      </div>
+    
+      <div>
+        
+        <div style="display: grid; grid-template-columns: 52px repeat(6, minmax(0px, 1fr)); align-items: center; text-align: center; font-size: 14px; letter-spacing: 0.2px; padding: 5px 0px; border-radius: 16px; color: rgb(230, 232, 240);">
+          <div style="display: flex; flex-direction: column; align-items: center; line-height: 1.1;">
+            <span style="font-size: 10px; font-weight: 600; color: rgb(201, 204, 216);"><span class="sc-interp">Tue</span></span>
+            <span style="display: inline-flex; align-items: center; font-size: 13.5px; font-weight: 700;"><span class="sc-interp">8</span></span>
+            
+              <span style="display: inline-flex; align-items: center; margin-top: 1px; color: rgb(170, 179, 240); font-size: 10px; font-weight: 500; white-space: nowrap;">
+                <svg width="7" height="7" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="margin-right: 0.5px;"><path d="M14.5 2.5a9.5 9.5 0 1 0 7 15.9A8 8 0 0 1 14.5 2.5z"></path></svg><span class="sc-interp">28</span>
+              </span>
+            
+          </div>
+          <span><span class="sc-interp">6:37</span></span><span><span class="sc-interp">8:09</span></span><span><span class="sc-interp">1:01</span></span><span><span class="sc-interp">3:22</span></span><span><span class="sc-interp">5:43</span></span><span><span class="sc-interp">7:09</span></span>
+        </div>
+      </div>
+    
+      <div>
+        
+        <div style="display: grid; grid-template-columns: 52px repeat(6, minmax(0px, 1fr)); align-items: center; text-align: center; font-size: 14px; letter-spacing: 0.2px; padding: 5px 0px; border-radius: 16px; color: rgb(230, 232, 240);">
+          <div style="display: flex; flex-direction: column; align-items: center; line-height: 1.1;">
+            <span style="font-size: 10px; font-weight: 600; color: rgb(201, 204, 216);"><span class="sc-interp">Wed</span></span>
+            <span style="display: inline-flex; align-items: center; font-size: 13.5px; font-weight: 700;"><span class="sc-interp">9</span></span>
+            
+              <span style="display: inline-flex; align-items: center; margin-top: 1px; color: rgb(170, 179, 240); font-size: 10px; font-weight: 500; white-space: nowrap;">
+                <svg width="7" height="7" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="margin-right: 0.5px;"><path d="M14.5 2.5a9.5 9.5 0 1 0 7 15.9A8 8 0 0 1 14.5 2.5z"></path></svg><span class="sc-interp">29</span>
+              </span>
+            
+          </div>
+          <span><span class="sc-interp">6:38</span></span><span><span class="sc-interp">8:10</span></span><span><span class="sc-interp">1:01</span></span><span><span class="sc-interp">3:22</span></span><span><span class="sc-interp">5:43</span></span><span><span class="sc-interp">7:09</span></span>
+        </div>
+      </div>
+    
+      <div>
+        
+          <div style="display: flex; align-items: center; gap: 10px; padding: 10px 12px 6px 18px;">
+            <span style="font-size: 12px; font-weight: 600; color: rgb(201, 204, 216); white-space: nowrap;"><span class="sc-interp">Rajab 1448</span></span>
+            <span aria-hidden="true" style="flex: 1 1 0%; height: 1px; background: rgb(51, 56, 76);"></span>
+          </div>
+        
+        <div style="display: grid; grid-template-columns: 52px repeat(6, minmax(0px, 1fr)); align-items: center; text-align: center; font-size: 14px; letter-spacing: 0.2px; padding: 5px 0px; border-radius: 16px; color: rgb(230, 232, 240);">
+          <div style="display: flex; flex-direction: column; align-items: center; line-height: 1.1;">
+            <span style="font-size: 10px; font-weight: 600; color: rgb(201, 204, 216);"><span class="sc-interp">Thu</span></span>
+            <span style="display: inline-flex; align-items: center; font-size: 13.5px; font-weight: 700;"><span class="sc-interp">10</span></span>
+            
+              <span style="display: inline-flex; align-items: center; margin-top: 1px; color: rgb(170, 179, 240); font-size: 10px; font-weight: 500; white-space: nowrap;">
+                <svg width="7" height="7" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="margin-right: 0.5px;"><path d="M14.5 2.5a9.5 9.5 0 1 0 7 15.9A8 8 0 0 1 14.5 2.5z"></path></svg><span class="sc-interp">1</span>
+              </span>
+            
+          </div>
+          <span><span class="sc-interp">6:39</span></span><span><span class="sc-interp">8:11</span></span><span><span class="sc-interp">1:02</span></span><span><span class="sc-interp">3:22</span></span><span><span class="sc-interp">5:43</span></span><span><span class="sc-interp">7:09</span></span>
+        </div>
+      </div>
+    
+      <div>
+        
+        <div style="display: grid; grid-template-columns: 52px repeat(6, minmax(0px, 1fr)); align-items: center; text-align: center; font-size: 14px; letter-spacing: 0.2px; padding: 5px 0px; border-radius: 16px; color: rgb(230, 232, 240);">
+          <div style="display: flex; flex-direction: column; align-items: center; line-height: 1.1;">
+            <span style="font-size: 10px; font-weight: 600; color: rgb(201, 204, 216);"><span class="sc-interp">Fri</span></span>
+            <span style="display: inline-flex; align-items: center; font-size: 13.5px; font-weight: 700;"><span class="sc-interp">11</span></span>
+            
+              <span style="display: inline-flex; align-items: center; margin-top: 1px; color: rgb(170, 179, 240); font-size: 10px; font-weight: 500; white-space: nowrap;">
+                <svg width="7" height="7" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="margin-right: 0.5px;"><path d="M14.5 2.5a9.5 9.5 0 1 0 7 15.9A8 8 0 0 1 14.5 2.5z"></path></svg><span class="sc-interp">2</span>
+              </span>
+            
+          </div>
+          <span><span class="sc-interp">6:40</span></span><span><span class="sc-interp">8:12</span></span><span><span class="sc-interp">1:02</span></span><span><span class="sc-interp">3:22</span></span><span><span class="sc-interp">5:43</span></span><span><span class="sc-interp">7:09</span></span>
+        </div>
+      </div>
+    
+      <div>
+        
+        <div style="display: grid; grid-template-columns: 52px repeat(6, minmax(0px, 1fr)); align-items: center; text-align: center; font-size: 14px; letter-spacing: 0.2px; padding: 5px 0px; border-radius: 16px; color: rgb(230, 232, 240);">
+          <div style="display: flex; flex-direction: column; align-items: center; line-height: 1.1;">
+            <span style="font-size: 10px; font-weight: 600; color: rgb(201, 204, 216);"><span class="sc-interp">Sat</span></span>
+            <span style="display: inline-flex; align-items: center; font-size: 13.5px; font-weight: 700;"><span class="sc-interp">12</span></span>
+            
+              <span style="display: inline-flex; align-items: center; margin-top: 1px; color: rgb(170, 179, 240); font-size: 10px; font-weight: 500; white-space: nowrap;">
+                <svg width="7" height="7" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="margin-right: 0.5px;"><path d="M14.5 2.5a9.5 9.5 0 1 0 7 15.9A8 8 0 0 1 14.5 2.5z"></path></svg><span class="sc-interp">3</span>
+              </span>
+            
+          </div>
+          <span><span class="sc-interp">6:40</span></span><span><span class="sc-interp">8:12</span></span><span><span class="sc-interp">1:03</span></span><span><span class="sc-interp">3:22</span></span><span><span class="sc-interp">5:43</span></span><span><span class="sc-interp">7:09</span></span>
+        </div>
+      </div>
+    
+      <div>
+        
+        <div style="display: grid; grid-template-columns: 52px repeat(6, minmax(0px, 1fr)); align-items: center; text-align: center; font-size: 14px; letter-spacing: 0.2px; padding: 5px 0px; border-radius: 16px; color: rgb(230, 232, 240);">
+          <div style="display: flex; flex-direction: column; align-items: center; line-height: 1.1;">
+            <span style="font-size: 10px; font-weight: 600; color: rgb(201, 204, 216);"><span class="sc-interp">Sun</span></span>
+            <span style="display: inline-flex; align-items: center; font-size: 13.5px; font-weight: 700;"><span class="sc-interp">13</span></span>
+            
+              <span style="display: inline-flex; align-items: center; margin-top: 1px; color: rgb(170, 179, 240); font-size: 10px; font-weight: 500; white-space: nowrap;">
+                <svg width="7" height="7" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="margin-right: 0.5px;"><path d="M14.5 2.5a9.5 9.5 0 1 0 7 15.9A8 8 0 0 1 14.5 2.5z"></path></svg><span class="sc-interp">4</span>
+              </span>
+            
+          </div>
+          <span><span class="sc-interp">6:41</span></span><span><span class="sc-interp">8:13</span></span><span><span class="sc-interp">1:03</span></span><span><span class="sc-interp">3:22</span></span><span><span class="sc-interp">5:43</span></span><span><span class="sc-interp">7:09</span></span>
+        </div>
+      </div>
+    
+  </section></div></div></div></div>
+</div>
+</section>
+
+<section class="board" id="home-gregorian-first-january-begins" aria-labelledby="home-gregorian-first-january-begins-h">
+<h2 id="home-gregorian-first-january-begins-h">Home, Gregorian first: January begins (today Mon 28 Dec)</h2>
+<p class="meta">Artboard 390 CSS px wide. Static snapshot: buttons do nothing.</p>
+<div class="frame" style="width:390px">
+<div><div style="width: 390px; height: 844px; overflow: hidden;">
+  <div><div style="width: 390px; height: 844px; box-sizing: border-box; background: rgb(12, 14, 25); font-family: Roboto, system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif; color: rgb(255, 255, 255); display: flex; flex-direction: column; overflow: hidden; padding-top: 32px;">
+  <header style="height: 72px; display: flex; align-items: center; justify-content: space-between; padding: 0px 12px 0px 18px; flex-shrink: 0;">
+    <h1 style="margin: 0px; font-size: 21px; font-weight: 500;">Prayer Times</h1>
+    <div style="display: flex; gap: 10px; align-items: center;">
+      <button aria-label="Keep screen on" style="width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgb(42, 49, 85); background: rgb(21, 26, 51); display: flex; align-items: center; justify-content: center; color: rgb(232, 163, 58); padding: 0px;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3h4"></path><path d="M12 3v2"></path><path d="M8 9a4 4 0 0 1 8 0v9H8z" fill="rgba(232,163,58,0.35)"></path><path d="M7 21h10"></path></svg>
+      </button>
+      <button aria-label="Settings" style="width: 44px; height: 44px; border-width: medium; border-style: none; border-color: currentcolor; border-image: none; background: none; display: flex; align-items: center; justify-content: center; color: rgb(255, 255, 255); padding: 0px;">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.1 12.9a7.4 7.4 0 0 0 0-1.8l2-1.5-2-3.4-2.3.9a7 7 0 0 0-1.6-.9L14.9 4h-3.8l-.3 2.2a7 7 0 0 0-1.6.9l-2.3-.9-2 3.4 2 1.5a7.4 7.4 0 0 0 0 1.8l-2 1.5 2 3.4 2.3-.9c.5.4 1 .7 1.6.9l.3 2.2h3.8l.3-2.2c.6-.2 1.1-.5 1.6-.9l2.3.9 2-3.4zM13 15.2a3.2 3.2 0 1 1 0-6.4 3.2 3.2 0 0 1 0 6.4z" transform="translate(-1 0)"></path></svg>
+      </button>
+    </div>
+  </header>
+
+  <section aria-label="Today" style="margin: 0px 15px; height: 232px; border-radius: 24px; position: relative; overflow: hidden; background: linear-gradient(rgb(8, 10, 20) 0%, rgb(13, 17, 34) 62%, rgb(26, 35, 80) 66%, rgb(16, 20, 42) 100%); flex-shrink: 0;">
+    
+      <span aria-hidden="true" style="position: absolute; left: 12%; top: 4%; width: 3px; height: 3px; border-radius: 50%; background: rgba(230, 234, 250, 0.35);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 22%; top: 18%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.55);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 36%; top: 8%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.75);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 48%; top: 30%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.35);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 60%; top: 14%; width: 3px; height: 3px; border-radius: 50%; background: rgba(230, 234, 250, 0.55);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 71%; top: 42%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.75);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 83%; top: 22%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.35);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 90%; top: 8%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.55);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 95%; top: 34%; width: 3px; height: 3px; border-radius: 50%; background: rgba(230, 234, 250, 0.75);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 54%; top: 52%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.35);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 76%; top: 58%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.55);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 40%; top: 60%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.75);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 66%; top: 70%; width: 3px; height: 3px; border-radius: 50%; background: rgba(230, 234, 250, 0.35);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 86%; top: 50%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.55);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 30%; top: 40%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.75);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 18%; top: 64%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.35);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 8%; top: 70%; width: 3px; height: 3px; border-radius: 50%; background: rgba(230, 234, 250, 0.55);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 98%; top: 62%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.75);"></span>
+    
+    <div style="position: relative; display: flex; justify-content: space-between; align-items: flex-start; padding: 22px 22px 0px; gap: 8px;">
+      <div style="display: flex; flex-direction: column;">
+        <p style="margin: 0px; font-size: 14px; color: rgb(223, 226, 236);">Fajr in</p>
+        <p style="margin: 0px; font-size: 48px; font-weight: 300; line-height: 1.12; color: rgb(230, 232, 240);"><span class="sc-interp">7h 21m</span></p>
+        <p style="margin: 4px 0px 0px; font-size: 13px; color: rgb(223, 226, 236);"><span class="sc-interp">Isha was 4h 11m ago</span></p>
+      </div>
+      <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 5px; text-align: right; padding-top: 2px;">
+        <p style="margin: 0px; font-size: 13px; color: rgb(230, 232, 240);">Istanbul</p>
+        <p style="margin: 0px; font-size: 13px; color: rgb(230, 232, 240);"><span class="sc-interp">Mon 28 Dec</span></p>
+        <p style="margin: 0px; font-size: 13px; color: rgb(230, 232, 240);"><span class="sc-interp">20 Rajab 1448</span></p>
+      </div>
+    </div>
+    <div aria-hidden="true" style="position: absolute; left: 0px; width: 82%; top: 151px; height: 1.5px; background: linear-gradient(90deg, rgba(220, 224, 240, 0.9) 0%, rgba(220, 224, 240, 0.9) 80%, rgba(220, 224, 240, 0) 100%);"></div>
+    <div style="position: absolute; left: 10px; right: 10px; top: 147px; display: grid; grid-template-columns: repeat(6, minmax(0px, 1fr));">
+      
+        <div style="display: flex; flex-direction: column; align-items: center;">
+          <span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: rgb(223, 226, 236); margin-bottom: 17px;"></span>
+          <div style="text-align: center; padding: 14px 0px 9px; width: 100%; border-radius: 12px; margin-top: -14px;">
+            <p style="margin: 0px; font-size: 12.5px; color: rgb(223, 226, 236);"><span class="sc-interp">Shuruq</span></p>
+            <p style="margin: 3px 0px 0px; font-size: 16px; letter-spacing: 0.3px; font-weight: 400; color: rgb(230, 232, 240);"><span class="sc-interp">8:21</span></p>
+          </div>
+        </div>
+      
+        <div style="display: flex; flex-direction: column; align-items: center;">
+          <span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: rgb(223, 226, 236); margin-bottom: 17px;"></span>
+          <div style="text-align: center; padding: 14px 0px 9px; width: 100%; border-radius: 12px; margin-top: -14px;">
+            <p style="margin: 0px; font-size: 12.5px; color: rgb(223, 226, 236);"><span class="sc-interp">Duhr</span></p>
+            <p style="margin: 3px 0px 0px; font-size: 16px; letter-spacing: 0.3px; font-weight: 400; color: rgb(230, 232, 240);"><span class="sc-interp">1:10</span></p>
+          </div>
+        </div>
+      
+        <div style="display: flex; flex-direction: column; align-items: center;">
+          <span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: rgb(223, 226, 236); margin-bottom: 17px;"></span>
+          <div style="text-align: center; padding: 14px 0px 9px; width: 100%; border-radius: 12px; margin-top: -14px;">
+            <p style="margin: 0px; font-size: 12.5px; color: rgb(223, 226, 236);"><span class="sc-interp">Asr</span></p>
+            <p style="margin: 3px 0px 0px; font-size: 16px; letter-spacing: 0.3px; font-weight: 400; color: rgb(230, 232, 240);"><span class="sc-interp">3:29</span></p>
+          </div>
+        </div>
+      
+        <div style="display: flex; flex-direction: column; align-items: center;">
+          <span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: rgb(223, 226, 236); margin-bottom: 17px;"></span>
+          <div style="text-align: center; padding: 14px 0px 9px; width: 100%; border-radius: 12px; margin-top: -14px;">
+            <p style="margin: 0px; font-size: 12.5px; color: rgb(223, 226, 236);"><span class="sc-interp">Maghrib</span></p>
+            <p style="margin: 3px 0px 0px; font-size: 16px; letter-spacing: 0.3px; font-weight: 400; color: rgb(230, 232, 240);"><span class="sc-interp">5:50</span></p>
+          </div>
+        </div>
+      
+        <div style="display: flex; flex-direction: column; align-items: center;">
+          <span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: rgb(223, 226, 236); margin-bottom: 17px;"></span>
+          <div style="text-align: center; padding: 14px 0px 9px; width: 100%; border-radius: 12px; margin-top: -14px;">
+            <p style="margin: 0px; font-size: 12.5px; color: rgb(223, 226, 236);"><span class="sc-interp">Isha</span></p>
+            <p style="margin: 3px 0px 0px; font-size: 16px; letter-spacing: 0.3px; font-weight: 400; color: rgb(230, 232, 240);"><span class="sc-interp">7:16</span></p>
+          </div>
+        </div>
+      
+        <div style="display: flex; flex-direction: column; align-items: center;">
+          <span aria-hidden="true" style="width: 7px; height: 7px; border-radius: 50%; border: 1.2px solid rgb(223, 226, 236); box-sizing: border-box; margin-bottom: 18px;"></span>
+          <div style="text-align: center; padding: 14px 0px 9px; width: 100%; border-radius: 12px; margin-top: -14px; background: rgba(150, 160, 200, 0.22); border: 1px solid rgba(220, 224, 240, 0.45); box-sizing: border-box;">
+            <p style="margin: 0px; font-size: 12.5px; color: rgb(223, 226, 236);"><span class="sc-interp">Fajr</span></p>
+            <p style="margin: 3px 0px 0px; font-size: 16px; letter-spacing: 0.3px; font-weight: 600; color: rgb(230, 232, 240);"><span class="sc-interp">6:49</span></p>
+          </div>
+        </div>
+      
+    </div>
+  </section>
+
+  <section aria-label="Next 7 days" style="margin: 15px 15px 0px; background: rgb(27, 30, 43); border-radius: 24px; padding: 8px; flex-shrink: 0;">
+    <div style="display: flex; justify-content: space-between; align-items: center; padding: 6px 10px 2px 18px;">
+      <div style="display: flex; flex-direction: column; gap: 3px;">
+        <h2 style="margin: 0px; font-size: 15px; font-weight: 600;">Next 7 days</h2>
+        
+      </div>
+      <a href="#" style="font-size: 15px; text-decoration: none; min-height: 44px; display: flex; align-items: center; gap: 6px; padding: 0px 8px;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"></rect><path d="M3.5 10h17M8 3v4M16 3v4"></path></svg>
+        <span class="sc-interp">December</span>
+      </a>
+    </div>
+    <div style="display: grid; grid-template-columns: 52px repeat(6, minmax(0px, 1fr)); font-size: 10.5px; font-weight: 500; color: rgb(185, 189, 202); padding: 12px 0px 8px; text-align: center;">
+      <span></span><span>Fajr</span><span>Shuruq</span><span>Duhr</span><span>Asr</span><span>Maghrib</span><span>Isha</span>
+    </div>
+    
+      <div>
+        
+        <div style="display: grid; grid-template-columns: 52px repeat(6, minmax(0px, 1fr)); align-items: center; text-align: center; font-size: 14px; letter-spacing: 0.2px; padding: 5px 0px; border-radius: 16px; background: rgb(37, 42, 59); font-weight: 700;">
+          <div style="display: flex; flex-direction: column; align-items: center; line-height: 1.1;">
+            <span style="font-size: 10px; font-weight: 600; color: rgb(143, 154, 230);"><span class="sc-interp">Today</span></span>
+            <span style="display: inline-flex; align-items: center; font-size: 13.5px; font-weight: 700;"><span class="sc-interp">28</span></span>
+            
+              <span style="display: inline-flex; align-items: center; margin-top: 1px; color: rgb(170, 179, 240); font-size: 10px; font-weight: 500; white-space: nowrap;">
+                <svg width="7" height="7" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="margin-right: 0.5px;"><path d="M14.5 2.5a9.5 9.5 0 1 0 7 15.9A8 8 0 0 1 14.5 2.5z"></path></svg><span class="sc-interp">19</span>
+              </span>
+            
+          </div>
+          <span><span class="sc-interp">6:49</span></span><span><span class="sc-interp">8:21</span></span><span><span class="sc-interp">1:10</span></span><span><span class="sc-interp">3:29</span></span><span><span class="sc-interp">5:50</span></span><span><span class="sc-interp">7:16</span></span>
+        </div>
+      </div>
+    
+      <div>
+        
+        <div style="display: grid; grid-template-columns: 52px repeat(6, minmax(0px, 1fr)); align-items: center; text-align: center; font-size: 14px; letter-spacing: 0.2px; padding: 5px 0px; border-radius: 16px; color: rgb(230, 232, 240);">
+          <div style="display: flex; flex-direction: column; align-items: center; line-height: 1.1;">
+            <span style="font-size: 10px; font-weight: 600; color: rgb(201, 204, 216);"><span class="sc-interp">Tue</span></span>
+            <span style="display: inline-flex; align-items: center; font-size: 13.5px; font-weight: 700;"><span class="sc-interp">29</span></span>
+            
+              <span style="display: inline-flex; align-items: center; margin-top: 1px; color: rgb(170, 179, 240); font-size: 10px; font-weight: 500; white-space: nowrap;">
+                <svg width="7" height="7" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="margin-right: 0.5px;"><path d="M14.5 2.5a9.5 9.5 0 1 0 7 15.9A8 8 0 0 1 14.5 2.5z"></path></svg><span class="sc-interp">20</span>
+              </span>
+            
+          </div>
+          <span><span class="sc-interp">6:49</span></span><span><span class="sc-interp">8:21</span></span><span><span class="sc-interp">1:11</span></span><span><span class="sc-interp">3:30</span></span><span><span class="sc-interp">5:50</span></span><span><span class="sc-interp">7:17</span></span>
+        </div>
+      </div>
+    
+      <div>
+        
+        <div style="display: grid; grid-template-columns: 52px repeat(6, minmax(0px, 1fr)); align-items: center; text-align: center; font-size: 14px; letter-spacing: 0.2px; padding: 5px 0px; border-radius: 16px; color: rgb(230, 232, 240);">
+          <div style="display: flex; flex-direction: column; align-items: center; line-height: 1.1;">
+            <span style="font-size: 10px; font-weight: 600; color: rgb(201, 204, 216);"><span class="sc-interp">Wed</span></span>
+            <span style="display: inline-flex; align-items: center; font-size: 13.5px; font-weight: 700;"><span class="sc-interp">30</span></span>
+            
+              <span style="display: inline-flex; align-items: center; margin-top: 1px; color: rgb(170, 179, 240); font-size: 10px; font-weight: 500; white-space: nowrap;">
+                <svg width="7" height="7" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="margin-right: 0.5px;"><path d="M14.5 2.5a9.5 9.5 0 1 0 7 15.9A8 8 0 0 1 14.5 2.5z"></path></svg><span class="sc-interp">21</span>
+              </span>
+            
+          </div>
+          <span><span class="sc-interp">6:50</span></span><span><span class="sc-interp">8:22</span></span><span><span class="sc-interp">1:11</span></span><span><span class="sc-interp">3:30</span></span><span><span class="sc-interp">5:51</span></span><span><span class="sc-interp">7:18</span></span>
+        </div>
+      </div>
+    
+      <div>
+        
+        <div style="display: grid; grid-template-columns: 52px repeat(6, minmax(0px, 1fr)); align-items: center; text-align: center; font-size: 14px; letter-spacing: 0.2px; padding: 5px 0px; border-radius: 16px; color: rgb(230, 232, 240);">
+          <div style="display: flex; flex-direction: column; align-items: center; line-height: 1.1;">
+            <span style="font-size: 10px; font-weight: 600; color: rgb(201, 204, 216);"><span class="sc-interp">Thu</span></span>
+            <span style="display: inline-flex; align-items: center; font-size: 13.5px; font-weight: 700;"><span class="sc-interp">31</span></span>
+            
+              <span style="display: inline-flex; align-items: center; margin-top: 1px; color: rgb(170, 179, 240); font-size: 10px; font-weight: 500; white-space: nowrap;">
+                <svg width="7" height="7" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="margin-right: 0.5px;"><path d="M14.5 2.5a9.5 9.5 0 1 0 7 15.9A8 8 0 0 1 14.5 2.5z"></path></svg><span class="sc-interp">22</span>
+              </span>
+            
+          </div>
+          <span><span class="sc-interp">6:50</span></span><span><span class="sc-interp">8:22</span></span><span><span class="sc-interp">1:12</span></span><span><span class="sc-interp">3:31</span></span><span><span class="sc-interp">5:52</span></span><span><span class="sc-interp">7:18</span></span>
+        </div>
+      </div>
+    
+      <div>
+        
+          <div style="display: flex; align-items: center; gap: 10px; padding: 10px 12px 6px 18px;">
+            <span style="font-size: 12px; font-weight: 600; color: rgb(201, 204, 216); white-space: nowrap;"><span class="sc-interp">January 2027</span></span>
+            <span aria-hidden="true" style="flex: 1 1 0%; height: 1px; background: rgb(51, 56, 76);"></span>
+          </div>
+        
+        <div style="display: grid; grid-template-columns: 52px repeat(6, minmax(0px, 1fr)); align-items: center; text-align: center; font-size: 14px; letter-spacing: 0.2px; padding: 5px 0px; border-radius: 16px; color: rgb(230, 232, 240);">
+          <div style="display: flex; flex-direction: column; align-items: center; line-height: 1.1;">
+            <span style="font-size: 10px; font-weight: 600; color: rgb(201, 204, 216);"><span class="sc-interp">Fri</span></span>
+            <span style="display: inline-flex; align-items: center; font-size: 13.5px; font-weight: 700;"><span class="sc-interp">1</span></span>
+            
+              <span style="display: inline-flex; align-items: center; margin-top: 1px; color: rgb(170, 179, 240); font-size: 10px; font-weight: 500; white-space: nowrap;">
+                <svg width="7" height="7" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="margin-right: 0.5px;"><path d="M14.5 2.5a9.5 9.5 0 1 0 7 15.9A8 8 0 0 1 14.5 2.5z"></path></svg><span class="sc-interp">23</span>
+              </span>
+            
+          </div>
+          <span><span class="sc-interp">6:50</span></span><span><span class="sc-interp">8:22</span></span><span><span class="sc-interp">1:12</span></span><span><span class="sc-interp">3:32</span></span><span><span class="sc-interp">5:53</span></span><span><span class="sc-interp">7:19</span></span>
+        </div>
+      </div>
+    
+      <div>
+        
+        <div style="display: grid; grid-template-columns: 52px repeat(6, minmax(0px, 1fr)); align-items: center; text-align: center; font-size: 14px; letter-spacing: 0.2px; padding: 5px 0px; border-radius: 16px; color: rgb(230, 232, 240);">
+          <div style="display: flex; flex-direction: column; align-items: center; line-height: 1.1;">
+            <span style="font-size: 10px; font-weight: 600; color: rgb(201, 204, 216);"><span class="sc-interp">Sat</span></span>
+            <span style="display: inline-flex; align-items: center; font-size: 13.5px; font-weight: 700;"><span class="sc-interp">2</span></span>
+            
+              <span style="display: inline-flex; align-items: center; margin-top: 1px; color: rgb(170, 179, 240); font-size: 10px; font-weight: 500; white-space: nowrap;">
+                <svg width="7" height="7" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="margin-right: 0.5px;"><path d="M14.5 2.5a9.5 9.5 0 1 0 7 15.9A8 8 0 0 1 14.5 2.5z"></path></svg><span class="sc-interp">24</span>
+              </span>
+            
+          </div>
+          <span><span class="sc-interp">6:50</span></span><span><span class="sc-interp">8:22</span></span><span><span class="sc-interp">1:13</span></span><span><span class="sc-interp">3:33</span></span><span><span class="sc-interp">5:54</span></span><span><span class="sc-interp">7:20</span></span>
+        </div>
+      </div>
+    
+      <div>
+        
+        <div style="display: grid; grid-template-columns: 52px repeat(6, minmax(0px, 1fr)); align-items: center; text-align: center; font-size: 14px; letter-spacing: 0.2px; padding: 5px 0px; border-radius: 16px; color: rgb(230, 232, 240);">
+          <div style="display: flex; flex-direction: column; align-items: center; line-height: 1.1;">
+            <span style="font-size: 10px; font-weight: 600; color: rgb(201, 204, 216);"><span class="sc-interp">Sun</span></span>
+            <span style="display: inline-flex; align-items: center; font-size: 13.5px; font-weight: 700;"><span class="sc-interp">3</span></span>
+            
+              <span style="display: inline-flex; align-items: center; margin-top: 1px; color: rgb(170, 179, 240); font-size: 10px; font-weight: 500; white-space: nowrap;">
+                <svg width="7" height="7" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="margin-right: 0.5px;"><path d="M14.5 2.5a9.5 9.5 0 1 0 7 15.9A8 8 0 0 1 14.5 2.5z"></path></svg><span class="sc-interp">25</span>
+              </span>
+            
+          </div>
+          <span><span class="sc-interp">6:50</span></span><span><span class="sc-interp">8:22</span></span><span><span class="sc-interp">1:13</span></span><span><span class="sc-interp">3:33</span></span><span><span class="sc-interp">5:54</span></span><span><span class="sc-interp">7:21</span></span>
+        </div>
+      </div>
+    
+  </section></div></div></div></div>
+</div>
+</section>
+
+<section class="board" id="home-hijri-first-rajab-begins" aria-labelledby="home-hijri-first-rajab-begins-h">
+<h2 id="home-hijri-first-rajab-begins-h">Home, Hijri first: Rajab begins (today Mon 7 Dec)</h2>
+<p class="meta">Artboard 390 CSS px wide. Static snapshot: buttons do nothing.</p>
+<div class="frame" style="width:390px">
+<div><div style="width: 390px; height: 844px; overflow: hidden;">
+  <div><div style="width: 390px; height: 844px; box-sizing: border-box; background: rgb(12, 14, 25); font-family: Roboto, system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif; color: rgb(255, 255, 255); display: flex; flex-direction: column; overflow: hidden; padding-top: 32px;">
+  <header style="height: 72px; display: flex; align-items: center; justify-content: space-between; padding: 0px 12px 0px 18px; flex-shrink: 0;">
+    <h1 style="margin: 0px; font-size: 21px; font-weight: 500;">Prayer Times</h1>
+    <div style="display: flex; gap: 10px; align-items: center;">
+      <button aria-label="Keep screen on" style="width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgb(42, 49, 85); background: rgb(21, 26, 51); display: flex; align-items: center; justify-content: center; color: rgb(232, 163, 58); padding: 0px;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3h4"></path><path d="M12 3v2"></path><path d="M8 9a4 4 0 0 1 8 0v9H8z" fill="rgba(232,163,58,0.35)"></path><path d="M7 21h10"></path></svg>
+      </button>
+      <button aria-label="Settings" style="width: 44px; height: 44px; border-width: medium; border-style: none; border-color: currentcolor; border-image: none; background: none; display: flex; align-items: center; justify-content: center; color: rgb(255, 255, 255); padding: 0px;">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.1 12.9a7.4 7.4 0 0 0 0-1.8l2-1.5-2-3.4-2.3.9a7 7 0 0 0-1.6-.9L14.9 4h-3.8l-.3 2.2a7 7 0 0 0-1.6.9l-2.3-.9-2 3.4 2 1.5a7.4 7.4 0 0 0 0 1.8l-2 1.5 2 3.4 2.3-.9c.5.4 1 .7 1.6.9l.3 2.2h3.8l.3-2.2c.6-.2 1.1-.5 1.6-.9l2.3.9 2-3.4zM13 15.2a3.2 3.2 0 1 1 0-6.4 3.2 3.2 0 0 1 0 6.4z" transform="translate(-1 0)"></path></svg>
+      </button>
+    </div>
+  </header>
+
+  <section aria-label="Today" style="margin: 0px 15px; height: 232px; border-radius: 24px; position: relative; overflow: hidden; background: linear-gradient(rgb(8, 10, 20) 0%, rgb(13, 17, 34) 62%, rgb(26, 35, 80) 66%, rgb(16, 20, 42) 100%); flex-shrink: 0;">
+    
+      <span aria-hidden="true" style="position: absolute; left: 12%; top: 4%; width: 3px; height: 3px; border-radius: 50%; background: rgba(230, 234, 250, 0.35);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 22%; top: 18%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.55);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 36%; top: 8%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.75);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 48%; top: 30%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.35);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 60%; top: 14%; width: 3px; height: 3px; border-radius: 50%; background: rgba(230, 234, 250, 0.55);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 71%; top: 42%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.75);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 83%; top: 22%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.35);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 90%; top: 8%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.55);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 95%; top: 34%; width: 3px; height: 3px; border-radius: 50%; background: rgba(230, 234, 250, 0.75);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 54%; top: 52%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.35);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 76%; top: 58%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.55);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 40%; top: 60%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.75);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 66%; top: 70%; width: 3px; height: 3px; border-radius: 50%; background: rgba(230, 234, 250, 0.35);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 86%; top: 50%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.55);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 30%; top: 40%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.75);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 18%; top: 64%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.35);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 8%; top: 70%; width: 3px; height: 3px; border-radius: 50%; background: rgba(230, 234, 250, 0.55);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 98%; top: 62%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.75);"></span>
+    
+    <div style="position: relative; display: flex; justify-content: space-between; align-items: flex-start; padding: 22px 22px 0px; gap: 8px;">
+      <div style="display: flex; flex-direction: column;">
+        <p style="margin: 0px; font-size: 14px; color: rgb(223, 226, 236);">Fajr in</p>
+        <p style="margin: 0px; font-size: 48px; font-weight: 300; line-height: 1.12; color: rgb(230, 232, 240);"><span class="sc-interp">7h 9m</span></p>
+        <p style="margin: 4px 0px 0px; font-size: 13px; color: rgb(223, 226, 236);"><span class="sc-interp">Isha was 4h 18m ago</span></p>
+      </div>
+      <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 5px; text-align: right; padding-top: 2px;">
+        <p style="margin: 0px; font-size: 13px; color: rgb(230, 232, 240);">Istanbul</p>
+        <p style="margin: 0px; font-size: 13px; color: rgb(230, 232, 240);"><span class="sc-interp">Mon 28 Jumada II 1448</span></p>
+        <p style="margin: 0px; font-size: 13px; color: rgb(230, 232, 240);"><span class="sc-interp">7 Dec</span></p>
+      </div>
+    </div>
+    <div aria-hidden="true" style="position: absolute; left: 0px; width: 82%; top: 151px; height: 1.5px; background: linear-gradient(90deg, rgba(220, 224, 240, 0.9) 0%, rgba(220, 224, 240, 0.9) 80%, rgba(220, 224, 240, 0) 100%);"></div>
+    <div style="position: absolute; left: 10px; right: 10px; top: 147px; display: grid; grid-template-columns: repeat(6, minmax(0px, 1fr));">
+      
+        <div style="display: flex; flex-direction: column; align-items: center;">
+          <span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: rgb(223, 226, 236); margin-bottom: 17px;"></span>
+          <div style="text-align: center; padding: 14px 0px 9px; width: 100%; border-radius: 12px; margin-top: -14px;">
+            <p style="margin: 0px; font-size: 12.5px; color: rgb(223, 226, 236);"><span class="sc-interp">Shuruq</span></p>
+            <p style="margin: 3px 0px 0px; font-size: 16px; letter-spacing: 0.3px; font-weight: 400; color: rgb(230, 232, 240);"><span class="sc-interp">8:08</span></p>
+          </div>
+        </div>
+      
+        <div style="display: flex; flex-direction: column; align-items: center;">
+          <span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: rgb(223, 226, 236); margin-bottom: 17px;"></span>
+          <div style="text-align: center; padding: 14px 0px 9px; width: 100%; border-radius: 12px; margin-top: -14px;">
+            <p style="margin: 0px; font-size: 12.5px; color: rgb(223, 226, 236);"><span class="sc-interp">Duhr</span></p>
+            <p style="margin: 3px 0px 0px; font-size: 16px; letter-spacing: 0.3px; font-weight: 400; color: rgb(230, 232, 240);"><span class="sc-interp">1:00</span></p>
+          </div>
+        </div>
+      
+        <div style="display: flex; flex-direction: column; align-items: center;">
+          <span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: rgb(223, 226, 236); margin-bottom: 17px;"></span>
+          <div style="text-align: center; padding: 14px 0px 9px; width: 100%; border-radius: 12px; margin-top: -14px;">
+            <p style="margin: 0px; font-size: 12.5px; color: rgb(223, 226, 236);"><span class="sc-interp">Asr</span></p>
+            <p style="margin: 3px 0px 0px; font-size: 16px; letter-spacing: 0.3px; font-weight: 400; color: rgb(230, 232, 240);"><span class="sc-interp">3:22</span></p>
+          </div>
+        </div>
+      
+        <div style="display: flex; flex-direction: column; align-items: center;">
+          <span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: rgb(223, 226, 236); margin-bottom: 17px;"></span>
+          <div style="text-align: center; padding: 14px 0px 9px; width: 100%; border-radius: 12px; margin-top: -14px;">
+            <p style="margin: 0px; font-size: 12.5px; color: rgb(223, 226, 236);"><span class="sc-interp">Maghrib</span></p>
+            <p style="margin: 3px 0px 0px; font-size: 16px; letter-spacing: 0.3px; font-weight: 400; color: rgb(230, 232, 240);"><span class="sc-interp">5:43</span></p>
+          </div>
+        </div>
+      
+        <div style="display: flex; flex-direction: column; align-items: center;">
+          <span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: rgb(223, 226, 236); margin-bottom: 17px;"></span>
+          <div style="text-align: center; padding: 14px 0px 9px; width: 100%; border-radius: 12px; margin-top: -14px;">
+            <p style="margin: 0px; font-size: 12.5px; color: rgb(223, 226, 236);"><span class="sc-interp">Isha</span></p>
+            <p style="margin: 3px 0px 0px; font-size: 16px; letter-spacing: 0.3px; font-weight: 400; color: rgb(230, 232, 240);"><span class="sc-interp">7:09</span></p>
+          </div>
+        </div>
+      
+        <div style="display: flex; flex-direction: column; align-items: center;">
+          <span aria-hidden="true" style="width: 7px; height: 7px; border-radius: 50%; border: 1.2px solid rgb(223, 226, 236); box-sizing: border-box; margin-bottom: 18px;"></span>
+          <div style="text-align: center; padding: 14px 0px 9px; width: 100%; border-radius: 12px; margin-top: -14px; background: rgba(150, 160, 200, 0.22); border: 1px solid rgba(220, 224, 240, 0.45); box-sizing: border-box;">
+            <p style="margin: 0px; font-size: 12.5px; color: rgb(223, 226, 236);"><span class="sc-interp">Fajr</span></p>
+            <p style="margin: 3px 0px 0px; font-size: 16px; letter-spacing: 0.3px; font-weight: 600; color: rgb(230, 232, 240);"><span class="sc-interp">6:37</span></p>
+          </div>
+        </div>
+      
+    </div>
+  </section>
+
+  <section aria-label="Next 7 days" style="margin: 15px 15px 0px; background: rgb(27, 30, 43); border-radius: 24px; padding: 8px; flex-shrink: 0;">
+    <div style="display: flex; justify-content: space-between; align-items: center; padding: 6px 10px 2px 18px;">
+      <div style="display: flex; flex-direction: column; gap: 3px;">
+        <h2 style="margin: 0px; font-size: 15px; font-weight: 600;">Next 7 days</h2>
+        
+      </div>
+      <a href="#" style="font-size: 15px; text-decoration: none; min-height: 44px; display: flex; align-items: center; gap: 6px; padding: 0px 8px;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"></rect><path d="M3.5 10h17M8 3v4M16 3v4"></path></svg>
+        <span class="sc-interp">Jumada II</span>
+      </a>
+    </div>
+    <div style="display: grid; grid-template-columns: 52px repeat(6, minmax(0px, 1fr)); font-size: 10.5px; font-weight: 500; color: rgb(185, 189, 202); padding: 12px 0px 8px; text-align: center;">
+      <span></span><span>Fajr</span><span>Shuruq</span><span>Duhr</span><span>Asr</span><span>Maghrib</span><span>Isha</span>
+    </div>
+    
+      <div>
+        
+        <div style="display: grid; grid-template-columns: 52px repeat(6, minmax(0px, 1fr)); align-items: center; text-align: center; font-size: 14px; letter-spacing: 0.2px; padding: 5px 0px; border-radius: 16px; background: rgb(37, 42, 59); font-weight: 700;">
+          <div style="display: flex; flex-direction: column; align-items: center; line-height: 1.1;">
+            <span style="font-size: 10px; font-weight: 600; color: rgb(143, 154, 230);"><span class="sc-interp">Today</span></span>
+            <span style="display: inline-flex; align-items: center; font-size: 13.5px; font-weight: 700;"><svg width="8" height="8" viewBox="0 0 24 24" fill="#aab3f0" aria-hidden="true" style="margin-right: 0.5px;"><path d="M14.5 2.5a9.5 9.5 0 1 0 7 15.9A8 8 0 0 1 14.5 2.5z"></path></svg><span class="sc-interp">27</span></span>
+            
+              <span style="display: inline-flex; align-items: center; margin-top: 1px; color: rgb(185, 189, 202); font-size: 10px; font-weight: 500; white-space: nowrap;">
+                <span class="sc-interp">7 Dec</span>
+              </span>
+            
+          </div>
+          <span><span class="sc-interp">6:37</span></span><span><span class="sc-interp">8:08</span></span><span><span class="sc-interp">1:00</span></span><span><span class="sc-interp">3:22</span></span><span><span class="sc-interp">5:43</span></span><span><span class="sc-interp">7:09</span></span>
+        </div>
+      </div>
+    
+      <div>
+        
+        <div style="display: grid; grid-template-columns: 52px repeat(6, minmax(0px, 1fr)); align-items: center; text-align: center; font-size: 14px; letter-spacing: 0.2px; padding: 5px 0px; border-radius: 16px; color: rgb(230, 232, 240);">
+          <div style="display: flex; flex-direction: column; align-items: center; line-height: 1.1;">
+            <span style="font-size: 10px; font-weight: 600; color: rgb(201, 204, 216);"><span class="sc-interp">Tue</span></span>
+            <span style="display: inline-flex; align-items: center; font-size: 13.5px; font-weight: 700;"><svg width="8" height="8" viewBox="0 0 24 24" fill="#aab3f0" aria-hidden="true" style="margin-right: 0.5px;"><path d="M14.5 2.5a9.5 9.5 0 1 0 7 15.9A8 8 0 0 1 14.5 2.5z"></path></svg><span class="sc-interp">28</span></span>
+            
+              <span style="display: inline-flex; align-items: center; margin-top: 1px; color: rgb(185, 189, 202); font-size: 10px; font-weight: 500; white-space: nowrap;">
+                <span class="sc-interp">8 Dec</span>
+              </span>
+            
+          </div>
+          <span><span class="sc-interp">6:37</span></span><span><span class="sc-interp">8:09</span></span><span><span class="sc-interp">1:01</span></span><span><span class="sc-interp">3:22</span></span><span><span class="sc-interp">5:43</span></span><span><span class="sc-interp">7:09</span></span>
+        </div>
+      </div>
+    
+      <div>
+        
+        <div style="display: grid; grid-template-columns: 52px repeat(6, minmax(0px, 1fr)); align-items: center; text-align: center; font-size: 14px; letter-spacing: 0.2px; padding: 5px 0px; border-radius: 16px; color: rgb(230, 232, 240);">
+          <div style="display: flex; flex-direction: column; align-items: center; line-height: 1.1;">
+            <span style="font-size: 10px; font-weight: 600; color: rgb(201, 204, 216);"><span class="sc-interp">Wed</span></span>
+            <span style="display: inline-flex; align-items: center; font-size: 13.5px; font-weight: 700;"><svg width="8" height="8" viewBox="0 0 24 24" fill="#aab3f0" aria-hidden="true" style="margin-right: 0.5px;"><path d="M14.5 2.5a9.5 9.5 0 1 0 7 15.9A8 8 0 0 1 14.5 2.5z"></path></svg><span class="sc-interp">29</span></span>
+            
+              <span style="display: inline-flex; align-items: center; margin-top: 1px; color: rgb(185, 189, 202); font-size: 10px; font-weight: 500; white-space: nowrap;">
+                <span class="sc-interp">9 Dec</span>
+              </span>
+            
+          </div>
+          <span><span class="sc-interp">6:38</span></span><span><span class="sc-interp">8:10</span></span><span><span class="sc-interp">1:01</span></span><span><span class="sc-interp">3:22</span></span><span><span class="sc-interp">5:43</span></span><span><span class="sc-interp">7:09</span></span>
+        </div>
+      </div>
+    
+      <div>
+        
+          <div style="display: flex; align-items: center; gap: 10px; padding: 10px 12px 6px 18px;">
+            <span style="font-size: 12px; font-weight: 600; color: rgb(201, 204, 216); white-space: nowrap;"><span class="sc-interp">Rajab 1448</span></span>
+            <span aria-hidden="true" style="flex: 1 1 0%; height: 1px; background: rgb(51, 56, 76);"></span>
+          </div>
+        
+        <div style="display: grid; grid-template-columns: 52px repeat(6, minmax(0px, 1fr)); align-items: center; text-align: center; font-size: 14px; letter-spacing: 0.2px; padding: 5px 0px; border-radius: 16px; color: rgb(230, 232, 240);">
+          <div style="display: flex; flex-direction: column; align-items: center; line-height: 1.1;">
+            <span style="font-size: 10px; font-weight: 600; color: rgb(201, 204, 216);"><span class="sc-interp">Thu</span></span>
+            <span style="display: inline-flex; align-items: center; font-size: 13.5px; font-weight: 700;"><svg width="8" height="8" viewBox="0 0 24 24" fill="#aab3f0" aria-hidden="true" style="margin-right: 0.5px;"><path d="M14.5 2.5a9.5 9.5 0 1 0 7 15.9A8 8 0 0 1 14.5 2.5z"></path></svg><span class="sc-interp">1</span></span>
+            
+              <span style="display: inline-flex; align-items: center; margin-top: 1px; color: rgb(185, 189, 202); font-size: 10px; font-weight: 500; white-space: nowrap;">
+                <span class="sc-interp">10 Dec</span>
+              </span>
+            
+          </div>
+          <span><span class="sc-interp">6:39</span></span><span><span class="sc-interp">8:11</span></span><span><span class="sc-interp">1:02</span></span><span><span class="sc-interp">3:22</span></span><span><span class="sc-interp">5:43</span></span><span><span class="sc-interp">7:09</span></span>
+        </div>
+      </div>
+    
+      <div>
+        
+        <div style="display: grid; grid-template-columns: 52px repeat(6, minmax(0px, 1fr)); align-items: center; text-align: center; font-size: 14px; letter-spacing: 0.2px; padding: 5px 0px; border-radius: 16px; color: rgb(230, 232, 240);">
+          <div style="display: flex; flex-direction: column; align-items: center; line-height: 1.1;">
+            <span style="font-size: 10px; font-weight: 600; color: rgb(201, 204, 216);"><span class="sc-interp">Fri</span></span>
+            <span style="display: inline-flex; align-items: center; font-size: 13.5px; font-weight: 700;"><svg width="8" height="8" viewBox="0 0 24 24" fill="#aab3f0" aria-hidden="true" style="margin-right: 0.5px;"><path d="M14.5 2.5a9.5 9.5 0 1 0 7 15.9A8 8 0 0 1 14.5 2.5z"></path></svg><span class="sc-interp">2</span></span>
+            
+              <span style="display: inline-flex; align-items: center; margin-top: 1px; color: rgb(185, 189, 202); font-size: 10px; font-weight: 500; white-space: nowrap;">
+                <span class="sc-interp">11 Dec</span>
+              </span>
+            
+          </div>
+          <span><span class="sc-interp">6:40</span></span><span><span class="sc-interp">8:12</span></span><span><span class="sc-interp">1:02</span></span><span><span class="sc-interp">3:22</span></span><span><span class="sc-interp">5:43</span></span><span><span class="sc-interp">7:09</span></span>
+        </div>
+      </div>
+    
+      <div>
+        
+        <div style="display: grid; grid-template-columns: 52px repeat(6, minmax(0px, 1fr)); align-items: center; text-align: center; font-size: 14px; letter-spacing: 0.2px; padding: 5px 0px; border-radius: 16px; color: rgb(230, 232, 240);">
+          <div style="display: flex; flex-direction: column; align-items: center; line-height: 1.1;">
+            <span style="font-size: 10px; font-weight: 600; color: rgb(201, 204, 216);"><span class="sc-interp">Sat</span></span>
+            <span style="display: inline-flex; align-items: center; font-size: 13.5px; font-weight: 700;"><svg width="8" height="8" viewBox="0 0 24 24" fill="#aab3f0" aria-hidden="true" style="margin-right: 0.5px;"><path d="M14.5 2.5a9.5 9.5 0 1 0 7 15.9A8 8 0 0 1 14.5 2.5z"></path></svg><span class="sc-interp">3</span></span>
+            
+              <span style="display: inline-flex; align-items: center; margin-top: 1px; color: rgb(185, 189, 202); font-size: 10px; font-weight: 500; white-space: nowrap;">
+                <span class="sc-interp">12 Dec</span>
+              </span>
+            
+          </div>
+          <span><span class="sc-interp">6:40</span></span><span><span class="sc-interp">8:12</span></span><span><span class="sc-interp">1:03</span></span><span><span class="sc-interp">3:22</span></span><span><span class="sc-interp">5:43</span></span><span><span class="sc-interp">7:09</span></span>
+        </div>
+      </div>
+    
+      <div>
+        
+        <div style="display: grid; grid-template-columns: 52px repeat(6, minmax(0px, 1fr)); align-items: center; text-align: center; font-size: 14px; letter-spacing: 0.2px; padding: 5px 0px; border-radius: 16px; color: rgb(230, 232, 240);">
+          <div style="display: flex; flex-direction: column; align-items: center; line-height: 1.1;">
+            <span style="font-size: 10px; font-weight: 600; color: rgb(201, 204, 216);"><span class="sc-interp">Sun</span></span>
+            <span style="display: inline-flex; align-items: center; font-size: 13.5px; font-weight: 700;"><svg width="8" height="8" viewBox="0 0 24 24" fill="#aab3f0" aria-hidden="true" style="margin-right: 0.5px;"><path d="M14.5 2.5a9.5 9.5 0 1 0 7 15.9A8 8 0 0 1 14.5 2.5z"></path></svg><span class="sc-interp">4</span></span>
+            
+              <span style="display: inline-flex; align-items: center; margin-top: 1px; color: rgb(185, 189, 202); font-size: 10px; font-weight: 500; white-space: nowrap;">
+                <span class="sc-interp">13 Dec</span>
+              </span>
+            
+          </div>
+          <span><span class="sc-interp">6:41</span></span><span><span class="sc-interp">8:13</span></span><span><span class="sc-interp">1:03</span></span><span><span class="sc-interp">3:22</span></span><span><span class="sc-interp">5:43</span></span><span><span class="sc-interp">7:09</span></span>
+        </div>
+      </div>
+    
+  </section></div></div></div></div>
+</div>
+</section>
+
+<section class="board" id="home-hijri-first-january-begins" aria-labelledby="home-hijri-first-january-begins-h">
+<h2 id="home-hijri-first-january-begins-h">Home, Hijri first: January begins (today Mon 28 Dec)</h2>
+<p class="meta">Artboard 390 CSS px wide. Static snapshot: buttons do nothing.</p>
+<div class="frame" style="width:390px">
+<div><div style="width: 390px; height: 844px; overflow: hidden;">
+  <div><div style="width: 390px; height: 844px; box-sizing: border-box; background: rgb(12, 14, 25); font-family: Roboto, system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif; color: rgb(255, 255, 255); display: flex; flex-direction: column; overflow: hidden; padding-top: 32px;">
+  <header style="height: 72px; display: flex; align-items: center; justify-content: space-between; padding: 0px 12px 0px 18px; flex-shrink: 0;">
+    <h1 style="margin: 0px; font-size: 21px; font-weight: 500;">Prayer Times</h1>
+    <div style="display: flex; gap: 10px; align-items: center;">
+      <button aria-label="Keep screen on" style="width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgb(42, 49, 85); background: rgb(21, 26, 51); display: flex; align-items: center; justify-content: center; color: rgb(232, 163, 58); padding: 0px;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3h4"></path><path d="M12 3v2"></path><path d="M8 9a4 4 0 0 1 8 0v9H8z" fill="rgba(232,163,58,0.35)"></path><path d="M7 21h10"></path></svg>
+      </button>
+      <button aria-label="Settings" style="width: 44px; height: 44px; border-width: medium; border-style: none; border-color: currentcolor; border-image: none; background: none; display: flex; align-items: center; justify-content: center; color: rgb(255, 255, 255); padding: 0px;">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.1 12.9a7.4 7.4 0 0 0 0-1.8l2-1.5-2-3.4-2.3.9a7 7 0 0 0-1.6-.9L14.9 4h-3.8l-.3 2.2a7 7 0 0 0-1.6.9l-2.3-.9-2 3.4 2 1.5a7.4 7.4 0 0 0 0 1.8l-2 1.5 2 3.4 2.3-.9c.5.4 1 .7 1.6.9l.3 2.2h3.8l.3-2.2c.6-.2 1.1-.5 1.6-.9l2.3.9 2-3.4zM13 15.2a3.2 3.2 0 1 1 0-6.4 3.2 3.2 0 0 1 0 6.4z" transform="translate(-1 0)"></path></svg>
+      </button>
+    </div>
+  </header>
+
+  <section aria-label="Today" style="margin: 0px 15px; height: 232px; border-radius: 24px; position: relative; overflow: hidden; background: linear-gradient(rgb(8, 10, 20) 0%, rgb(13, 17, 34) 62%, rgb(26, 35, 80) 66%, rgb(16, 20, 42) 100%); flex-shrink: 0;">
+    
+      <span aria-hidden="true" style="position: absolute; left: 12%; top: 4%; width: 3px; height: 3px; border-radius: 50%; background: rgba(230, 234, 250, 0.35);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 22%; top: 18%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.55);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 36%; top: 8%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.75);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 48%; top: 30%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.35);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 60%; top: 14%; width: 3px; height: 3px; border-radius: 50%; background: rgba(230, 234, 250, 0.55);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 71%; top: 42%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.75);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 83%; top: 22%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.35);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 90%; top: 8%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.55);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 95%; top: 34%; width: 3px; height: 3px; border-radius: 50%; background: rgba(230, 234, 250, 0.75);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 54%; top: 52%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.35);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 76%; top: 58%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.55);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 40%; top: 60%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.75);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 66%; top: 70%; width: 3px; height: 3px; border-radius: 50%; background: rgba(230, 234, 250, 0.35);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 86%; top: 50%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.55);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 30%; top: 40%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.75);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 18%; top: 64%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.35);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 8%; top: 70%; width: 3px; height: 3px; border-radius: 50%; background: rgba(230, 234, 250, 0.55);"></span>
+    
+      <span aria-hidden="true" style="position: absolute; left: 98%; top: 62%; width: 2px; height: 2px; border-radius: 50%; background: rgba(230, 234, 250, 0.75);"></span>
+    
+    <div style="position: relative; display: flex; justify-content: space-between; align-items: flex-start; padding: 22px 22px 0px; gap: 8px;">
+      <div style="display: flex; flex-direction: column;">
+        <p style="margin: 0px; font-size: 14px; color: rgb(223, 226, 236);">Fajr in</p>
+        <p style="margin: 0px; font-size: 48px; font-weight: 300; line-height: 1.12; color: rgb(230, 232, 240);"><span class="sc-interp">7h 21m</span></p>
+        <p style="margin: 4px 0px 0px; font-size: 13px; color: rgb(223, 226, 236);"><span class="sc-interp">Isha was 4h 11m ago</span></p>
+      </div>
+      <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 5px; text-align: right; padding-top: 2px;">
+        <p style="margin: 0px; font-size: 13px; color: rgb(230, 232, 240);">Istanbul</p>
+        <p style="margin: 0px; font-size: 13px; color: rgb(230, 232, 240);"><span class="sc-interp">Mon 20 Rajab 1448</span></p>
+        <p style="margin: 0px; font-size: 13px; color: rgb(230, 232, 240);"><span class="sc-interp">28 Dec</span></p>
+      </div>
+    </div>
+    <div aria-hidden="true" style="position: absolute; left: 0px; width: 82%; top: 151px; height: 1.5px; background: linear-gradient(90deg, rgba(220, 224, 240, 0.9) 0%, rgba(220, 224, 240, 0.9) 80%, rgba(220, 224, 240, 0) 100%);"></div>
+    <div style="position: absolute; left: 10px; right: 10px; top: 147px; display: grid; grid-template-columns: repeat(6, minmax(0px, 1fr));">
+      
+        <div style="display: flex; flex-direction: column; align-items: center;">
+          <span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: rgb(223, 226, 236); margin-bottom: 17px;"></span>
+          <div style="text-align: center; padding: 14px 0px 9px; width: 100%; border-radius: 12px; margin-top: -14px;">
+            <p style="margin: 0px; font-size: 12.5px; color: rgb(223, 226, 236);"><span class="sc-interp">Shuruq</span></p>
+            <p style="margin: 3px 0px 0px; font-size: 16px; letter-spacing: 0.3px; font-weight: 400; color: rgb(230, 232, 240);"><span class="sc-interp">8:21</span></p>
+          </div>
+        </div>
+      
+        <div style="display: flex; flex-direction: column; align-items: center;">
+          <span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: rgb(223, 226, 236); margin-bottom: 17px;"></span>
+          <div style="text-align: center; padding: 14px 0px 9px; width: 100%; border-radius: 12px; margin-top: -14px;">
+            <p style="margin: 0px; font-size: 12.5px; color: rgb(223, 226, 236);"><span class="sc-interp">Duhr</span></p>
+            <p style="margin: 3px 0px 0px; font-size: 16px; letter-spacing: 0.3px; font-weight: 400; color: rgb(230, 232, 240);"><span class="sc-interp">1:10</span></p>
+          </div>
+        </div>
+      
+        <div style="display: flex; flex-direction: column; align-items: center;">
+          <span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: rgb(223, 226, 236); margin-bottom: 17px;"></span>
+          <div style="text-align: center; padding: 14px 0px 9px; width: 100%; border-radius: 12px; margin-top: -14px;">
+            <p style="margin: 0px; font-size: 12.5px; color: rgb(223, 226, 236);"><span class="sc-interp">Asr</span></p>
+            <p style="margin: 3px 0px 0px; font-size: 16px; letter-spacing: 0.3px; font-weight: 400; color: rgb(230, 232, 240);"><span class="sc-interp">3:29</span></p>
+          </div>
+        </div>
+      
+        <div style="display: flex; flex-direction: column; align-items: center;">
+          <span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: rgb(223, 226, 236); margin-bottom: 17px;"></span>
+          <div style="text-align: center; padding: 14px 0px 9px; width: 100%; border-radius: 12px; margin-top: -14px;">
+            <p style="margin: 0px; font-size: 12.5px; color: rgb(223, 226, 236);"><span class="sc-interp">Maghrib</span></p>
+            <p style="margin: 3px 0px 0px; font-size: 16px; letter-spacing: 0.3px; font-weight: 400; color: rgb(230, 232, 240);"><span class="sc-interp">5:50</span></p>
+          </div>
+        </div>
+      
+        <div style="display: flex; flex-direction: column; align-items: center;">
+          <span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: rgb(223, 226, 236); margin-bottom: 17px;"></span>
+          <div style="text-align: center; padding: 14px 0px 9px; width: 100%; border-radius: 12px; margin-top: -14px;">
+            <p style="margin: 0px; font-size: 12.5px; color: rgb(223, 226, 236);"><span class="sc-interp">Isha</span></p>
+            <p style="margin: 3px 0px 0px; font-size: 16px; letter-spacing: 0.3px; font-weight: 400; color: rgb(230, 232, 240);"><span class="sc-interp">7:16</span></p>
+          </div>
+        </div>
+      
+        <div style="display: flex; flex-direction: column; align-items: center;">
+          <span aria-hidden="true" style="width: 7px; height: 7px; border-radius: 50%; border: 1.2px solid rgb(223, 226, 236); box-sizing: border-box; margin-bottom: 18px;"></span>
+          <div style="text-align: center; padding: 14px 0px 9px; width: 100%; border-radius: 12px; margin-top: -14px; background: rgba(150, 160, 200, 0.22); border: 1px solid rgba(220, 224, 240, 0.45); box-sizing: border-box;">
+            <p style="margin: 0px; font-size: 12.5px; color: rgb(223, 226, 236);"><span class="sc-interp">Fajr</span></p>
+            <p style="margin: 3px 0px 0px; font-size: 16px; letter-spacing: 0.3px; font-weight: 600; color: rgb(230, 232, 240);"><span class="sc-interp">6:49</span></p>
+          </div>
+        </div>
+      
+    </div>
+  </section>
+
+  <section aria-label="Next 7 days" style="margin: 15px 15px 0px; background: rgb(27, 30, 43); border-radius: 24px; padding: 8px; flex-shrink: 0;">
+    <div style="display: flex; justify-content: space-between; align-items: center; padding: 6px 10px 2px 18px;">
+      <div style="display: flex; flex-direction: column; gap: 3px;">
+        <h2 style="margin: 0px; font-size: 15px; font-weight: 600;">Next 7 days</h2>
+        
+      </div>
+      <a href="#" style="font-size: 15px; text-decoration: none; min-height: 44px; display: flex; align-items: center; gap: 6px; padding: 0px 8px;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"></rect><path d="M3.5 10h17M8 3v4M16 3v4"></path></svg>
+        <span class="sc-interp">Rajab</span>
+      </a>
+    </div>
+    <div style="display: grid; grid-template-columns: 52px repeat(6, minmax(0px, 1fr)); font-size: 10.5px; font-weight: 500; color: rgb(185, 189, 202); padding: 12px 0px 8px; text-align: center;">
+      <span></span><span>Fajr</span><span>Shuruq</span><span>Duhr</span><span>Asr</span><span>Maghrib</span><span>Isha</span>
+    </div>
+    
+      <div>
+        
+        <div style="display: grid; grid-template-columns: 52px repeat(6, minmax(0px, 1fr)); align-items: center; text-align: center; font-size: 14px; letter-spacing: 0.2px; padding: 5px 0px; border-radius: 16px; background: rgb(37, 42, 59); font-weight: 700;">
+          <div style="display: flex; flex-direction: column; align-items: center; line-height: 1.1;">
+            <span style="font-size: 10px; font-weight: 600; color: rgb(143, 154, 230);"><span class="sc-interp">Today</span></span>
+            <span style="display: inline-flex; align-items: center; font-size: 13.5px; font-weight: 700;"><svg width="8" height="8" viewBox="0 0 24 24" fill="#aab3f0" aria-hidden="true" style="margin-right: 0.5px;"><path d="M14.5 2.5a9.5 9.5 0 1 0 7 15.9A8 8 0 0 1 14.5 2.5z"></path></svg><span class="sc-interp">19</span></span>
+            
+              <span style="display: inline-flex; align-items: center; margin-top: 1px; color: rgb(185, 189, 202); font-size: 10px; font-weight: 500; white-space: nowrap;">
+                <span class="sc-interp">28 Dec</span>
+              </span>
+            
+          </div>
+          <span><span class="sc-interp">6:49</span></span><span><span class="sc-interp">8:21</span></span><span><span class="sc-interp">1:10</span></span><span><span class="sc-interp">3:29</span></span><span><span class="sc-interp">5:50</span></span><span><span class="sc-interp">7:16</span></span>
+        </div>
+      </div>
+    
+      <div>
+        
+        <div style="display: grid; grid-template-columns: 52px repeat(6, minmax(0px, 1fr)); align-items: center; text-align: center; font-size: 14px; letter-spacing: 0.2px; padding: 5px 0px; border-radius: 16px; color: rgb(230, 232, 240);">
+          <div style="display: flex; flex-direction: column; align-items: center; line-height: 1.1;">
+            <span style="font-size: 10px; font-weight: 600; color: rgb(201, 204, 216);"><span class="sc-interp">Tue</span></span>
+            <span style="display: inline-flex; align-items: center; font-size: 13.5px; font-weight: 700;"><svg width="8" height="8" viewBox="0 0 24 24" fill="#aab3f0" aria-hidden="true" style="margin-right: 0.5px;"><path d="M14.5 2.5a9.5 9.5 0 1 0 7 15.9A8 8 0 0 1 14.5 2.5z"></path></svg><span class="sc-interp">20</span></span>
+            
+              <span style="display: inline-flex; align-items: center; margin-top: 1px; color: rgb(185, 189, 202); font-size: 10px; font-weight: 500; white-space: nowrap;">
+                <span class="sc-interp">29 Dec</span>
+              </span>
+            
+          </div>
+          <span><span class="sc-interp">6:49</span></span><span><span class="sc-interp">8:21</span></span><span><span class="sc-interp">1:11</span></span><span><span class="sc-interp">3:30</span></span><span><span class="sc-interp">5:50</span></span><span><span class="sc-interp">7:17</span></span>
+        </div>
+      </div>
+    
+      <div>
+        
+        <div style="display: grid; grid-template-columns: 52px repeat(6, minmax(0px, 1fr)); align-items: center; text-align: center; font-size: 14px; letter-spacing: 0.2px; padding: 5px 0px; border-radius: 16px; color: rgb(230, 232, 240);">
+          <div style="display: flex; flex-direction: column; align-items: center; line-height: 1.1;">
+            <span style="font-size: 10px; font-weight: 600; color: rgb(201, 204, 216);"><span class="sc-interp">Wed</span></span>
+            <span style="display: inline-flex; align-items: center; font-size: 13.5px; font-weight: 700;"><svg width="8" height="8" viewBox="0 0 24 24" fill="#aab3f0" aria-hidden="true" style="margin-right: 0.5px;"><path d="M14.5 2.5a9.5 9.5 0 1 0 7 15.9A8 8 0 0 1 14.5 2.5z"></path></svg><span class="sc-interp">21</span></span>
+            
+              <span style="display: inline-flex; align-items: center; margin-top: 1px; color: rgb(185, 189, 202); font-size: 10px; font-weight: 500; white-space: nowrap;">
+                <span class="sc-interp">30 Dec</span>
+              </span>
+            
+          </div>
+          <span><span class="sc-interp">6:50</span></span><span><span class="sc-interp">8:22</span></span><span><span class="sc-interp">1:11</span></span><span><span class="sc-interp">3:30</span></span><span><span class="sc-interp">5:51</span></span><span><span class="sc-interp">7:18</span></span>
+        </div>
+      </div>
+    
+      <div>
+        
+        <div style="display: grid; grid-template-columns: 52px repeat(6, minmax(0px, 1fr)); align-items: center; text-align: center; font-size: 14px; letter-spacing: 0.2px; padding: 5px 0px; border-radius: 16px; color: rgb(230, 232, 240);">
+          <div style="display: flex; flex-direction: column; align-items: center; line-height: 1.1;">
+            <span style="font-size: 10px; font-weight: 600; color: rgb(201, 204, 216);"><span class="sc-interp">Thu</span></span>
+            <span style="display: inline-flex; align-items: center; font-size: 13.5px; font-weight: 700;"><svg width="8" height="8" viewBox="0 0 24 24" fill="#aab3f0" aria-hidden="true" style="margin-right: 0.5px;"><path d="M14.5 2.5a9.5 9.5 0 1 0 7 15.9A8 8 0 0 1 14.5 2.5z"></path></svg><span class="sc-interp">22</span></span>
+            
+              <span style="display: inline-flex; align-items: center; margin-top: 1px; color: rgb(185, 189, 202); font-size: 10px; font-weight: 500; white-space: nowrap;">
+                <span class="sc-interp">31 Dec</span>
+              </span>
+            
+          </div>
+          <span><span class="sc-interp">6:50</span></span><span><span class="sc-interp">8:22</span></span><span><span class="sc-interp">1:12</span></span><span><span class="sc-interp">3:31</span></span><span><span class="sc-interp">5:52</span></span><span><span class="sc-interp">7:18</span></span>
+        </div>
+      </div>
+    
+      <div>
+        
+          <div style="display: flex; align-items: center; gap: 10px; padding: 10px 12px 6px 18px;">
+            <span style="font-size: 12px; font-weight: 600; color: rgb(201, 204, 216); white-space: nowrap;"><span class="sc-interp">January 2027</span></span>
+            <span aria-hidden="true" style="flex: 1 1 0%; height: 1px; background: rgb(51, 56, 76);"></span>
+          </div>
+        
+        <div style="display: grid; grid-template-columns: 52px repeat(6, minmax(0px, 1fr)); align-items: center; text-align: center; font-size: 14px; letter-spacing: 0.2px; padding: 5px 0px; border-radius: 16px; color: rgb(230, 232, 240);">
+          <div style="display: flex; flex-direction: column; align-items: center; line-height: 1.1;">
+            <span style="font-size: 10px; font-weight: 600; color: rgb(201, 204, 216);"><span class="sc-interp">Fri</span></span>
+            <span style="display: inline-flex; align-items: center; font-size: 13.5px; font-weight: 700;"><svg width="8" height="8" viewBox="0 0 24 24" fill="#aab3f0" aria-hidden="true" style="margin-right: 0.5px;"><path d="M14.5 2.5a9.5 9.5 0 1 0 7 15.9A8 8 0 0 1 14.5 2.5z"></path></svg><span class="sc-interp">23</span></span>
+            
+              <span style="display: inline-flex; align-items: center; margin-top: 1px; color: rgb(185, 189, 202); font-size: 10px; font-weight: 500; white-space: nowrap;">
+                <span class="sc-interp">1 Jan</span>
+              </span>
+            
+          </div>
+          <span><span class="sc-interp">6:50</span></span><span><span class="sc-interp">8:22</span></span><span><span class="sc-interp">1:12</span></span><span><span class="sc-interp">3:32</span></span><span><span class="sc-interp">5:53</span></span><span><span class="sc-interp">7:19</span></span>
+        </div>
+      </div>
+    
+      <div>
+        
+        <div style="display: grid; grid-template-columns: 52px repeat(6, minmax(0px, 1fr)); align-items: center; text-align: center; font-size: 14px; letter-spacing: 0.2px; padding: 5px 0px; border-radius: 16px; color: rgb(230, 232, 240);">
+          <div style="display: flex; flex-direction: column; align-items: center; line-height: 1.1;">
+            <span style="font-size: 10px; font-weight: 600; color: rgb(201, 204, 216);"><span class="sc-interp">Sat</span></span>
+            <span style="display: inline-flex; align-items: center; font-size: 13.5px; font-weight: 700;"><svg width="8" height="8" viewBox="0 0 24 24" fill="#aab3f0" aria-hidden="true" style="margin-right: 0.5px;"><path d="M14.5 2.5a9.5 9.5 0 1 0 7 15.9A8 8 0 0 1 14.5 2.5z"></path></svg><span class="sc-interp">24</span></span>
+            
+              <span style="display: inline-flex; align-items: center; margin-top: 1px; color: rgb(185, 189, 202); font-size: 10px; font-weight: 500; white-space: nowrap;">
+                <span class="sc-interp">2 Jan</span>
+              </span>
+            
+          </div>
+          <span><span class="sc-interp">6:50</span></span><span><span class="sc-interp">8:22</span></span><span><span class="sc-interp">1:13</span></span><span><span class="sc-interp">3:33</span></span><span><span class="sc-interp">5:54</span></span><span><span class="sc-interp">7:20</span></span>
+        </div>
+      </div>
+    
+      <div>
+        
+        <div style="display: grid; grid-template-columns: 52px repeat(6, minmax(0px, 1fr)); align-items: center; text-align: center; font-size: 14px; letter-spacing: 0.2px; padding: 5px 0px; border-radius: 16px; color: rgb(230, 232, 240);">
+          <div style="display: flex; flex-direction: column; align-items: center; line-height: 1.1;">
+            <span style="font-size: 10px; font-weight: 600; color: rgb(201, 204, 216);"><span class="sc-interp">Sun</span></span>
+            <span style="display: inline-flex; align-items: center; font-size: 13.5px; font-weight: 700;"><svg width="8" height="8" viewBox="0 0 24 24" fill="#aab3f0" aria-hidden="true" style="margin-right: 0.5px;"><path d="M14.5 2.5a9.5 9.5 0 1 0 7 15.9A8 8 0 0 1 14.5 2.5z"></path></svg><span class="sc-interp">25</span></span>
+            
+              <span style="display: inline-flex; align-items: center; margin-top: 1px; color: rgb(185, 189, 202); font-size: 10px; font-weight: 500; white-space: nowrap;">
+                <span class="sc-interp">3 Jan</span>
+              </span>
+            
+          </div>
+          <span><span class="sc-interp">6:50</span></span><span><span class="sc-interp">8:22</span></span><span><span class="sc-interp">1:13</span></span><span><span class="sc-interp">3:33</span></span><span><span class="sc-interp">5:54</span></span><span><span class="sc-interp">7:21</span></span>
+        </div>
+      </div>
+    
+  </section></div></div></div></div>
+</div>
+</section>
+
+<section class="board" id="settings-hijri-calendar-section" aria-labelledby="settings-hijri-calendar-section-h">
+<h2 id="settings-hijri-calendar-section-h">Settings: Hijri calendar section</h2>
+<p class="meta">Artboard 390 CSS px wide. Static snapshot: buttons do nothing.</p>
+<div class="frame" style="width:390px">
+<div><div style="width: 390px; height: 844px; box-sizing: border-box; background: rgb(26, 28, 40); font-family: Roboto, system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif; color: rgb(255, 255, 255); display: flex; flex-direction: column; overflow: hidden;">
+  <header style="padding-top: 32px; background: rgb(13, 15, 26); flex-shrink: 0; box-shadow: rgba(0, 0, 0, 0.35) 0px 2px 6px;">
+    <div style="height: 62px; display: flex; align-items: center; justify-content: space-between; padding: 0px 8px 0px 18px;">
+      <h1 style="margin: 0px; font-size: 21px; font-weight: 500;">Settings</h1>
+      <a href="#" aria-label="Home" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center;">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 3 2 12h3v8h5v-5h4v5h5v-8h3z"></path></svg>
+      </a>
+    </div>
+  </header>
+
+  <div style="display: flex; flex-direction: column;">
+    <h2 style="margin: 0px; padding: 22px 15px 10px; font-size: 15px; font-weight: 400; color: rgb(230, 232, 240);">Prayer time settings</h2>
+    <div style="display: flex; align-items: center; min-height: 56px;">
+      <span style="width: 63px; display: flex; justify-content: center; color: rgb(185, 189, 202);">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5l5-2v16l-5 2zM9.5 3l5 2v16l-5-2zM16 5l5-2v16l-5 2z"></path></svg>
+      </span>
+      <label style="flex: 1 1 0%; display: flex; align-items: center; justify-content: space-between; padding-right: 16px; min-height: 56px; border-bottom: 1px solid rgb(44, 48, 66); font-size: 15.5px;">
+        <span>Location</span>
+        <span style="display: flex; align-items: center; gap: 8px;">Istanbul <span aria-hidden="true" style="font-size: 10px; color: rgb(185, 189, 202);">▼</span></span>
+      </label>
+    </div>
+
+    <h2 style="margin: 0px; padding: 22px 15px 10px; font-size: 15px; font-weight: 400; color: rgb(230, 232, 240);">Hijri calendar</h2>
+    <div style="display: flex; align-items: center; min-height: 56px;">
+      <span style="width: 63px; display: flex; justify-content: center; color: rgb(185, 189, 202);">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"></rect><path d="M3.5 10h17M8 3v4M16 3v4"></path></svg>
+      </span>
+      <label style="flex: 1 1 0%; display: flex; align-items: center; justify-content: space-between; padding-right: 16px; min-height: 56px; border-bottom: 1px solid rgb(44, 48, 66); font-size: 15.5px;">
+        <span>Show dates</span>
+        <span style="display: flex; align-items: center; gap: 8px;">Gregorian first <span aria-hidden="true" style="font-size: 10px; color: rgb(185, 189, 202);">▼</span></span>
+      </label>
+    </div>
+    <a href="#" style="display: flex; align-items: center; min-height: 64px;">
+      <span style="width: 63px; display: flex; justify-content: center; color: rgb(185, 189, 202);">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14.5 2.5a9.5 9.5 0 1 0 7 15.9A8 8 0 0 1 14.5 2.5z"></path></svg>
+      </span>
+      <span style="flex: 1 1 0%; display: flex; align-items: center; justify-content: space-between; padding: 8px 16px 8px 0px; min-height: 64px; box-sizing: border-box; border-bottom: 1px solid rgb(44, 48, 66);">
+        <span style="display: flex; flex-direction: column; gap: 3px;">
+          <span style="font-size: 15.5px;">Hijri date</span>
+          <span style="font-size: 14px; color: rgb(185, 189, 202);">22 Jumada II 1448 · Diyanet</span>
+        </span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#b9bdca" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+      </span>
+    </a>
+
+    <h2 style="margin: 0px; padding: 22px 15px 10px; font-size: 15px; font-weight: 400; color: rgb(230, 232, 240);">Notifications</h2>
+    <div style="display: flex; align-items: center; min-height: 56px;">
+      <span style="width: 63px; display: flex; justify-content: center; color: rgb(185, 189, 202);">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="13" r="7.5"></circle><path d="M3 6l3-3M21 6l-3-3" stroke="currentColor" stroke-width="2"></path></svg>
+      </span>
+      <label style="flex: 1 1 0%; display: flex; align-items: center; justify-content: space-between; padding-right: 16px; min-height: 56px; border-bottom: 1px solid rgb(44, 48, 66); font-size: 15.5px;">
+        <span>Prayer Notifications</span>
+        <span aria-hidden="true" style="width: 34px; height: 14px; border-radius: 7px; background: rgb(74, 83, 132); position: relative;"><span style="position: absolute; right: -4px; top: -4px; width: 20px; height: 20px; border-radius: 50%; background: rgb(127, 138, 214);"></span></span>
+      </label>
+    </div>
+    <div style="display: flex; align-items: center; min-height: 64px;">
+      <span style="width: 63px; display: flex; justify-content: center; color: rgb(185, 189, 202);">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M8 8v12M6 20h4M8 5v1"></path><path d="M14 9a4 4 0 0 1 0 6M17 7a7 7 0 0 1 0 10"></path></svg>
+      </span>
+      <span style="flex: 1 1 0%; display: flex; align-items: center; justify-content: space-between; padding: 8px 16px 8px 0px; min-height: 64px; box-sizing: border-box; border-bottom: 1px solid rgb(44, 48, 66);">
+        <span style="display: flex; flex-direction: column; gap: 3px;">
+          <span style="font-size: 15.5px;">Notification Settings</span>
+          <span style="font-size: 14px; color: rgb(185, 189, 202);">When and how each prayer reminds you</span>
+        </span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#b9bdca" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+      </span>
+    </div>
+
+    <h2 style="margin: 0px; padding: 22px 15px 10px; font-size: 15px; font-weight: 400; color: rgb(230, 232, 240);">Appearance</h2>
+    <div style="display: flex; align-items: center; min-height: 56px;">
+      <span style="width: 63px; display: flex; justify-content: center; color: rgb(185, 189, 202);">
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.7"></circle><path d="M12 3.5a8.5 8.5 0 0 0 0 17z" fill="currentColor"></path></svg>
+      </span>
+      <label style="flex: 1 1 0%; display: flex; align-items: center; justify-content: space-between; padding-right: 16px; min-height: 56px; border-bottom: 1px solid rgb(44, 48, 66); font-size: 15.5px;">
+        <span>Theme</span>
+        <span style="display: flex; align-items: center; gap: 8px;">Sea <span aria-hidden="true" style="font-size: 10px; color: rgb(185, 189, 202);">▼</span></span>
+      </label>
+    </div>
+    <div style="display: flex; align-items: center; min-height: 56px;">
+      <span style="width: 63px; display: flex; justify-content: center; color: rgb(185, 189, 202);">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7v5l3 2"></path></svg>
+      </span>
+      <label style="flex: 1 1 0%; display: flex; align-items: center; justify-content: space-between; padding-right: 16px; min-height: 56px; border-bottom: 1px solid rgb(44, 48, 66); font-size: 15.5px;">
+        <span>Time format</span>
+        <span style="display: flex; align-items: center; gap: 8px;">12-hour <span aria-hidden="true" style="font-size: 10px; color: rgb(185, 189, 202);">▼</span></span>
+      </label>
+    </div>
+    <a href="#" style="display: flex; align-items: center; min-height: 64px;">
+      <span style="width: 63px; display: flex; justify-content: center; color: rgb(185, 189, 202);">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"></rect><rect x="13" y="4" width="7" height="7" rx="1.5"></rect><rect x="4" y="13" width="7" height="7" rx="1.5"></rect><rect x="13" y="13" width="7" height="7" rx="1.5"></rect></svg>
+      </span>
+      <span style="flex: 1 1 0%; display: flex; align-items: center; justify-content: space-between; padding: 8px 16px 8px 0px; min-height: 64px; box-sizing: border-box; border-bottom: 1px solid rgb(44, 48, 66);">
+        <span style="display: flex; flex-direction: column; gap: 3px;">
+          <span style="font-size: 15.5px;">Widget appearance</span>
+          <span style="font-size: 14px; color: rgb(185, 189, 202);">Colours, dates and countdown for each widget</span>
+        </span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#b9bdca" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+      </span>
+    </a>
+  </div></div></div>
+</div>
+</section>
+
+<section class="board" id="hijri-date-screen" aria-labelledby="hijri-date-screen-h">
+<h2 id="hijri-date-screen-h">Hijri date screen (default: Diyanet, day begins at Maghrib, as calculated)</h2>
+<p class="meta">Artboard 390 CSS px wide. Static snapshot: buttons do nothing.</p>
+<div class="frame" style="width:390px">
+<div><div style="width: 390px; height: 844px; box-sizing: border-box; background: rgb(26, 28, 40); font-family: Roboto, system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif; color: rgb(255, 255, 255); display: flex; flex-direction: column; overflow: hidden;">
+  <header style="padding-top: 32px; background: rgb(13, 15, 26); flex-shrink: 0; box-shadow: rgba(0, 0, 0, 0.35) 0px 2px 6px;">
+    <div style="height: 62px; display: flex; align-items: center; gap: 6px; padding: 0px 8px;">
+      <a href="#" aria-label="Back" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center;">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"></path></svg>
+      </a>
+      <h1 style="margin: 0px; font-size: 21px; font-weight: 500;">Hijri date</h1>
+    </div>
+  </header>
+
+  <section aria-label="Today's Hijri date" style="margin: 16px 15px 0px; background: rgb(15, 18, 34); border: 1px solid rgb(42, 49, 85); border-radius: 24px; padding: 20px 18px 14px; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center;">
+    <p style="margin: 0px; font-size: 13px; color: rgb(201, 204, 216);"><span class="sc-interp">Since Maghrib, Tue 1 Dec</span></p>
+    <p style="margin: 2px 0px 0px; font-size: 28px; font-weight: 400;"><span class="sc-interp">22 Jumada II 1448</span></p>
+    <p lang="ar" dir="rtl" style="margin: 0px; font-size: 17px; color: rgb(223, 226, 236);"><span class="sc-interp">٢٢ جمادى الآخرة ١٤٤٨</span></p>
+    <div style="display: flex; align-items: center; justify-content: space-between; width: 100%; margin-top: 12px;">
+      <button aria-label="One day earlier" style="width: 48px; height: 48px; border-radius: 24px; border: 1px solid rgb(58, 65, 96); background: rgb(27, 30, 43); color: rgb(255, 255, 255); font-size: 22px;">−</button>
+      <div style="display: flex; flex-direction: column; gap: 2px;">
+        <span style="font-size: 14px; font-weight: 600;"><span class="sc-interp">As calculated</span></span>
+        <span style="font-size: 12px; color: rgb(185, 189, 202);">Adjust</span>
+      </div>
+      <button aria-label="One day later" style="width: 48px; height: 48px; border-radius: 24px; border: 1px solid rgb(58, 65, 96); background: rgb(27, 30, 43); color: rgb(255, 255, 255); font-size: 22px;">+</button>
+    </div>
+  </section>
+
+  <h2 style="margin: 0px; padding: 22px 15px 6px; font-size: 15px; font-weight: 400; color: rgb(230, 232, 240);">Calendar</h2>
+  
+    <label style="display: flex; align-items: flex-start; gap: 0px; min-height: 64px; cursor: pointer;">
+      <span style="width: 63px; display: flex; justify-content: center; padding-top: 14px;">
+        <input type="radio" name="source" checked="">
+      </span>
+      <span style="flex: 1 1 0%; display: flex; flex-direction: column; gap: 3px; padding: 12px 16px 12px 0px; border-bottom: 1px solid rgb(44, 48, 66);">
+        <span style="font-size: 15.5px;"><span class="sc-interp">Diyanet</span></span>
+        <span style="font-size: 13.5px; color: rgb(185, 189, 202); line-height: 1.4;"><span class="sc-interp">Turkey</span></span>
+      </span>
+    </label>
+  
+    <label style="display: flex; align-items: flex-start; gap: 0px; min-height: 64px; cursor: pointer;">
+      <span style="width: 63px; display: flex; justify-content: center; padding-top: 14px;">
+        <input type="radio" name="source">
+      </span>
+      <span style="flex: 1 1 0%; display: flex; flex-direction: column; gap: 3px; padding: 12px 16px 12px 0px; border-bottom: 1px solid rgb(44, 48, 66);">
+        <span style="font-size: 15.5px;"><span class="sc-interp">Umm al-Qura</span></span>
+        <span style="font-size: 13.5px; color: rgb(185, 189, 202); line-height: 1.4;"><span class="sc-interp">Saudi Arabia</span></span>
+      </span>
+    </label>
+  
+
+  <h2 style="margin: 0px; padding: 22px 15px 10px; font-size: 15px; font-weight: 400; color: rgb(230, 232, 240);">New day begins at</h2>
+  <div role="group" aria-label="New day begins at" style="margin: 0px 15px; display: grid; grid-template-columns: repeat(2, minmax(0px, 1fr)); background: rgb(15, 18, 34); border-radius: 24px; padding: 4px; gap: 4px;">
+    <button aria-pressed="true" style="height: 44px; border-radius: 20px; border-width: medium; border-style: none; border-color: currentcolor; border-image: none; font-size: 15px; background: rgb(143, 154, 230); color: rgb(12, 14, 25); font-weight: 600;">Maghrib</button>
+    <button aria-pressed="false" style="height: 44px; border-radius: 20px; border-width: medium; border-style: none; border-color: currentcolor; border-image: none; font-size: 15px; background: transparent; color: rgb(223, 226, 236);">Midnight</button>
+  </div></div></div>
+</div>
+</section>
+
+<section class="board" id="hijri-date-screen-midnight-plus-one" aria-labelledby="hijri-date-screen-midnight-plus-one-h">
+<h2 id="hijri-date-screen-midnight-plus-one-h">Hijri date screen after choosing Midnight and pressing + once</h2>
+<p class="meta">Artboard 390 CSS px wide. Static snapshot: buttons do nothing.</p>
+<div class="frame" style="width:390px">
+<div><div style="width: 390px; height: 844px; box-sizing: border-box; background: rgb(26, 28, 40); font-family: Roboto, system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif; color: rgb(255, 255, 255); display: flex; flex-direction: column; overflow: hidden;">
+  <header style="padding-top: 32px; background: rgb(13, 15, 26); flex-shrink: 0; box-shadow: rgba(0, 0, 0, 0.35) 0px 2px 6px;">
+    <div style="height: 62px; display: flex; align-items: center; gap: 6px; padding: 0px 8px;">
+      <a href="#" aria-label="Back" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center;">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"></path></svg>
+      </a>
+      <h1 style="margin: 0px; font-size: 21px; font-weight: 500;">Hijri date</h1>
+    </div>
+  </header>
+
+  <section aria-label="Today's Hijri date" style="margin: 16px 15px 0px; background: rgb(15, 18, 34); border: 1px solid rgb(42, 49, 85); border-radius: 24px; padding: 20px 18px 14px; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center;">
+    <p style="margin: 0px; font-size: 13px; color: rgb(201, 204, 216);"><span class="sc-interp">Today, Tue 1 Dec</span></p>
+    <p style="margin: 2px 0px 0px; font-size: 28px; font-weight: 400;"><span class="sc-interp">22 Jumada II 1448</span></p>
+    <p lang="ar" dir="rtl" style="margin: 0px; font-size: 17px; color: rgb(223, 226, 236);"><span class="sc-interp">٢٢ جمادى الآخرة ١٤٤٨</span></p>
+    <div style="display: flex; align-items: center; justify-content: space-between; width: 100%; margin-top: 12px;">
+      <button aria-label="One day earlier" style="width: 48px; height: 48px; border-radius: 24px; border: 1px solid rgb(58, 65, 96); background: rgb(27, 30, 43); color: rgb(255, 255, 255); font-size: 22px;">−</button>
+      <div style="display: flex; flex-direction: column; gap: 2px;">
+        <span style="font-size: 14px; font-weight: 600;"><span class="sc-interp">+1 day</span></span>
+        <span style="font-size: 12px; color: rgb(185, 189, 202);">Adjust</span>
+      </div>
+      <button aria-label="One day later" style="width: 48px; height: 48px; border-radius: 24px; border: 1px solid rgb(58, 65, 96); background: rgb(27, 30, 43); color: rgb(255, 255, 255); font-size: 22px;">+</button>
+    </div>
+  </section>
+
+  <h2 style="margin: 0px; padding: 22px 15px 6px; font-size: 15px; font-weight: 400; color: rgb(230, 232, 240);">Calendar</h2>
+  
+    <label style="display: flex; align-items: flex-start; gap: 0px; min-height: 64px; cursor: pointer;">
+      <span style="width: 63px; display: flex; justify-content: center; padding-top: 14px;">
+        <input type="radio" name="source" checked="">
+      </span>
+      <span style="flex: 1 1 0%; display: flex; flex-direction: column; gap: 3px; padding: 12px 16px 12px 0px; border-bottom: 1px solid rgb(44, 48, 66);">
+        <span style="font-size: 15.5px;"><span class="sc-interp">Diyanet</span></span>
+        <span style="font-size: 13.5px; color: rgb(185, 189, 202); line-height: 1.4;"><span class="sc-interp">Turkey</span></span>
+      </span>
+    </label>
+  
+    <label style="display: flex; align-items: flex-start; gap: 0px; min-height: 64px; cursor: pointer;">
+      <span style="width: 63px; display: flex; justify-content: center; padding-top: 14px;">
+        <input type="radio" name="source">
+      </span>
+      <span style="flex: 1 1 0%; display: flex; flex-direction: column; gap: 3px; padding: 12px 16px 12px 0px; border-bottom: 1px solid rgb(44, 48, 66);">
+        <span style="font-size: 15.5px;"><span class="sc-interp">Umm al-Qura</span></span>
+        <span style="font-size: 13.5px; color: rgb(185, 189, 202); line-height: 1.4;"><span class="sc-interp">Saudi Arabia</span></span>
+      </span>
+    </label>
+  
+
+  <h2 style="margin: 0px; padding: 22px 15px 10px; font-size: 15px; font-weight: 400; color: rgb(230, 232, 240);">New day begins at</h2>
+  <div role="group" aria-label="New day begins at" style="margin: 0px 15px; display: grid; grid-template-columns: repeat(2, minmax(0px, 1fr)); background: rgb(15, 18, 34); border-radius: 24px; padding: 4px; gap: 4px;">
+    <button aria-pressed="false" style="height: 44px; border-radius: 20px; border-width: medium; border-style: none; border-color: currentcolor; border-image: none; font-size: 15px; background: transparent; color: rgb(223, 226, 236);">Maghrib</button>
+    <button aria-pressed="true" style="height: 44px; border-radius: 20px; border-width: medium; border-style: none; border-color: currentcolor; border-image: none; font-size: 15px; background: rgb(143, 154, 230); color: rgb(12, 14, 25); font-weight: 600;">Midnight</button>
+  </div></div></div>
+</div>
+</section>
+</main>
+</body>
+</html>

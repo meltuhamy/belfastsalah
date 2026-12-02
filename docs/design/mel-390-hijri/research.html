@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>research designs: Research: who decides the Hijri date</title>
+<!--
+  Design export for research (Research: who decides the Hijri date), from the Claude Design canvas
+  "Hijri date and settings (MEL-339)", Final designs page:
+  https://claude.ai/artifact/MDe9PchAfrjTe318jeNjrv
+  Each <section class="board"> is one screen, as static HTML with inline styles.
+  The copy, layout, colours and font sizes are the design. Times and dates are
+  sample data from the design (Istanbul and London, Dec 2026 - Mar 2027), not values
+  to hardcode: assert against the timetable as CLAUDE.md says.
+  The app is Ionic React; rebuild these with the app's own components, don't paste this markup.
+-->
+<style>
+html,body{margin:0;background:#0c0e19;color:#e6e8f0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+.doc{max-width:900px;margin:0 auto;padding:32px 24px 64px}
+.doc h1{font-size:24px;margin:0 0 8px}
+.doc .rules{white-space:pre-wrap;background:#1b1e2b;border-radius:12px;padding:16px 18px;font-size:14px;line-height:1.5}
+.doc a{color:#aab3f0}
+.board{margin:48px 0 0}
+.board h2{font-size:18px;margin:0 0 4px}
+.board .meta{margin:0 0 12px;font-size:13px;color:#9aa0b4}
+.frame{border-radius:32px;overflow:hidden;outline:1px solid #2a3155}
+#research-who-decides-the-date a{color:#aab3f0}
+#research-who-decides-the-date a:hover{color:#c9cff7}
+</style>
+</head>
+<body>
+<main class="doc">
+<h1>research: Research: who decides the Hijri date</h1>
+<p>Final designs from the canvas <a href="https://claude.ai/artifact/MDe9PchAfrjTe318jeNjrv">Hijri date and settings (MEL-339)</a>.</p>
+<h2>The rules (from the canvas)</h2>
+<div class="rules">The rules
+
+• Each day shows the main calendar's date, and the other calendar's day under it, small. The moon always marks the Hijri date: ☾27 under a Gregorian date, or ☾28 as the main date with '7 Dec' under it.
+• The day card: city, then the main date, then the other. Years are Hijri only: 'Mon 28 Jumada II 1448', '7 Dec'.
+• The Month link is named for the current month: 'December', or 'Jumada II'.
+• A thin separator wherever either calendar's month begins: 'Rajab 1448', 'January 2027'. The week, the month screen, both orders.
+• The Hijri date turns at Maghrib.
+• The 29th-of-the-month question depends on the location, not the calendar: places that wait for a sighting announcement (London, Belfast) ask; Istanbul just says Eid Mubarak. Settings › Hijri date offers only the calculated calendars, Diyanet and Umm al-Qura.
+• The Month toggle changes only the Month screen, and the screen remembers it.
+• Settings › Show dates: Gregorian only, Gregorian first, Hijri first.</div>
+<h2>Screens</h2>
+<ul>
+<li><a href="#research-who-decides-the-date">Research: who decides the Hijri date</a></li>
+</ul>
+<section class="board" id="research-who-decides-the-date" aria-labelledby="research-who-decides-the-date-h">
+<h2 id="research-who-decides-the-date-h">Research: who decides the Hijri date</h2>
+<p class="meta">Artboard 1280 CSS px wide. Static snapshot: buttons do nothing.</p>
+<div class="frame" style="width:1280px">
+<div><div style="width: 1280px; height: 1760px; box-sizing: border-box; background: rgb(18, 20, 31); font-family: Roboto, system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif; color: rgb(230, 232, 240); padding: 64px 72px; display: flex; flex-direction: column; gap: 36px;">
+  <div style="display: flex; flex-direction: column; gap: 12px; max-width: 880px;">
+    <p style="margin: 0px; font-size: 14px; letter-spacing: 1.2px; text-transform: uppercase; color: rgb(170, 179, 240);">MEL-339 · research</p>
+    <h1 style="margin: 0px; font-size: 44px; font-weight: 500; color: rgb(255, 255, 255);">Who decides the Hijri date</h1>
+    <p style="margin: 0px; font-size: 18px; line-height: 1.55; color: rgb(201, 204, 216);">Most of the year any calendar is right within a day. The months that matter (Ramadan, Shawwal for Eid al-Fitr, Dhul Hijjah for Eid al-Adha) begin when a body announces them, and in some countries that is decided on the evening of the 29th by sighting the new moon. A calculation can't know that in advance, so the app has to ask.</p>
+  </div>
+
+  <div style="border-radius: 20px; overflow: hidden; border: 1px solid rgb(44, 48, 66);">
+    <div style="display: grid; grid-template-columns: 200px 1fr 360px; background: rgb(27, 30, 43); font-size: 13px; font-weight: 600; color: rgb(185, 189, 202); text-transform: uppercase; letter-spacing: 0.8px;">
+      <span style="padding: 14px 20px;">Where</span><span style="padding: 14px 20px;">Who decides, and how</span><span style="padding: 14px 20px;">For the app</span>
+    </div>
+    
+      <div style="display: grid; grid-template-columns: 200px 1fr 360px; border-top: 1px solid rgb(44, 48, 66); background: rgb(24, 27, 41);">
+        <div style="padding: 16px 20px; display: flex; flex-direction: column; gap: 4px;">
+          <span style="font-size: 16px; font-weight: 600; color: rgb(255, 255, 255);"><span class="sc-interp">Turkey</span></span>
+          <span style="font-size: 12.5px; color: rgb(170, 179, 240);"><span class="sc-interp">Istanbul today</span></span>
+        </div>
+        <p style="margin: 0px; padding: 16px 20px; font-size: 15px; line-height: 1.5; color: rgb(223, 226, 236);"><span class="sc-interp">Diyanet (Presidency of Religious Affairs) publishes a calculated calendar a year ahead, Ramadan and both Eids included; mosques follow it and there is no sighting announcement. Diyanet hosted the 2016 Istanbul congress that voted for one unified Hijri calendar, which the wider Muslim world has not adopted.</span></p>
+        <p style="margin: 0px; padding: 16px 20px; font-size: 14.5px; line-height: 1.5; color: rgb(201, 204, 216);"><span class="sc-interp">Calendar: Diyanet. Nothing to ask. Needs Diyanet’s dates; no platform has them built in.</span></p>
+      </div>
+    
+      <div style="display: grid; grid-template-columns: 200px 1fr 360px; border-top: 1px solid rgb(44, 48, 66); background: rgb(24, 27, 41);">
+        <div style="padding: 16px 20px; display: flex; flex-direction: column; gap: 4px;">
+          <span style="font-size: 16px; font-weight: 600; color: rgb(255, 255, 255);"><span class="sc-interp">United Kingdom</span></span>
+          <span style="font-size: 12.5px; color: rgb(170, 179, 240);"><span class="sc-interp">London and Belfast today</span></span>
+        </div>
+        <p style="margin: 0px; padding: 16px 20px; font-size: 15px; line-height: 1.5; color: rgb(223, 226, 236);"><span class="sc-interp">No single authority. Mosques historically followed Morocco or Saudi Arabia; local sighting across the British Isles is growing (ICOUK, the New Crescent Society, Wifaqul Ulama). Eid al-Fitr 2026 split: Saudi-following mosques on Fri 20 Mar, local sighting on Sat 21 Mar.</span></p>
+        <p style="margin: 0px; padding: 16px 20px; font-size: 14.5px; line-height: 1.5; color: rgb(201, 204, 216);"><span class="sc-interp">Calendar: Umm al-Qura, and the location asks at Ramadan and the Eids. The case behind the 29 Ramadan card.</span></p>
+      </div>
+    
+      <div style="display: grid; grid-template-columns: 200px 1fr 360px; border-top: 1px solid rgb(44, 48, 66);">
+        <div style="padding: 16px 20px; display: flex; flex-direction: column; gap: 4px;">
+          <span style="font-size: 16px; font-weight: 600; color: rgb(255, 255, 255);"><span class="sc-interp">Saudi Arabia</span></span>
+          <span style="font-size: 12.5px; color: rgb(170, 179, 240);"><span class="sc-interp">Umm al-Qura</span></span>
+        </div>
+        <p style="margin: 0px; padding: 16px 20px; font-size: 15px; line-height: 1.5; color: rgb(223, 226, 236);"><span class="sc-interp">The Umm al-Qura calendar, calculated and published in advance, is the civil calendar. Ramadan, Shawwal and Dhul Hijjah are declared by the Supreme Court on reported sightings, and can begin a day away from Umm al-Qura.</span></p>
+        <p style="margin: 0px; padding: 16px 20px; font-size: 14.5px; line-height: 1.5; color: rgb(201, 204, 216);"><span class="sc-interp">Built into Android and iOS (islamic-umalqura). The usual default where people follow Saudi Arabia.</span></p>
+      </div>
+    
+      <div style="display: grid; grid-template-columns: 200px 1fr 360px; border-top: 1px solid rgb(44, 48, 66);">
+        <div style="padding: 16px 20px; display: flex; flex-direction: column; gap: 4px;">
+          <span style="font-size: 16px; font-weight: 600; color: rgb(255, 255, 255);"><span class="sc-interp">Morocco</span></span>
+          <span style="font-size: 12.5px; color: rgb(170, 179, 240);"><span class="sc-interp">Local sighting</span></span>
+        </div>
+        <p style="margin: 0px; padding: 16px 20px; font-size: 15px; line-height: 1.5; color: rgb(223, 226, 236);"><span class="sc-interp">The Ministry of Habous and Islamic Affairs announces each month after local sighting; often a day after Saudi Arabia.</span></p>
+        <p style="margin: 0px; padding: 16px 20px; font-size: 14.5px; line-height: 1.5; color: rgb(201, 204, 216);"><span class="sc-interp">A tradition some UK mosques still follow. The adjustment and the moon card cover it.</span></p>
+      </div>
+    
+      <div style="display: grid; grid-template-columns: 200px 1fr 360px; border-top: 1px solid rgb(44, 48, 66);">
+        <div style="padding: 16px 20px; display: flex; flex-direction: column; gap: 4px;">
+          <span style="font-size: 16px; font-weight: 600; color: rgb(255, 255, 255);"><span class="sc-interp">Egypt</span></span>
+          <span style="font-size: 12.5px; color: rgb(170, 179, 240);"><span class="sc-interp">Sighting, checked by calculation</span></span>
+        </div>
+        <p style="margin: 0px; padding: 16px 20px; font-size: 15px; line-height: 1.5; color: rgb(223, 226, 236);"><span class="sc-interp">Dar al-Ifta announces after sighting, using astronomical calculation to reject sightings that aren’t possible.</span></p>
+        <p style="margin: 0px; padding: 16px 20px; font-size: 14.5px; line-height: 1.5; color: rgb(201, 204, 216);"><span class="sc-interp">Not served yet.</span></p>
+      </div>
+    
+      <div style="display: grid; grid-template-columns: 200px 1fr 360px; border-top: 1px solid rgb(44, 48, 66);">
+        <div style="padding: 16px 20px; display: flex; flex-direction: column; gap: 4px;">
+          <span style="font-size: 16px; font-weight: 600; color: rgb(255, 255, 255);"><span class="sc-interp">Pakistan</span></span>
+          <span style="font-size: 12.5px; color: rgb(170, 179, 240);"><span class="sc-interp">Sighting committee</span></span>
+        </div>
+        <p style="margin: 0px; padding: 16px 20px; font-size: 15px; line-height: 1.5; color: rgb(223, 226, 236);"><span class="sc-interp">The Central Ruet-e-Hilal Committee meets on the 29th and announces after sighting.</span></p>
+        <p style="margin: 0px; padding: 16px 20px; font-size: 14.5px; line-height: 1.5; color: rgb(201, 204, 216);"><span class="sc-interp">Not served yet. Many UK families follow relatives’ dates informally.</span></p>
+      </div>
+    
+      <div style="display: grid; grid-template-columns: 200px 1fr 360px; border-top: 1px solid rgb(44, 48, 66);">
+        <div style="padding: 16px 20px; display: flex; flex-direction: column; gap: 4px;">
+          <span style="font-size: 16px; font-weight: 600; color: rgb(255, 255, 255);"><span class="sc-interp">Malaysia, Indonesia, Brunei, Singapore</span></span>
+          <span style="font-size: 12.5px; color: rgb(170, 179, 240);"><span class="sc-interp">MABIMS criteria</span></span>
+        </div>
+        <p style="margin: 0px; padding: 16px 20px; font-size: 15px; line-height: 1.5; color: rgb(223, 226, 236);"><span class="sc-interp">Sighting with a shared visibility criterion. Indonesia’s ministry holds an isbat session; Muhammadiyah calculates in advance and sometimes differs.</span></p>
+        <p style="margin: 0px; padding: 16px 20px; font-size: 14.5px; line-height: 1.5; color: rgb(201, 204, 216);"><span class="sc-interp">Not served yet.</span></p>
+      </div>
+    
+      <div style="display: grid; grid-template-columns: 200px 1fr 360px; border-top: 1px solid rgb(44, 48, 66);">
+        <div style="padding: 16px 20px; display: flex; flex-direction: column; gap: 4px;">
+          <span style="font-size: 16px; font-weight: 600; color: rgb(255, 255, 255);"><span class="sc-interp">North America</span></span>
+          <span style="font-size: 12.5px; color: rgb(170, 179, 240);"><span class="sc-interp">Calculated</span></span>
+        </div>
+        <p style="margin: 0px; padding: 16px 20px; font-size: 15px; line-height: 1.5; color: rgb(223, 226, 236);"><span class="sc-interp">The Fiqh Council of North America and ISNA use a calculated calendar announced in advance; some communities sight locally.</span></p>
+        <p style="margin: 0px; padding: 16px 20px; font-size: 14.5px; line-height: 1.5; color: rgb(201, 204, 216);"><span class="sc-interp">Not served yet.</span></p>
+      </div>
+    
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0px, 1fr)); gap: 28px;">
+    <div style="background: rgb(27, 30, 43); border-radius: 20px; padding: 28px 30px; display: flex; flex-direction: column; gap: 14px;">
+      <h2 style="margin: 0px; font-size: 22px; font-weight: 500; color: rgb(255, 255, 255);">What the designs propose</h2>
+      <ol style="margin: 0px; padding-left: 20px; font-size: 15px; line-height: 1.55; color: rgb(223, 226, 236); display: flex; flex-direction: column; gap: 8px;">
+        <li>Two calculated calendars to choose from: Diyanet and Umm al-Qura. Istanbul starts on Diyanet, London and Belfast on Umm al-Qura; Settings › Hijri date changes it.</li>
+        <li>One adjustment, −2 to +2 days, for anyone whose mosque's date differs.</li>
+        <li>The Hijri day begins at Maghrib by default, as the Islamic day does. Midnight is an option.</li>
+        <li>Where the place's Ramadan and Eids follow a sighting announcement (the UK), on the 29th of Sha'ban, Ramadan and Dhul Qa'dah, from Maghrib, a card asks whether the month has been announced. Each answer fixes that one month boundary and nothing else. The location decides this, not the calendar: Turkey never asks, and at Eid just says Eid Mubarak.</li>
+        <li>Until it's answered, the date doesn't guess: "29 Ramadan · Eid not announced yet".</li>
+        <li>Show dates: Gregorian only, Gregorian first or Hijri first; each widget has its own Calendar choice, "Match the app" by default.</li>
+      </ol>
+    </div>
+    <div style="background: rgb(27, 30, 43); border-radius: 20px; padding: 28px 30px; display: flex; flex-direction: column; gap: 14px;">
+      <h2 style="margin: 0px; font-size: 22px; font-weight: 500; color: rgb(255, 255, 255);">Building it, and open questions</h2>
+      <ul style="margin: 0px; padding-left: 20px; font-size: 15px; line-height: 1.55; color: rgb(223, 226, 236); display: flex; flex-direction: column; gap: 8px;">
+        <li><strong>Umm al-Qura is built in.</strong> <code>Intl.DateTimeFormat</code> with <code>ca-islamic-umalqura</code> runs in Android's WebView and Safari. Following the widgets' rule that TypeScript decides, the payload would carry each day's Hijri date as text, so neither native side computes it.</li>
+        <li><strong>Diyanet is not built in.</strong> No platform ships it. Is its date ever different from Umm al-Qura's? If so it needs a table per year, like the prayer data. Check against Diyanet's yearly "dini günler" list.</li>
+        <li><strong>Month names.</strong> Intl's English names are short ("Jumada II", "Shaʻban") and fit the card; "Jumada al-Akhirah" would need the fit probes to learn a new widest word.</li>
+        <li><strong>Upgrades.</strong> New installs show Both. Should existing users get the new line too, or keep Gregorian until they choose? The theme precedent says don't change an upgrade's look.</li>
+        <li><strong>Reminders.</strong> Could the Ramadan answer also feed a suhur reminder? Out of scope here.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div style="font-size: 13.5px; line-height: 1.6; color: rgb(185, 189, 202); display: flex; flex-direction: column; gap: 4px;">
+    <span style="font-weight: 600; color: rgb(223, 226, 236);">Sources</span>
+    <a href="https://www.thenationalnews.com/news/2026/02/17/will-local-moon-sighting-end-uks-disagreements-over-islamic-calendar">The National, Feb 2026: will local Moon sighting end the UK's disagreements over the Islamic calendar</a>
+    <a href="https://moonsighting.org.uk/publication/news/when-is-ramadan-eid-1447-in-uk.html">ICOUK (moonsighting.org.uk): when is Ramadan and Eid 1447 in the UK</a>
+    <a href="https://secretldn.com/london-eid-2026-moon-sighting-uk/">Secret London: Eid 2026 and UK moon sighting</a>
+    <a href="https://www.ahaber.com.tr/Din/2016/05/30/hicri-takvim-sorunu-nihayet-cozuldu">A Haber, May 2016: the Istanbul congress votes for one Hijri calendar</a>
+    <a href="https://www2.diyanet.gov.tr/DiniYayınlarGenelMudurlugu/DergiDokumanlar/Bulten/2016/bulten_temmuz_2016.pdf">Diyanet bulletin, July 2016</a>
+    <span>Rows for countries the app doesn't serve yet are background knowledge, not checked for this issue.</span>
+  </div></div></div>
+</div>
+</section>
+</main>
+</body>
+</html>
