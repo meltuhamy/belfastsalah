@@ -163,7 +163,9 @@ test.describe("Rajab begins", () => {
     expect(
       await page
         .getByTestId("hijri-earlier")
-        .evaluate((button) => (button as { disabled: boolean }).disabled)
+        .evaluate(
+          (button) => (button as unknown as { disabled: boolean }).disabled
+        )
     ).toBe(true);
 
     // Every place the date appears follows it.
