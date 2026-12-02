@@ -138,26 +138,29 @@ function metaFitsBeside(top: HTMLElement): boolean {
 
 /**
  * A line of the probe as wide as it ever gets: its sample weekday and month
- * swapped for the widest of each, in the calendar the line is written in. The
+ * swapped for the widest of each, in the calendar the line is written in. Only
+ * the main date is written with a weekday, so only it has one to swap. The
  * city and the zone caption have neither and are as wide as they are.
  */
 function lineWidth(meta: HTMLElement, line: Element): number {
-  const width = line.getBoundingClientRect().width;
+  let width = line.getBoundingClientRect().width;
   const weekday = line.querySelector(".PrayerDayCard__fit-weekday");
   const month = line.querySelector(".PrayerDayCard__fit-month");
-  if (weekday == null || month == null) {
+  if (month == null) {
     return width;
   }
   const months = month.closest(".PrayerDayCard__fit-hijri")
     ? ".PrayerDayCard__fit-hijri-months"
     : ".PrayerDayCard__fit-months";
-  return (
-    width -
-    weekday.getBoundingClientRect().width -
-    month.getBoundingClientRect().width +
-    widestOf(meta.querySelectorAll(".PrayerDayCard__fit-weekdays > span")) +
-    widestOf(meta.querySelectorAll(`${months} > span`))
-  );
+  width +=
+    widestOf(meta.querySelectorAll(`${months} > span`)) -
+    month.getBoundingClientRect().width;
+  if (weekday != null) {
+    width +=
+      widestOf(meta.querySelectorAll(".PrayerDayCard__fit-weekdays > span")) -
+      weekday.getBoundingClientRect().width;
+  }
+  return width;
 }
 
 /** How long the outgoing headline takes to leave, in ms; PrayerDayCard.css. */
@@ -639,9 +642,12 @@ const PrayerDayCard: React.FC<Props> = ({
                       <span className="PrayerDayCard__fit-month">Sept</span>
                     </p>
                     {/* The Hijri date, a day that can be 30 days long, in
-                    a month as wide as "Dhu al-Qaʿdah". */}
+                    a month as wide as "Dhu al-Qaʿdah". A weekday only when
+                    it is the main date, as it is written above the other. */}
                     <p className="PrayerDayCard__fit-hijri">
-                      <span className="PrayerDayCard__fit-weekday">Wed</span>
+                      {dates === "hijri-first" && (
+                        <span className="PrayerDayCard__fit-weekday">Wed</span>
+                      )}
                       {" 30 "}
                       <span className="PrayerDayCard__fit-month">Jumada II</span>
                       {" 1448"}
