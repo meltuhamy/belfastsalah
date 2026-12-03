@@ -51,7 +51,12 @@ class SeaHorizonTest {
                     IntArray(2).also { drawn.root.getLocationInWindow(it) }[1]
                 val y = if (kind in byBottom) top + view.height else top
                 val measured = 1 - y.toDouble() / drawn.root.height
-                val set = WidgetRenderer.seaHorizon(kind, size)
+                // The fixture shows the Hijri date under the Gregorian one,
+                // which the tall widget gives a line of its own (MEL-394).
+                val extraLine = listOf(R.id.widget_date_above, R.id.widget_date_other).any {
+                    drawn.root.findViewById<View>(it)?.visibility == View.VISIBLE
+                }
+                val set = WidgetRenderer.seaHorizon(kind, size, kind == WidgetKind.TALL && extraLine)
                 println("Sea horizon $kind $size: measured %.3f, set %.3f".format(measured, set))
                 if (abs(measured - set) > TOLERANCE) {
                     off += "$kind at $size: the edge is at %.2f, the horizon at %.2f"

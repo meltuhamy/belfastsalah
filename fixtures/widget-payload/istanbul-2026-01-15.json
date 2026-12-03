@@ -1,5 +1,5 @@
 {
-  "version": 5,
+  "version": 6,
   "generatedAt": 1768435200000,
   "locationLabel": "Istanbul",
   "skyStyle": "sea",
@@ -7,6 +7,7 @@
     "lat": 41.014,
     "lon": 28.972
   },
+  "hijriDates": "gregorian-first",
   "days": [
     {
       "dateLabel": "Thu 15 Jan",
@@ -34,6 +35,19 @@
         {
           "name": "Isha",
           "time": "19:31"
+        }
+      ],
+      "dates": [
+        {
+          "gregorian": "Thu 15 Jan",
+          "hijri": "26 Rajab",
+          "hijriMain": "Thu 26 Rajab"
+        },
+        {
+          "from": 1768489620000,
+          "gregorian": "Thu 15 Jan",
+          "hijri": "27 Rajab",
+          "hijriMain": "Thu 27 Rajab"
         }
       ],
       "sky": [
@@ -77,6 +91,19 @@
           "time": "19:32"
         }
       ],
+      "dates": [
+        {
+          "gregorian": "Fri 16 Jan",
+          "hijri": "27 Rajab",
+          "hijriMain": "Fri 27 Rajab"
+        },
+        {
+          "from": 1768576080000,
+          "gregorian": "Fri 16 Jan",
+          "hijri": "28 Rajab",
+          "hijriMain": "Fri 28 Rajab"
+        }
+      ],
       "sky": [
         1768531800000,
         1768535400000,
@@ -96,6 +123,19 @@
         "at": 1768424400000,
         "label": "Thu 15 Jan"
       },
+      "dates": [
+        {
+          "gregorian": "Wed 14 Jan",
+          "hijri": "26 Rajab",
+          "hijriMain": "Wed 26 Rajab"
+        },
+        {
+          "from": 1768424400000,
+          "gregorian": "Thu 15 Jan",
+          "hijri": "26 Rajab",
+          "hijriMain": "Thu 26 Rajab"
+        }
+      ],
       "prayers": [
         {
           "name": "Shuruq",
@@ -141,6 +181,19 @@
         "at": 1768510800000,
         "label": "Fri 16 Jan"
       },
+      "dates": [
+        {
+          "gregorian": "Thu 15 Jan",
+          "hijri": "27 Rajab",
+          "hijriMain": "Thu 27 Rajab"
+        },
+        {
+          "from": 1768510800000,
+          "gregorian": "Fri 16 Jan",
+          "hijri": "27 Rajab",
+          "hijriMain": "Fri 27 Rajab"
+        }
+      ],
       "prayers": [
         {
           "name": "Shuruq",

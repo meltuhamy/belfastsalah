@@ -142,6 +142,21 @@ class WidgetSettingsScreenshotTest {
     @Test
     fun tileAtTwoByTwo() = shoot("tile_2x2", WidgetKind.TILE, 170 to 190, light)
 
+    // The Calendar choice (MEL-394): the Hijri date first, and alone. The
+    // default, Gregorian first, is in every other timetable picture.
+    private fun shootDates(name: String, kind: WidgetKind, size: Pair<Int, Int>, calendar: WidgetCalendar) =
+        draw(kind, size, light.copy(calendar = calendar), ONE_PM, PayloadFixture.forJan15Dates("hijri-first"))
+            .backdrop.captureRoboImage("$SCREENSHOTS/$name.png")
+
+    @Test
+    fun wideHijriFirst() = shootDates("wide_hijri_first", WidgetKind.WIDE, 295 to 139, WidgetCalendar.BOTH)
+
+    @Test
+    fun tallHijriFirst() = shootDates("tall_hijri_first", WidgetKind.TALL, 138 to 225, WidgetCalendar.BOTH)
+
+    @Test
+    fun tallHijriOnly() = shootDates("tall_hijri_only", WidgetKind.TALL, 138 to 225, WidgetCalendar.HIJRI)
+
     // Samsung One UI's taller cells (MEL-370): the timetable and the row grow
     // to fill them, and the Sky highlight is a solid block at every hour - a
     // darker one by day and at dusk, a lighter one at night.

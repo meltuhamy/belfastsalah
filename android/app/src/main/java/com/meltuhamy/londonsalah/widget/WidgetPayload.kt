@@ -46,15 +46,75 @@ data class WidgetDay(
      * overnight turns over then, so the row says [dateLabel] until `at` and
      * this after. Null on calendar days.
      */
-    val dateAfter: DateAfter? = null
+    val dateAfter: DateAfter? = null,
+    /**
+     * The row's dates in both calendars, as finished text (MEL-394): the
+     * first from the row's start, each after it from its [WidgetDates.from].
+     * Empty in a payload written before the Hijri date, or by an engine that
+     * cannot count one: then the widget shows the Gregorian date alone.
+     */
+    val dates: List<WidgetDates> = emptyList()
 ) {
     /** The date to show at this instant. */
     fun dateLabelAt(nowMillis: Long): String =
         if (dateAfter != null && nowMillis >= dateAfter.at) dateAfter.label else dateLabel
+
+    /** The row's dates at this instant, or null with none in the payload. */
+    fun datesAt(nowMillis: Long): WidgetDates? =
+        dates.lastOrNull { it.from == null || it.from <= nowMillis } ?: dates.firstOrNull()
+
+    /**
+     * The date lines to show at this instant in `order`: the main one, and
+     * the other calendar's under it or null. With no Hijri dates in the
+     * payload, the Gregorian date alone, whatever was chosen.
+     */
+    fun dateLinesAt(nowMillis: Long, order: DateOrder): Pair<String, String?> {
+        val dates = datesAt(nowMillis) ?: return dateLabelAt(nowMillis) to null
+        return when (order) {
+            DateOrder.GREGORIAN -> dates.gregorian to null
+            DateOrder.GREGORIAN_FIRST -> dates.gregorian to dates.hijri
+            DateOrder.HIJRI_FIRST -> dates.hijri to dates.gregorian
+            DateOrder.HIJRI -> dates.hijriMain to null
+        }
+    }
+
+    /** Every instant on this row at which its date changes. */
+    fun dateTurns(): List<Long> = listOfNotNull(dateAfter?.at) + dates.mapNotNull { it.from }
 }
 
 /** See [WidgetDay.dateAfter]. */
 data class DateAfter(val at: Long, val label: String)
+
+/**
+ * One stretch of a row's dates, from `from` (null for the row's first):
+ * WidgetDates in src/lib/widgetPayload.ts.
+ */
+data class WidgetDates(
+    val from: Long?,
+    /** "Tue 1 Dec" */
+    val gregorian: String,
+    /** "22 Jumada II" */
+    val hijri: String,
+    /** "Tue 22 Jumada II" */
+    val hijriMain: String
+)
+
+/**
+ * Which dates a widget shows, and in which order: the app's Show dates, and
+ * the Hijri date alone, which the app has no setting for.
+ */
+enum class DateOrder {
+    GREGORIAN, GREGORIAN_FIRST, HIJRI_FIRST, HIJRI;
+
+    companion object {
+        /** Settings' Show dates as the payload writes it; Gregorian first if unknown. */
+        fun fromApp(value: String?): DateOrder = when (value) {
+            "gregorian" -> GREGORIAN
+            "hijri-first" -> HIJRI_FIRST
+            else -> GREGORIAN_FIRST
+        }
+    }
+}
 
 data class WidgetPayload(
     val locationLabel: String,
@@ -64,8 +124,13 @@ data class WidgetPayload(
     /** The app's theme's sky; Sky for a payload written before Sea. */
     val skyStyle: WidgetSkyStyle = WidgetSkyStyle.SKY,
     /** The timetable's reference point, where Sea's sky is seen from. */
-    val place: Place? = null
+    val place: Place? = null,
+    /** Settings' Show dates, which "Match the app" follows (MEL-394). */
+    val appDates: DateOrder = DateOrder.GREGORIAN_FIRST
 ) {
+    /** Whether the payload has any Hijri date to show. */
+    val hasHijri: Boolean get() = days.any { it.dates.isNotEmpty() }
+
     /**
      * The sky a Sky widget draws at this instant, or null with no days to
      * draw it from - or none to draw at all, in a payload written before
@@ -99,13 +164,14 @@ data class WidgetPayload(
 
     /**
      * When the widgets next have to be redrawn: the next prayer, or before it
-     * the midnight its night row's date turns over at. Null once the written
-     * window runs out.
+     * an instant its row's date turns at - the midnight a night row's date
+     * turns over at, or the Hijri date's midnight. (Its Maghrib is a prayer
+     * already.) Null once the written window runs out.
      */
     fun nextRedrawAfter(nowMillis: Long): Long? {
         val next = nextAfter(nowMillis) ?: return null
-        val turn = dayOf(next)?.dateAfter?.at
-        return if (turn != null && turn > nowMillis && turn < next.at) turn else next.at
+        val turn = dayOf(next)?.dateTurns()?.filter { it > nowMillis && it < next.at }?.minOrNull()
+        return turn ?: next.at
     }
 
     /** The first prayer still ahead, or null once the written window runs out. */
@@ -141,7 +207,14 @@ data class WidgetPayload(
         }
 
         /** Must match WIDGET_PAYLOAD_VERSION in src/lib/widgetPayload.ts. */
-        const val SUPPORTED_VERSION = 5
+        const val SUPPORTED_VERSION = 6
+
+        /**
+         * The version before the Hijri date: the same shape without `dates`
+         * and `hijriDates`. Still read, as the Gregorian date alone, until
+         * the app is next opened.
+         */
+        const val SEA_VERSION = 5
 
         /** The version before Sea: the painted sky, with no theme or place. */
         const val PRECEDING_VERSION = 4
@@ -165,11 +238,12 @@ data class WidgetPayload(
             return try {
                 val root = JSONObject(json)
                 val version = root.optInt("version", -1)
-                if (version != SUPPORTED_VERSION && version != PRECEDING_VERSION &&
-                    version != SKYLESS_VERSION
+                if (version != SUPPORTED_VERSION && version != SEA_VERSION &&
+                    version != PRECEDING_VERSION && version != SKYLESS_VERSION
                 ) return null
                 val hasSky = version >= PRECEDING_VERSION
-                val hasSea = version == SUPPORTED_VERSION
+                val hasSea = version >= SEA_VERSION
+                val hasHijri = version >= SUPPORTED_VERSION
 
                 val daysJson = root.getJSONArray("days")
                 val days = (0 until daysJson.length()).map { d ->
@@ -186,7 +260,18 @@ data class WidgetPayload(
                         else LongArray(skyJson.length()) { skyJson.getLong(it) },
                         day.optJSONObject("dateAfter")?.let {
                             DateAfter(it.getLong("at"), it.getString("label"))
-                        }
+                        },
+                        if (!hasHijri) emptyList() else day.optJSONArray("dates")?.let { json ->
+                            (0 until json.length()).map { i ->
+                                val d = json.getJSONObject(i)
+                                WidgetDates(
+                                    if (d.has("from")) d.getLong("from") else null,
+                                    d.getString("gregorian"),
+                                    d.getString("hijri"),
+                                    d.getString("hijriMain")
+                                )
+                            }
+                        } ?: emptyList()
                     )
                 }
 
@@ -224,7 +309,10 @@ data class WidgetPayload(
                     upcoming = upcoming,
                     skyColours = skyColours,
                     skyStyle = skyStyle,
-                    place = place
+                    place = place,
+                    appDates = DateOrder.fromApp(
+                        if (hasHijri) root.optString("hijriDates") else null
+                    )
                 )
             } catch (e: JSONException) {
                 null

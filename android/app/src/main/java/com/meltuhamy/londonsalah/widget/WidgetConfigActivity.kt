@@ -4,11 +4,15 @@ import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.os.Bundle
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.RelativeSizeSpan
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.FrameLayout
+import android.widget.RadioButton
 import android.widget.RadioGroup
 import android.widget.SeekBar
 import android.widget.TextView
@@ -49,6 +53,8 @@ class WidgetConfigActivity : Activity() {
     private lateinit var showSection: View
     private lateinit var showLocation: CheckBox
     private lateinit var showDate: CheckBox
+    private lateinit var calendarSection: View
+    private lateinit var calendar: RadioGroup
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -79,6 +85,8 @@ class WidgetConfigActivity : Activity() {
         showSection = findViewById(R.id.config_show_section)
         showLocation = findViewById(R.id.show_location)
         showDate = findViewById(R.id.show_date)
+        calendarSection = findViewById(R.id.config_calendar_section)
+        calendar = findViewById(R.id.config_calendar)
 
         // Only offer what this widget actually draws. The one-row and
         // one-column layouts have room for neither line; the tile has no date.
@@ -87,15 +95,27 @@ class WidgetConfigActivity : Activity() {
             else View.VISIBLE
         showDate.visibility = if (kind == WidgetKind.TILE) View.GONE else View.VISIBLE
 
+        // The Calendar choice is only offered where there is a date to put
+        // it in and a Hijri date to choose: an engine without Umm al-Qura,
+        // or a payload from before it, sends none (MEL-394).
+        val payload = WidgetPayload.parse(WidgetStore.read(this))
+        hasHijri = payload?.hasHijri == true
+        showMatchTheApp(payload?.appDates ?: DateOrder.GREGORIAN_FIRST)
+
         show(WidgetConfig.load(this, appWidgetId))
+        showCalendarSection()
 
         val onChange = RadioGroup.OnCheckedChangeListener { _, _ -> refreshPreview() }
         palette.setOnCheckedChangeListener(onChange)
         text.setOnCheckedChangeListener(onChange)
         accent.setOnCheckedChangeListener(onChange)
         countdown.setOnCheckedChangeListener(onChange)
+        calendar.setOnCheckedChangeListener(onChange)
         showLocation.setOnCheckedChangeListener { _, _ -> refreshPreview() }
-        showDate.setOnCheckedChangeListener { _, _ -> refreshPreview() }
+        showDate.setOnCheckedChangeListener { _, _ ->
+            showCalendarSection()
+            refreshPreview()
+        }
         opacity.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(bar: SeekBar, value: Int, fromUser: Boolean) =
                 refreshPreview()
@@ -110,6 +130,33 @@ class WidgetConfigActivity : Activity() {
 
         findViewById<Button>(R.id.config_save).setOnClickListener { save() }
         showSizeLog()
+    }
+
+    private var hasHijri = false
+
+    private fun showCalendarSection() {
+        calendarSection.visibility =
+            if (hasHijri && kind != WidgetKind.TILE && showDate.isChecked) View.VISIBLE
+            else View.GONE
+    }
+
+    /**
+     * "Match the app", with what that is today under it: what Settings' Show
+     * dates resolves to, as the designs have it.
+     */
+    private fun showMatchTheApp(app: DateOrder) {
+        val subtitle = getString(
+            when (app) {
+                DateOrder.GREGORIAN -> R.string.config_calendar_app_gregorian
+                DateOrder.HIJRI_FIRST -> R.string.config_calendar_app_hijri_first
+                else -> R.string.config_calendar_app_gregorian_first
+            }
+        )
+        val text = SpannableStringBuilder(getString(R.string.config_calendar_app)).append('\n')
+        val start = text.length
+        text.append(subtitle)
+        text.setSpan(RelativeSizeSpan(0.85f), start, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        findViewById<RadioButton>(R.id.calendar_app).text = text
     }
 
     /**
@@ -222,6 +269,14 @@ class WidgetConfigActivity : Activity() {
         opacity.progress = config.opacity
         showLocation.isChecked = config.showLocation
         showDate.isChecked = config.showDate
+        calendar.check(
+            when (config.calendar) {
+                WidgetCalendar.APP -> R.id.calendar_app
+                WidgetCalendar.GREGORIAN -> R.id.calendar_gregorian
+                WidgetCalendar.HIJRI -> R.id.calendar_hijri
+                WidgetCalendar.BOTH -> R.id.calendar_both
+            }
+        )
     }
 
     private fun read() = WidgetConfig(
@@ -250,7 +305,13 @@ class WidgetConfigActivity : Activity() {
             else -> CountdownMode.SECONDS
         },
         showLocation = showLocation.isChecked,
-        showDate = showDate.isChecked
+        showDate = showDate.isChecked,
+        calendar = when (calendar.checkedRadioButtonId) {
+            R.id.calendar_gregorian -> WidgetCalendar.GREGORIAN
+            R.id.calendar_hijri -> WidgetCalendar.HIJRI
+            R.id.calendar_both -> WidgetCalendar.BOTH
+            else -> WidgetCalendar.APP
+        }
     )
 
     private fun save() {

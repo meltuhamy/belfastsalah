@@ -49,6 +49,23 @@
             android:textSize="24sp"
             android:textStyle="bold" />
 
+        <!--
+          The Hijri date, on a line of its own above the place and the
+          Gregorian date when it comes first (MEL-394): there is no room for
+          it beside the place. Gone otherwise; the Sea horizon counts it
+          (WidgetRenderer.seaHorizon).
+        -->
+        <TextView
+            android:id="@+id/widget_date_above"
+            android:text="27 Shaʿban"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="end"
+            android:maxLines="1"
+            android:textColor="@color/widget_text_secondary"
+            android:textSize="12sp"
+            android:visibility="gone" />
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -73,6 +90,21 @@
                 android:textColor="@color/widget_text_secondary"
                 android:textSize="12sp" />
         </LinearLayout>
+
+        <!--
+          The Hijri date under the Gregorian one, when it comes second
+          (MEL-394). Gone otherwise; the Sea horizon counts it.
+        -->
+        <TextView
+            android:id="@+id/widget_date_other"
+            android:text="27 Shaʿban"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="end"
+            android:maxLines="1"
+            android:textColor="@color/widget_text_secondary"
+            android:textSize="12sp"
+            android:visibility="gone" />
 
         <LinearLayout
             android:layout_width="match_parent"

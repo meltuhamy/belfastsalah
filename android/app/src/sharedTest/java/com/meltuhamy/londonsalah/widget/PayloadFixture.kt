@@ -41,6 +41,23 @@ object PayloadFixture {
     const val TOMORROW_DATE = "Fri 16 Jan"
 
     /**
+     * The Hijri dates the app writes for these days (MEL-394), Umm al-Qura's:
+     * the 15th is 26 Rajab 1447, and 27 Rajab from its Maghrib - the
+     * widgets leave out the year. None of them is in any layout's sample
+     * text, which says 27 Shaʿban.
+     */
+    const val HIJRI = "26 Rajab"
+    const val HIJRI_AFTER_MAGHRIB = "27 Rajab"
+    const val TOMORROW_HIJRI_AFTER_MAGHRIB = "28 Rajab"
+
+    /**
+     * The widest Hijri date there is, for the fit checks: the longest month
+     * name on its 30th, beside the widest weekday.
+     */
+    const val WIDEST_HIJRI = "30 Dhu al-Qaʿdah"
+    const val WIDEST_HIJRI_MAIN = "Wed $WIDEST_HIJRI"
+
+    /**
      * The row the app writes between the 15th's Isha and the 16th's Fajr: the
      * evening's passed prayers, with the Fajr being waited for last. The date
      * stays the evening's; the widget only highlights the last cell.
@@ -160,12 +177,37 @@ object PayloadFixture {
     fun forJan15(): String = jan15(sea = false)
 
     /**
+     * The 15th with the app's Show dates set to `appDates` - "gregorian",
+     * "gregorian-first" or "hijri-first" - and, with `widest`, every Hijri
+     * date the widest there is.
+     */
+    fun forJan15Dates(appDates: String, widest: Boolean = false): String =
+        jan15(sea = false, appDates = appDates, widest = widest)
+
+    /** The 15th as an app with no Hijri date writes it: no `dates` at all. */
+    fun forJan15WithoutHijri(): String = jan15(sea = false, hijri = false)
+
+    /**
      * The 15th as the app writes it on Sea: the real sky, seen from London's
      * reference point (src/lib/realSky.ts's SKY_PLACES).
      */
     fun forJan15Sea(): String = jan15(sea = true)
 
-    private fun jan15(sea: Boolean): String {
+    /** A stretch of a row's dates, as the app writes it. */
+    private fun dates(gregorian: String, hijri: String, from: Long? = null, widest: Boolean) =
+        Dates(
+            from,
+            gregorian,
+            if (widest) WIDEST_HIJRI else hijri,
+            if (widest) WIDEST_HIJRI_MAIN else "${gregorian.substringBefore(" ")} $hijri"
+        )
+
+    private fun jan15(
+        sea: Boolean,
+        appDates: String = "gregorian-first",
+        widest: Boolean = false,
+        hijri: Boolean = true
+    ): String {
         val upcoming = NAMES.indices.map { i ->
             Upcoming(NAMES[i], on15th(TIMES[i]), TIMES[i], day = 0)
         } + listOf(
@@ -175,14 +217,39 @@ object PayloadFixture {
                 Upcoming(NAMES[i], on16th(TOMORROW_TIMES[i]), TOMORROW_TIMES[i], day = 1)
             }.toTypedArray()
         )
+        fun d(vararg dates: Dates) = if (hijri) dates.toList() else emptyList()
         return json(
             listOf(
-                Day(DATE, NAMES, TIMES, SKY_15TH),
-                Day(TOMORROW_DATE, NAMES, TOMORROW_TIMES, SKY_16TH),
-                Day(DATE, NIGHT_NAMES, NIGHT_TIMES, SKY_16TH, MIDNIGHT_16TH to TOMORROW_DATE)
+                Day(
+                    DATE, NAMES, TIMES, SKY_15TH,
+                    dates = d(
+                        dates(DATE, HIJRI, widest = widest),
+                        dates(DATE, HIJRI_AFTER_MAGHRIB, on15th(TIMES[MAGHRIB]), widest)
+                    )
+                ),
+                Day(
+                    TOMORROW_DATE, NAMES, TOMORROW_TIMES, SKY_16TH,
+                    dates = d(
+                        dates(TOMORROW_DATE, HIJRI_AFTER_MAGHRIB, widest = widest),
+                        dates(
+                            TOMORROW_DATE, TOMORROW_HIJRI_AFTER_MAGHRIB,
+                            on16th(TOMORROW_TIMES[MAGHRIB]), widest
+                        )
+                    )
+                ),
+                // The night keeps the date that turned at Maghrib; its
+                // Gregorian date turns at the reader's midnight.
+                Day(
+                    DATE, NIGHT_NAMES, NIGHT_TIMES, SKY_16TH, MIDNIGHT_16TH to TOMORROW_DATE,
+                    dates = d(
+                        dates(DATE, HIJRI_AFTER_MAGHRIB, widest = widest),
+                        dates(TOMORROW_DATE, HIJRI_AFTER_MAGHRIB, MIDNIGHT_16TH, widest)
+                    )
+                )
             ),
             upcoming,
-            sea
+            sea,
+            appDates
         )
     }
 
@@ -229,17 +296,37 @@ object PayloadFixture {
         val times: List<String>,
         val sky: List<Long>,
         /** A night row's date from the reader's midnight on, as the payload writes it. */
-        val after: Pair<Long, String>? = null
+        val after: Pair<Long, String>? = null,
+        /** The row's dates in both calendars (MEL-394). */
+        val dates: List<Dates> = emptyList()
     )
 
-    private fun json(days: List<Day>, upcoming: List<Upcoming>, sea: Boolean = false): String {
-        val dayJson = days.joinToString(",") { (date, names, times, sky, after) ->
+    private data class Dates(
+        val from: Long?,
+        val gregorian: String,
+        val hijri: String,
+        val hijriMain: String
+    )
+
+    private fun json(
+        days: List<Day>,
+        upcoming: List<Upcoming>,
+        sea: Boolean = false,
+        appDates: String = "gregorian-first"
+    ): String {
+        val dayJson = days.joinToString(",") { (date, names, times, sky, after, dates) ->
             val prayers = names.indices.joinToString(",") { i ->
                 """{"name":"${names[i]}","time":"${times[i]}"}"""
             }
             val dateAfter =
                 after?.let { (at, label) -> ""","dateAfter":{"at":$at,"label":"$label"}""" } ?: ""
-            """{"dateLabel":"$date"$dateAfter,"prayers":[$prayers],"sky":[${sky.joinToString(",")}]}"""
+            val datesJson = if (dates.isEmpty()) "" else ""","dates":[""" +
+                dates.joinToString(",") { d ->
+                    val from = d.from?.let { """"from":$it,""" } ?: ""
+                    """{$from"gregorian":"${d.gregorian}",""" +
+                        """"hijri":"${d.hijri}","hijriMain":"${d.hijriMain}"}"""
+                } + "]"
+            """{"dateLabel":"$date"$dateAfter,"prayers":[$prayers]$datesJson,"sky":[${sky.joinToString(",")}]}"""
         }
         val next = upcoming.joinToString(",") { (name, at, time, day) ->
             """{"name":"$name","at":$at,"time":"$time","day":$day}"""
@@ -251,6 +338,7 @@ object PayloadFixture {
               "locationLabel": "$LOCATION",
               "skyStyle": "${if (sea) "sea" else "sky"}",
               "place": ${if (sea) """{"lat":51.5073,"lon":-0.12755}""" else "null"},
+              "hijriDates": "$appDates",
               "days": [$dayJson],
               "upcoming": [$next],
               "skyColours": $SKY_COLOURS

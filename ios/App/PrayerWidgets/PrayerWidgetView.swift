@@ -504,12 +504,13 @@ private struct NextPill: View {
  */
 func stripCellOpacity(isNext: Bool, fade: Double = SkyState.stripFade) -> Double { isNext ? 1 : fade }
 
-/** "London · Thu 15 Jan", or whichever half is wanted, or nothing. */
+/**
+ * The lock screen's line under the countdown: "London · 22 Jumada II", or
+ * whichever half is wanted, or nothing. The Gregorian date is left to the
+ * lock screen's own clock; the Hijri date is not there (MEL-394).
+ */
 private func placeLine(_ times: PrayerEntry.Times, _ settings: WidgetSettings) -> String? {
-    let parts = [
-        settings.showLocation ? times.location : nil,
-        settings.showDate ? times.dateLabel : nil,
-    ].compactMap { $0 }
+    let parts = [settings.showLocation ? times.location : nil, times.hijriLabel].compactMap { $0 }
     return parts.isEmpty ? nil : parts.joined(separator: " · ")
 }
 
@@ -571,6 +572,9 @@ private struct SmallContent: View {
             }
             if settings.showDate {
                 Text(times.dateLabel).font(.caption).foregroundStyle(colors.secondary).fitProbe("date")
+                if let other = times.otherDate {
+                    Text(other).font(.caption).foregroundStyle(colors.secondary).fitProbe("date.other")
+                }
             }
         }
         .lineLimit(1)
@@ -603,6 +607,10 @@ private struct Header: View {
                 if settings.showDate {
                     Text(times.dateLabel).font(.caption)
                         .foregroundStyle(colors.secondary).fitProbe("date")
+                    if let other = times.otherDate {
+                        Text(other).font(.caption)
+                            .foregroundStyle(colors.secondary).fitProbe("date.other")
+                    }
                 }
             }
         }
@@ -696,8 +704,8 @@ private struct RectangularContent: View {
             Countdown(times: times, mode: settings.countdown)
                 .font(.title3.weight(.semibold))
                 .monospacedDigit()
-            if settings.showLocation {
-                Text(times.location).font(.caption).foregroundStyle(.secondary).fitProbe("location")
+            if let line = placeLine(times, settings) {
+                Text(line).font(.caption).foregroundStyle(.secondary).fitProbe("location")
             }
         }
         .lineLimit(1)
@@ -736,13 +744,15 @@ private struct InlineContent: View {
     let settings: WidgetSettings
 
     var body: some View {
+        // "Fajr 6:32 · 22 Jumada II", when the Calendar shows the Hijri date.
+        let hijri = times.hijriLabel.map { " · \($0)" } ?? ""
         switch settings.countdown {
         case .seconds:
-            Text("\(times.nextName) in ") + Text(times.nextAt, style: .timer)
+            Text("\(times.nextName) in ") + Text(times.nextAt, style: .timer) + Text(hijri)
         case .minutes:
-            Text("\(times.nextName) in \(minutesText(times.minutesLeft))")
+            Text("\(times.nextName) in \(minutesText(times.minutesLeft))\(hijri)")
         case .time, .none:
-            Text("\(times.nextName) \(times.nextTime)")
+            Text("\(times.nextName) \(times.nextTime)\(hijri)")
         }
     }
 }

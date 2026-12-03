@@ -30,8 +30,18 @@ struct PrayerEntry: TimelineEntry {
 
     struct Times: Equatable {
         let location: String
-        /** The day of the next prayer, e.g. "Thu 15 Jan". */
+        /**
+         * The day of the next prayer, e.g. "Thu 15 Jan" - or its Hijri date
+         * when that comes first (MEL-394).
+         */
         let dateLabel: String
+        /** The other calendar's date, under it, when both are shown. */
+        var otherDate: String? = nil
+        /**
+         * The Hijri date alone, "22 Jumada II", for the lock screen, which
+         * has room for nothing longer; nil when the Calendar shows none.
+         */
+        var hijriLabel: String? = nil
         /** That day's six, as display strings. */
         let prayers: [WidgetPrayer]
         /** Which of `prayers` is next; nil if its name is not among them. */
@@ -109,12 +119,13 @@ enum PrayerTimeline {
         for upcoming in payload.upcoming[first...] {
             guard payload.days.indices.contains(upcoming.day) else { break }
             let day = payload.days[upcoming.day]
-            // A night row's date turns over at the reader's midnight: an entry
-            // then, whatever else falls between.
-            let turn = day.dateAfter.map(\.date)
+            // A row's date turns at the reader's midnight overnight, and its
+            // Hijri date at Maghrib - a prayer, so an entry already - or at
+            // the place's midnight: an entry then, whatever else falls
+            // between.
+            let turns = day.dateTurns
             func turnsBetween(_ from: Date, _ to: Date) -> Date? {
-                guard let turn, from < turn, turn < to else { return nil }
-                return turn
+                turns.filter { from < $0 && $0 < to }.min()
             }
 
             if settings.countdown == .minutes {
@@ -150,10 +161,12 @@ enum PrayerTimeline {
                 let left = minutesLeft(from: start, to: upcoming.date)
                 entries.append(entry(start, settings, payload, day, upcoming, left))
                 if entries.count >= limit { return (entries, .atEnd) }
-                if let turn = turnsBetween(start, upcoming.date) {
+                var moment = start
+                while let turn = turnsBetween(moment, upcoming.date) {
                     entries.append(entry(turn, settings, payload, day, upcoming,
                                          minutesLeft(from: turn, to: upcoming.date)))
                     if entries.count >= limit { return (entries, .atEnd) }
+                    moment = turn
                 }
             }
             start = upcoming.date
@@ -182,12 +195,16 @@ enum PrayerTimeline {
         _ next: WidgetUpcoming,
         _ minutesLeft: Int
     ) -> PrayerEntry {
-        PrayerEntry(
+        let order = settings.calendar.order(app: payload.hijriDates)
+        let dates = day.dateLines(at: date, order)
+        return PrayerEntry(
             date: date,
             settings: settings,
             content: .times(PrayerEntry.Times(
                 location: payload.locationLabel,
-                dateLabel: day.dateLabel(at: date),
+                dateLabel: dates.main,
+                otherDate: dates.other,
+                hijriLabel: day.hijriLabel(at: date, order),
                 prayers: day.prayers,
                 nextIndex: day.prayers.firstIndex { $0.name == next.name },
                 nextName: next.name,

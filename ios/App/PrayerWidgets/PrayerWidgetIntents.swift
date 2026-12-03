@@ -44,6 +44,20 @@ enum BackgroundOption: String, AppEnum {
     var palette: WidgetSettings.Palette { WidgetSettings.Palette(rawValue: rawValue)! }
 }
 
+enum CalendarOption: String, AppEnum {
+    case app, gregorian, hijri, both
+
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Calendar"
+    // Plain titles: App Intents reads these at build time, so "Match the
+    // app" cannot say what the app's Show dates is today, as Android's
+    // appearance screen does.
+    static let caseDisplayRepresentations: [CalendarOption: DisplayRepresentation] = [
+        .app: "Match the app", .gregorian: "Gregorian", .hijri: "Hijri", .both: "Both",
+    ]
+
+    var calendar: WidgetSettings.DateCalendar { WidgetSettings.DateCalendar(rawValue: rawValue)! }
+}
+
 /** An intent the shared timeline provider can turn into settings. */
 protocol SettingsIntent: WidgetConfigurationIntent {
     var settings: WidgetSettings { get }
@@ -69,6 +83,9 @@ struct HomeScreenWidgetIntent: SettingsIntent {
     @Parameter(title: "Show date", default: true)
     var showDate: Bool
 
+    @Parameter(title: "Calendar", default: .app)
+    var calendar: CalendarOption
+
     init() {}
 
     var settings: WidgetSettings {
@@ -77,14 +94,17 @@ struct HomeScreenWidgetIntent: SettingsIntent {
             accent: highlight.accent,
             countdown: countdown.countdown,
             showLocation: showLocation,
-            showDate: showDate
+            showDate: showDate,
+            calendar: calendar.calendar
         )
     }
 }
 
 /**
  * For the lock screen: no colours, because iOS tints lock screen widgets
- * itself, and no date - there is no room for one beside the clock.
+ * itself, and no Gregorian date - there is no room for one beside the clock.
+ * The Hijri date, though, short as it is, when the Calendar shows one
+ * (MEL-394): "Fajr 6:32 · 22 Jumada II".
  */
 struct LockScreenWidgetIntent: SettingsIntent {
     static let title: LocalizedStringResource = "Next prayer"
@@ -96,6 +116,9 @@ struct LockScreenWidgetIntent: SettingsIntent {
     @Parameter(title: "Show city", default: true)
     var showLocation: Bool
 
+    @Parameter(title: "Calendar", default: .app)
+    var calendar: CalendarOption
+
     init() {}
 
     var settings: WidgetSettings {
@@ -103,7 +126,8 @@ struct LockScreenWidgetIntent: SettingsIntent {
             accent: nil,
             countdown: countdown.countdown,
             showLocation: showLocation,
-            showDate: false
+            showDate: false,
+            calendar: calendar.calendar
         )
     }
 }

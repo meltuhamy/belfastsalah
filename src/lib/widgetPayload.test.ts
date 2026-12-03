@@ -409,3 +409,109 @@ describe("the upcoming list", () => {
     expect(payload.upcoming.length).toBeGreaterThan(6 * 29);
   });
 });
+
+describe("the Hijri date (MEL-394)", () => {
+  // Umm al-Qura, London's own: Shaʿban 1447 began on 20 January 2026, so
+  // 15 February is its 27th, and the 28th from that evening's Maghrib -
+  // 17:19 on the timetable.
+  const MAGHRIB_15_FEB = Date.parse("2026-02-15T17:19:00Z");
+
+  it("Should tell the widgets which dates Settings shows", async () => {
+    const payload = (await buildWidgetPayload(
+      settingsWith({ hijriDates: "hijri-first" }),
+      MORNING
+    ))!;
+    expect(payload.hijriDates).toEqual("hijri-first");
+  });
+
+  it("Should write the day's dates as finished text, turning at Maghrib", async () => {
+    const payload = (await buildWidgetPayload(settingsWith(), MORNING))!;
+    expect(payload.days[0].dates).toEqual([
+      {
+        gregorian: "Sun 15 Feb",
+        hijri: "27 Shaʿban",
+        hijriMain: "Sun 27 Shaʿban",
+      },
+      {
+        from: MAGHRIB_15_FEB,
+        gregorian: "Sun 15 Feb",
+        hijri: "28 Shaʿban",
+        hijriMain: "Sun 28 Shaʿban",
+      },
+    ]);
+  });
+
+  it("Should not turn the day at Maghrib when it is set to turn at midnight", async () => {
+    const payload = (await buildWidgetPayload(
+      settingsWith({ hijriDayStart: "midnight" }),
+      MORNING
+    ))!;
+    expect(payload.days[0].dates?.map((d) => d.hijri)).toEqual(["27 Shaʿban"]);
+  });
+
+  it("Should follow the calendar and the adjustment", async () => {
+    const payload = (await buildWidgetPayload(
+      settingsWith({ hijriAdjustment: 1 }),
+      MORNING
+    ))!;
+    expect(payload.days[0].dates?.[0].hijri).toEqual("28 Shaʿban");
+  });
+
+  it("Should keep the turned date overnight, and turn the Gregorian at midnight", async () => {
+    const at = Date.parse("2026-02-15T20:00:00Z");
+    const payload = (await buildWidgetPayload(settingsWith(), new Date(at)))!;
+    const next = payload.upcoming.find((u) => u.at > at)!;
+    expect(payload.days[next.day].dates).toEqual([
+      {
+        gregorian: "Sun 15 Feb",
+        hijri: "28 Shaʿban",
+        hijriMain: "Sun 28 Shaʿban",
+      },
+      {
+        from: Date.parse("2026-02-16T00:00:00Z"),
+        gregorian: "Mon 16 Feb",
+        hijri: "28 Shaʿban",
+        hijriMain: "Mon 28 Shaʿban",
+      },
+    ]);
+  });
+
+  it("Should turn the night's Hijri date at the place's midnight when set to", async () => {
+    const at = Date.parse("2026-02-15T20:00:00Z");
+    const payload = (await buildWidgetPayload(
+      settingsWith({ hijriDayStart: "midnight" }),
+      new Date(at)
+    ))!;
+    const next = payload.upcoming.find((u) => u.at > at)!;
+    expect(
+      payload.days[next.day].dates?.map((d) => [d.from, d.gregorian, d.hijri])
+    ).toEqual([
+      [undefined, "Sun 15 Feb", "27 Shaʿban"],
+      [Date.parse("2026-02-16T00:00:00Z"), "Mon 16 Feb", "28 Shaʿban"],
+    ]);
+  });
+
+  it("Should turn Istanbul's date at its own Maghrib, in Diyanet's calendar", async () => {
+    // Diyanet's Jumada II 1448 begins a day before Umm al-Qura's
+    // (hijriDiyanetDeltas.ts), on 10 November 2026; Maghrib on 1 December
+    // is 17:44 in Istanbul.
+    const payload = (await buildWidgetPayload(
+      settingsWith({ location: PrayerLocation.Istanbul }),
+      new Date("2026-12-01T09:00:00Z")
+    ))!;
+    expect(
+      payload.days[0].dates?.map((d) => [d.from, d.hijriMain])
+    ).toEqual([
+      [undefined, "Tue 22 Jumada II"],
+      [Date.parse("2026-12-01T14:44:00Z"), "Tue 23 Jumada II"],
+    ]);
+  });
+
+  it("Should give every row its dates", async () => {
+    const payload = (await buildWidgetPayload(settingsWith(), MORNING))!;
+    for (const day of payload.days) {
+      expect(day.dates?.[0].gregorian).toEqual(day.dateLabel);
+      expect(day.dates?.[0].from).toBeUndefined();
+    }
+  });
+});

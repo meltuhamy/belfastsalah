@@ -212,6 +212,9 @@ Things that will bite:
 - **The Sky highlight is a solid block, white text on it**: darker than the
   sky, or lighter at night, where darker would not show
   (`WidgetConfig.accentDrawable`).
+- **The date can be in two calendars** (MEL-394): the payload's `dates`,
+  picked by each widget's Calendar choice. See "The Hijri date" - "On the
+  widgets"; the tall widget lays it out differently from the wide one.
 - **The emulator job builds `:app` only.** The root project's test APKs
   include Capacitor's own modules, and the Cordova plugins module does not
   assemble.
@@ -247,6 +250,10 @@ itself still runs on 15.
   `PrayerTimeline`; the system ticks `Text(_, style: .timer)` in between.
   The minutes countdown has no live text style, so in that mode there is an
   entry a minute, capped per timeline.
+- **The date can be in two calendars** (MEL-394), from the payload's
+  `dates`: Edit Widget's Calendar, on both widgets, picks which
+  (`WidgetSettings.calendar`, resolved against the payload's `hijriDates` in
+  `PrayerTimeline`). See "The Hijri date" - "On the widgets".
 - **The views take the family and colour scheme as parameters**
   (`PrayerWidgetContent`). Outside WidgetKit neither can be set through the
   environment, so a view that read them could only be tested one way.
@@ -612,6 +619,40 @@ generated but Diyanet's few deltas.
   Next 7 days, no Hijri section in settings, and `/settings/hijri` redirects
   to settings (`e2e/hijri.spec.ts` stubs the engine to check it). Stored
   settings are kept, so the date appears if a WebView update adds it.
+
+### On the widgets
+
+Every timetable widget and the lock screen's Next prayer show the Hijri date
+too (MEL-394), from text in the payload: no Hijri maths in Kotlin or Swift.
+
+- **The payload's `dates`**, on each row of `days`, payload version 6: the
+  row's dates in both calendars as finished text (`gregorian` "Tue 1 Dec",
+  `hijri` "22 Jumada II", `hijriMain` "Tue 22 Jumada II"; no Hijri year),
+  the first from the row's start and each after it from its `from`. A new
+  stretch starts wherever either calendar turns while the row is on show:
+  the place's Maghrib (`hijriDay`, as the day card), the place's midnight
+  when set to turn then, a night row's Gregorian date at the reader's
+  midnight. Android redraws at each (`nextRedrawAfter`) and iOS adds an
+  entry. No Umm al-Qura, no `dates`, and the widgets show the Gregorian date
+  alone - as from a version 5 payload, which is still read.
+- **The Calendar choice** is the widget's own: Match the app (the default),
+  Gregorian, Hijri, Both - on Android's appearance screen (`WidgetCalendar`,
+  hidden with no Hijri dates or no date) and in iOS's Edit Widget
+  (`CalendarOption`, both intents). Match the app follows `hijriDates`, the
+  payload's copy of Settings' Show dates; Both takes the app's order.
+- **Hijri first on a widget is "22 Jumada II" over "Tue 1 Dec"**, not the
+  card's weekday-first Hijri line: "Wed 30 Dhu al-Qaʿdah" did not fit beside
+  the wide widget's countdown at 2x. Hijri alone is `hijriMain`.
+- **The tall widget gives the Hijri date a line of its own** (above the
+  place when first, below when second): "London" and "30 Dhu al-Qaʿdah" do
+  not fit its 138dp. That line costs its rows height, so with it the cap is
+  `WidgetTextScale.TALL_TWO_DATES_CAP`, and the Sea horizon moves down
+  (`seaHorizon`'s `extraDateLine`).
+- **The lock screen** shows the Hijri date only, since its clock already
+  says the Gregorian one: "Fajr 6:32 · 22 Jumada II" inline, beside the city
+  on the rectangular one.
+- The fit checks draw the widest month, "30 Dhu al-Qaʿdah", in each order
+  (`PayloadFixture.forJan15Dates(widest = true)`, `Fixture.entry(widestHijri:)`).
 
 Settings has a Hijri calendar section, between Prayer time settings and
 Notifications: "Show dates" (Gregorian only, Gregorian first, Hijri first -

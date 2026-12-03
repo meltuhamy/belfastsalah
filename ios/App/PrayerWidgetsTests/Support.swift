@@ -20,6 +20,14 @@ enum Fixture {
     static let nightTimes = ["07:57", "12:15", "14:02", "16:24", "18:01", "06:19"]
     static let date = "Thu 15 Jan"
     static let tomorrowDate = "Fri 16 Jan"
+    /**
+     * The 15th's Hijri date, Umm al-Qura's, and the 27th from its Maghrib
+     * (MEL-394). The widgets leave out the year.
+     */
+    static let hijri = "26 Rajab"
+    static let hijriAfterMaghrib = "27 Rajab"
+    /** The widest Hijri date there is: the longest month on its 30th. */
+    static let widestHijri = "30 Dhu al-Qaʿdah"
 
     static func json(_ name: String) -> String {
         let bundle = Bundle(for: BundleToken.self)
@@ -35,10 +43,31 @@ enum Fixture {
      * The payloads are written on Sea, the app's default theme. `painted`
      * reads one as the Sky theme writes it, for the painted sky's tests.
      */
-    static func payload(_ name: String = "london-2026-01-15", painted: Bool = false) -> WidgetPayload {
+    static func payload(
+        _ name: String = "london-2026-01-15",
+        painted: Bool = false,
+        appDates: DateOrder? = nil,
+        widestHijri: Bool = false
+    ) -> WidgetPayload {
         var text = json(name)
         if painted {
             text = text.replacingOccurrences(of: "\"skyStyle\": \"sea\"", with: "\"skyStyle\": \"sky\"")
+        }
+        // Settings' Show dates, as the app would have written it.
+        if let appDates {
+            text = text.replacingOccurrences(
+                of: "\"hijriDates\": \"gregorian-first\"", with: "\"hijriDates\": \"\(appDates.rawValue)\""
+            )
+        }
+        // Every Hijri date the widest there is, for the fit checks.
+        if widestHijri {
+            text = text
+                .replacingOccurrences(
+                    of: #""hijri": "[^"]*""#, with: "\"hijri\": \"\(widestHijri)\"",
+                    options: .regularExpression)
+                .replacingOccurrences(
+                    of: #""hijriMain": "[^"]*""#, with: "\"hijriMain\": \"Wed \(widestHijri)\"",
+                    options: .regularExpression)
         }
         guard let payload = WidgetPayload.parse(text) else {
             fatalError("\(name).json did not parse - has the payload version moved on?")
@@ -73,10 +102,16 @@ enum Fixture {
         at now: Date = onePM,
         settings: WidgetSettings = WidgetSettings(),
         payload: String = "london-2026-01-15",
-        painted: Bool = false
+        painted: Bool = false,
+        appDates: DateOrder? = nil,
+        widestHijri: Bool = false
     ) -> PrayerEntry {
         PrayerTimeline.build(
-            payload: Fixture.payload(payload, painted: painted), now: now, settings: settings
+            payload: Fixture.payload(
+                payload, painted: painted, appDates: appDates, widestHijri: widestHijri
+            ),
+            now: now,
+            settings: settings
         ).entries[0]
     }
 }

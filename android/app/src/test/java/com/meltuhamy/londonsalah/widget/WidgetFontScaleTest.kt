@@ -82,8 +82,12 @@ class WidgetFontScaleTest {
             for (size in kindSizes) {
                 for ((now, clock) in worstCases) {
                     for (mode in CountdownMode.values()) {
+                        // The widest Hijri date under the Gregorian one, and
+                        // as the main date over it (MEL-394).
                         for (payload in listOf(
-                            PayloadFixture.forJan15(), PayloadFixture.forJan15TwelveHour()
+                            PayloadFixture.forJan15(), PayloadFixture.forJan15TwelveHour(),
+                            PayloadFixture.forJan15Dates("gregorian-first", widest = true),
+                            PayloadFixture.forJan15Dates("hijri-first", widest = true)
                         )) {
                             check(kind, size, now, clock, mode, payload)
                         }

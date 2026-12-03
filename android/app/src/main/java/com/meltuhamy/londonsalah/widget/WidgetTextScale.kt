@@ -34,6 +34,12 @@ object WidgetTextScale {
      * to give: the one-cell column's "18:00" runs out of height first, the
      * wide widget's "Maghrib" out of width.
      */
+    /**
+     * The tall widget's cap when it shows the Hijri date on a line of its
+     * own (MEL-394): the line comes out of its six rows' height.
+     */
+    const val TALL_TWO_DATES_CAP = 1.05f
+
     fun cap(kind: WidgetKind): Float = when (kind) {
         WidgetKind.TILE -> 1.2f
         WidgetKind.COMPACT -> 1.3f

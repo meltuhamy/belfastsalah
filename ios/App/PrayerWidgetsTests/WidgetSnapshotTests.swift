@@ -82,6 +82,15 @@ final class WidgetSnapshotTests: XCTestCase {
         snapshot(entry, .systemMedium, named: "medium")
     }
 
+    /** The Calendar choice (MEL-394): the Hijri date first, and alone. */
+    func testCalendars() {
+        let hijriFirst = Fixture.entry(settings: WidgetSettings(calendar: .both), appDates: .hijriFirst)
+        let hijriOnly = Fixture.entry(settings: WidgetSettings(calendar: .hijri))
+        snapshot(hijriFirst, .systemSmall, named: "small-hijri-first")
+        snapshot(hijriFirst, .systemMedium, named: "medium-hijri-first")
+        snapshot(hijriOnly, .systemMedium, named: "medium-hijri-only")
+    }
+
     func testAfterIsha() {
         snapshot(Fixture.entry(at: Fixture.afterIsha), .systemLarge, named: "large")
     }

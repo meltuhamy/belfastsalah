@@ -1,7 +1,9 @@
 package com.meltuhamy.londonsalah.widget
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -213,6 +215,93 @@ class WidgetPayloadTest {
         val atFajr = payload.nextAfter(PayloadFixture.on15th("06:19") + 24 * 60 * 60 * 1000)!!
         assertEquals("Shuruq", atFajr.name)
         assertEquals(PayloadFixture.TOMORROW_TIMES, payload.dayOf(atFajr)!!.prayers.map { it.time })
+    }
+
+    @Test
+    fun `reads the dates in both calendars, turning at Maghrib (MEL-394)`() {
+        val payload = WidgetPayload.parse(PayloadFixture.forJan15Dates("hijri-first"))!!
+        assertEquals(DateOrder.HIJRI_FIRST, payload.appDates)
+        assertTrue(payload.hasHijri)
+
+        val day = payload.days[0]
+        val maghrib = PayloadFixture.on15th(PayloadFixture.TIMES[PayloadFixture.MAGHRIB])
+        assertEquals(
+            PayloadFixture.DATE to PayloadFixture.HIJRI,
+            day.dateLinesAt(PayloadFixture.ONE_PM, DateOrder.GREGORIAN_FIRST)
+        )
+        assertEquals(
+            PayloadFixture.DATE to PayloadFixture.HIJRI_AFTER_MAGHRIB,
+            day.dateLinesAt(maghrib, DateOrder.GREGORIAN_FIRST)
+        )
+        // Hijri first keeps the weekday on the Gregorian line.
+        assertEquals(
+            PayloadFixture.HIJRI to PayloadFixture.DATE,
+            day.dateLinesAt(PayloadFixture.ONE_PM, DateOrder.HIJRI_FIRST)
+        )
+        assertEquals(
+            "Thu ${PayloadFixture.HIJRI}" to null,
+            day.dateLinesAt(PayloadFixture.ONE_PM, DateOrder.HIJRI)
+        )
+        assertEquals(
+            PayloadFixture.DATE to null,
+            day.dateLinesAt(PayloadFixture.ONE_PM, DateOrder.GREGORIAN)
+        )
+        // Maghrib is a prayer, so a redraw is due then already.
+        assertEquals(maghrib, payload.nextRedrawAfter(PayloadFixture.THREE_PM))
+    }
+
+    @Test
+    fun `turns the night's dates at midnight, and redraws then`() {
+        val payload = WidgetPayload.parse(PayloadFixture.forJan15())!!
+        val row = payload.dayOf(payload.nextAfter(PayloadFixture.AFTER_ISHA)!!)!!
+        assertEquals(
+            PayloadFixture.DATE to PayloadFixture.HIJRI_AFTER_MAGHRIB,
+            row.dateLinesAt(PayloadFixture.AFTER_ISHA, DateOrder.GREGORIAN_FIRST)
+        )
+        assertEquals(
+            PayloadFixture.TOMORROW_DATE to PayloadFixture.HIJRI_AFTER_MAGHRIB,
+            row.dateLinesAt(PayloadFixture.MIDNIGHT_16TH, DateOrder.GREGORIAN_FIRST)
+        )
+        assertEquals(PayloadFixture.MIDNIGHT_16TH, payload.nextRedrawAfter(PayloadFixture.AFTER_ISHA))
+    }
+
+    @Test
+    fun `shows the Gregorian date alone with no Hijri dates, whatever was chosen`() {
+        val payload = WidgetPayload.parse(PayloadFixture.forJan15WithoutHijri())!!
+        assertFalse(payload.hasHijri)
+        for (order in DateOrder.values()) {
+            assertEquals(
+                PayloadFixture.DATE to null,
+                payload.days[0].dateLinesAt(PayloadFixture.ONE_PM, order)
+            )
+        }
+    }
+
+    @Test
+    fun `still reads the payload the version before the Hijri date wrote, as Gregorian`() {
+        val before = PayloadFixture.forJan15().replace(
+            "\"version\": ${WidgetPayload.SUPPORTED_VERSION}",
+            "\"version\": ${WidgetPayload.SEA_VERSION}"
+        )
+        val payload = WidgetPayload.parse(before)!!
+        assertFalse(payload.hasHijri)
+        assertEquals(DateOrder.GREGORIAN_FIRST, payload.appDates)
+        assertEquals(
+            PayloadFixture.DATE to null,
+            payload.days[0].dateLinesAt(PayloadFixture.ONE_PM, DateOrder.GREGORIAN_FIRST)
+        )
+    }
+
+    @Test
+    fun `the Calendar choice follows the app, and Both takes its order`() {
+        for (app in DateOrder.values()) {
+            assertEquals(app, WidgetCalendar.APP.order(app))
+            assertEquals(DateOrder.GREGORIAN, WidgetCalendar.GREGORIAN.order(app))
+            assertEquals(DateOrder.HIJRI, WidgetCalendar.HIJRI.order(app))
+        }
+        assertEquals(DateOrder.HIJRI_FIRST, WidgetCalendar.BOTH.order(DateOrder.HIJRI_FIRST))
+        assertEquals(DateOrder.GREGORIAN_FIRST, WidgetCalendar.BOTH.order(DateOrder.GREGORIAN))
+        assertEquals(DateOrder.GREGORIAN_FIRST, WidgetCalendar.BOTH.order(DateOrder.GREGORIAN_FIRST))
     }
 
     @Test

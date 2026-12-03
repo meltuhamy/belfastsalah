@@ -60,6 +60,22 @@ final class WidgetPayloadTests: XCTestCase {
         XCTAssertEqual(row.sky, payload.days[1].sky)
     }
 
+    func testReadsTheDatesInBothCalendars() throws {
+        // MEL-394: finished text, the Hijri date turning at Maghrib.
+        let payload = Fixture.payload()
+        XCTAssertEqual(payload.hijriDates, .gregorianFirst)
+        XCTAssertTrue(payload.hasHijri)
+        let day = payload.days[0]
+        XCTAssertEqual(day.dates.count, 2)
+        XCTAssertNil(day.dates[0].from)
+        XCTAssertEqual(day.dates[1].from, Fixture.on15th("16:24"))
+        XCTAssertEqual(day.dateLines(at: Fixture.onePM, .gregorianFirst).other, Fixture.hijri)
+        XCTAssertEqual(
+            day.dateLines(at: Fixture.on15th("16:24"), .gregorianFirst).other, Fixture.hijriAfterMaghrib
+        )
+        XCTAssertEqual(day.dateLines(at: Fixture.onePM, .hijri).main, "Thu \(Fixture.hijri)")
+    }
+
     func testFindsTheNextPrayer() {
         let payload = Fixture.payload()
         XCTAssertEqual(payload.nextAfter(Fixture.onePM)?.name, "Asr")
@@ -98,7 +114,9 @@ final class WidgetPayloadTests: XCTestCase {
         XCTAssertNil(WidgetPayload.parse(""))
         XCTAssertNil(WidgetPayload.parse("{not json"))
         let otherVersion = Fixture.json("london-2026-01-15")
-            .replacingOccurrences(of: "\"version\": 5", with: "\"version\": 99")
+            .replacingOccurrences(
+                of: "\"version\": \(WidgetPayload.supportedVersion)", with: "\"version\": 99"
+            )
         XCTAssertNil(WidgetPayload.parse(otherVersion))
     }
 }

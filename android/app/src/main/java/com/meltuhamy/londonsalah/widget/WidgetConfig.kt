@@ -43,6 +43,25 @@ enum class CountdownMode {
     NONE
 }
 
+/**
+ * Which calendars a widget's date is in (MEL-394). Not Settings' three: the
+ * Hijri date alone has no app equivalent, and Both takes its order from the
+ * app - Gregorian first unless the app is Hijri first.
+ */
+enum class WidgetCalendar {
+    /** Settings' Show dates, whatever it is at the time. */
+    APP,
+    GREGORIAN, HIJRI, BOTH;
+
+    /** This choice made concrete, given Settings' Show dates. */
+    fun order(app: DateOrder): DateOrder = when (this) {
+        APP -> app
+        GREGORIAN -> DateOrder.GREGORIAN
+        HIJRI -> DateOrder.HIJRI
+        BOTH -> if (app == DateOrder.HIJRI_FIRST) DateOrder.HIJRI_FIRST else DateOrder.GREGORIAN_FIRST
+    }
+}
+
 data class WidgetConfig(
     val palette: WidgetPalette = WidgetPalette.SYSTEM,
     /** 0 is fully transparent, 100 fully opaque. */
@@ -58,7 +77,8 @@ data class WidgetConfig(
      * statement of where you are.
      */
     val showLocation: Boolean = true,
-    val showDate: Boolean = true
+    val showDate: Boolean = true,
+    val calendar: WidgetCalendar = WidgetCalendar.APP
 ) {
 
     private fun dark(context: Context): Boolean = when (palette) {
@@ -221,7 +241,12 @@ data class WidgetConfig(
                 showLocation = prefs.getBoolean(
                     key(appWidgetId, "location"), default.showLocation
                 ),
-                showDate = prefs.getBoolean(key(appWidgetId, "date"), default.showDate)
+                showDate = prefs.getBoolean(key(appWidgetId, "date"), default.showDate),
+                calendar = runCatching {
+                    WidgetCalendar.valueOf(
+                        prefs.getString(key(appWidgetId, "calendar"), default.calendar.name)!!
+                    )
+                }.getOrDefault(default.calendar)
             )
         }
 
@@ -234,6 +259,7 @@ data class WidgetConfig(
                 .putString(key(appWidgetId, "countdown"), config.countdown.name)
                 .putBoolean(key(appWidgetId, "location"), config.showLocation)
                 .putBoolean(key(appWidgetId, "date"), config.showDate)
+                .putString(key(appWidgetId, "calendar"), config.calendar.name)
                 .apply()
         }
 
@@ -249,7 +275,10 @@ data class WidgetConfig(
         }
 
         private val FIELDS =
-            listOf("palette", "opacity", "text", "accent", "countdown", "location", "date")
+            listOf(
+                "palette", "opacity", "text", "accent", "countdown", "location", "date",
+                "calendar"
+            )
 
         private fun key(appWidgetId: Int, field: String) = "w${appWidgetId}_$field"
     }

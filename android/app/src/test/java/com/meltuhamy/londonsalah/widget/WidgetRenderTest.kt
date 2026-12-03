@@ -199,6 +199,63 @@ class WidgetRenderTest {
         )
     }
 
+    /** The date lines a timetable shows: above the place, beside it, below it. */
+    private fun DrawnWidget.dates(): List<String?> =
+        listOf(R.id.widget_date_above, R.id.widget_date, R.id.widget_date_other).map {
+            if (root.findViewById<android.view.View>(it) != null && isShown(it)) text(it) else null
+        }
+
+    @Test
+    fun `the timetables show the date in the calendars chosen (MEL-394)`() {
+        val maghrib = PayloadFixture.on15th(PayloadFixture.TIMES[MAGHRIB])
+        val date = PayloadFixture.DATE
+        val hijri = PayloadFixture.HIJRI
+        for (kind in listOf(WidgetKind.WIDE, WidgetKind.TALL)) {
+            val size = homeScreenSize(kind)
+            fun dates(calendar: WidgetCalendar, app: String, now: Long = ONE_PM) = draw(
+                kind, size, config().copy(calendar = calendar), now,
+                PayloadFixture.forJan15Dates(app)
+            ).dates()
+            // The wide widget puts the second date under the first; the tall
+            // one keeps the Gregorian date beside the place and gives the
+            // Hijri date a line of its own, above or below.
+            val gregorianFirst = listOf(null, date, hijri)
+            val hijriFirst =
+                if (kind == WidgetKind.WIDE) listOf(null, hijri, date) else listOf(hijri, date, null)
+            val hijriOnly =
+                if (kind == WidgetKind.WIDE) listOf(null, "Thu $hijri", null) else listOf(hijri, null, null)
+            val gregorianOnly = listOf(null, date, null)
+
+            // Match the app follows Settings' Show dates.
+            assertEquals("$kind", gregorianFirst, dates(WidgetCalendar.APP, "gregorian-first"))
+            assertEquals("$kind", hijriFirst, dates(WidgetCalendar.APP, "hijri-first"))
+            assertEquals("$kind", gregorianOnly, dates(WidgetCalendar.APP, "gregorian"))
+            // The rest are the widget's own; Both takes the app's order.
+            assertEquals("$kind", gregorianOnly, dates(WidgetCalendar.GREGORIAN, "hijri-first"))
+            assertEquals("$kind", hijriOnly, dates(WidgetCalendar.HIJRI, "gregorian"))
+            assertEquals("$kind", gregorianFirst, dates(WidgetCalendar.BOTH, "gregorian"))
+            assertEquals("$kind", hijriFirst, dates(WidgetCalendar.BOTH, "hijri-first"))
+            // The Hijri date turns at Maghrib.
+            assertEquals(
+                "$kind", listOf(null, date, PayloadFixture.HIJRI_AFTER_MAGHRIB),
+                dates(WidgetCalendar.APP, "gregorian-first", maghrib)
+            )
+
+            // Hiding the date hides every line of it.
+            assertEquals(
+                "$kind", listOf(null, null, null),
+                draw(kind, size, config().copy(showDate = false)).dates()
+            )
+
+            // With no Hijri date in the payload, the Gregorian one alone.
+            val none = draw(
+                kind, size, config().copy(calendar = WidgetCalendar.HIJRI), ONE_PM,
+                PayloadFixture.forJan15WithoutHijri()
+            )
+            assertEquals("$kind", gregorianOnly, none.dates())
+        }
+    }
+
     // --- The tile's sizing ---------------------------------------------------
 
     @Test

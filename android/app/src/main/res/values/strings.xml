@@ -51,6 +51,14 @@
     <string name="config_show">Show</string>
     <string name="config_show_location">City name</string>
     <string name="config_show_date">Date</string>
+    <string name="config_calendar">Calendar</string>
+    <string name="config_calendar_app">Match the app</string>
+    <string name="config_calendar_gregorian">Gregorian</string>
+    <string name="config_calendar_hijri">Hijri</string>
+    <string name="config_calendar_both">Both</string>
+    <string name="config_calendar_app_gregorian">Gregorian, as in Settings</string>
+    <string name="config_calendar_app_gregorian_first">Gregorian and Hijri, as in Settings</string>
+    <string name="config_calendar_app_hijri_first">Hijri and Gregorian, as in Settings</string>
     <string name="config_save">Save</string>
     <string name="widget_next_at">%1$s at</string>
     <string name="config_preview">Preview</string>
