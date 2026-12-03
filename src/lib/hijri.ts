@@ -322,8 +322,11 @@ export function arabicHijriDate(date: HijriDate): string {
  * Whether a place's Maghrib on this day has passed, so the day has turned.
  *
  * Only that day's own Maghrib counts: at one in the morning the last one was
- * yesterday's, and the day turned then. Both are read in the zone the app
- * shows its clock times in, so the turn is at the Maghrib on screen.
+ * yesterday's, and the day turned then. Both are read in the timetable's
+ * zone, the place's own calendar: read in the device's, when times are shown
+ * in it, the place's Maghrib can fall on another day than the one asked
+ * about, and the date went back a day between the place's midnight and the
+ * device's.
  */
 export function hasTurnedAtMaghrib(
   day: ZonedDateParts,

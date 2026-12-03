@@ -176,6 +176,32 @@ test.describe("Rajab begins", () => {
   });
 });
 
+test.describe("on a device showing its own clock, behind the timetable's", () => {
+  // New York is five hours behind London, so from London's midnight to New
+  // York's the device's date is still the day before the timetable's.
+  test.use({ timezoneId: "America/New_York" });
+
+  test("keeps the date the place's Maghrib began past its midnight", async ({
+    page,
+  }) => {
+    // 20:00 on Monday 7 December in New York, 01:00 on the 8th in London:
+    // London's Maghrib on the 7th has turned the date, and the timetable's
+    // today is already the 8th, whose Maghrib is still to come.
+    await pinDate(page, "2026-12-08T01:00:00Z");
+    await completeSetup(page);
+    await page.locator("[data-testid=time-zone-notice-use-device]").click();
+    await expect(page.getByTestId("display-zone-caption")).toHaveCount(0);
+    await expect(page.getByTestId("day-date")).toHaveText("Mon 7 Dec");
+    await expect(page.getByTestId("day-date-other")).toHaveText(
+      "28 Jumada II 1448"
+    );
+    await openHijriDate(page);
+    await expect(page.getByTestId("hijri-date")).toHaveText(
+      "28 Jumada II 1448"
+    );
+  });
+});
+
 test.describe("on a 375pt phone", () => {
   test.use({ viewport: { width: 375, height: 812 } });
 

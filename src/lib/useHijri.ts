@@ -1,7 +1,7 @@
 import { useContext } from "react";
 import { AppContext } from "../State";
 import { useSettings } from "./useSettings";
-import { useDisplayTimeZone } from "./useDisplayTimeZone";
+import { timetableZoneFor } from "./PrayerTimeData";
 import { getZonedDateParts, ZonedDateParts } from "./timeZone";
 import { Prayer, PrayerDayTimes } from "./PrayerTimes";
 import {
@@ -35,10 +35,12 @@ export type TodayHijri = {
 export function useTodayHijri(): TodayHijri | null {
   const { state } = useContext(AppContext);
   const [settings] = useSettings();
-  const timeZone = useDisplayTimeZone();
   if (settings == null || !supportsHijri()) {
     return null;
   }
+  // The place's own day, whatever zone the times are shown in: the times on
+  // hand are the timetable's today.
+  const timeZone = timetableZoneFor(settings.location);
   const today = getZonedDateParts(state.tick, timeZone);
   const day = hijriDay(
     today,

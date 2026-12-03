@@ -579,7 +579,9 @@ generated but Diyanet's few deltas.
   (`hijriAdjustment`), as the designs' "+1 day" shows the next day's date.
 - **The date turns at the place's Maghrib** (`hijriDay`): one of the
   timetable's days, read from the times already on hand in the app's state,
-  never from `UK_TIME_ZONE`. At midnight, chosen on the Hijri date screen,
+  in `timetableZoneFor` - never `UK_TIME_ZONE`, and never the display zone:
+  shown in New York's, London's evening lost its turn from London's
+  midnight to New York's. At midnight, chosen on the Hijri date screen,
   it does not turn at all. Only that day's own Maghrib counts, so one in the
   morning does not turn a second time. The Next 7 days card's rows and the
   month's never turn: they are the day's own, daytime date.

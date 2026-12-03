@@ -72,7 +72,7 @@ final class AppGroupTests: XCTestCase {
               });
               const read = (iso) => {
                 const p = {};
-                for (const x of f.formatToParts(new Date(iso))) p[x.type] = x.value;
+                for (const x of f.formatToParts(new Date(iso))) p[x.type] = Number(x.value);
                 return p.year + "-" + p.month + "-" + p.day;
               };
               return [

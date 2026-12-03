@@ -58,7 +58,11 @@ class UmmAlQuraDeviceTest {
     }
 
     companion object {
-        /** The calendar Intl resolved, and two known month starts, as y-m-d. */
+        /**
+         * The calendar Intl resolved, and two known month starts, as y-m-d.
+         * Read as numbers, as the app reads them: Android's WebView writes
+         * the month and day with leading zeros ("1448-07-01").
+         */
         const val CHECK = """
             (() => {
               const f = new Intl.DateTimeFormat("en-GB-u-ca-islamic-umalqura", {
@@ -66,7 +70,7 @@ class UmmAlQuraDeviceTest {
               });
               const read = (iso) => {
                 const p = {};
-                for (const x of f.formatToParts(new Date(iso))) p[x.type] = x.value;
+                for (const x of f.formatToParts(new Date(iso))) p[x.type] = Number(x.value);
                 return p.year + "-" + p.month + "-" + p.day;
               };
               return [

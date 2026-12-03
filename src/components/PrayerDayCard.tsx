@@ -24,7 +24,7 @@ import {
 } from "../lib/hijri";
 import { useUses24Hour } from "../lib/useTimeFormat";
 import { showsForeignZone } from "../lib/displayZone";
-import { locationNames } from "../lib/PrayerTimeData";
+import { locationNames, timetableZoneFor } from "../lib/PrayerTimeData";
 import { usePrayerStrip } from "../lib/usePrayerStrip";
 import {
   stripCells,
@@ -372,15 +372,18 @@ const PrayerDayCard: React.FC<Props> = ({
   // it.
   const dates = settings?.hijriDates ?? "gregorian-first";
   // The Hijri date turns at the place's Maghrib, as its own day does, so
-  // after Maghrib it is the next day's. Read from the times already on hand.
+  // after Maghrib it is the next day's. Read from the times already on hand,
+  // on the timetable's calendar - `today` is its day - whatever zone the
+  // times are shown in.
+  const placeZone = timetableZoneFor(settings?.location ?? null);
   const hijri =
     settings == null
       ? null
       : hijriDate(
           hijriDay(
-            getZonedDateParts(stripDay, timeZone),
+            getZonedDateParts(stripDay, placeZone),
             now,
-            timeZone,
+            placeZone,
             today?.[Prayer.Maghrib]?.time ?? null,
             settings.hijriDayStart
           ),
