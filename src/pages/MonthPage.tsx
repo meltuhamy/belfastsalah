@@ -8,104 +8,355 @@ import {
   IonPage,
   IonToolbar,
 } from "@ionic/react";
-import React, { useState } from "react";
-import { arrowBack, chevronBack, chevronForward } from "ionicons/icons";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import {
+  arrowBack,
+  chevronBack,
+  chevronForward,
+  todayOutline,
+} from "ionicons/icons";
 import MonthPrayerTable from "../components/MonthPrayerTable";
 import MonthPicker from "../components/MonthPicker";
 import CenteredMaxWidthContainer from "../components/CenteredMaxWidthContainer";
 import PageTitle from "../components/PageTitle";
-import { getMonthNames } from "../lib/dateUtils";
 import { getZonedDateParts } from "../lib/timeZone";
 import { firstTimetableYear, timetableZoneFor } from "../lib/PrayerTimeData";
 import { useSettings } from "../lib/useSettings";
+import { hijriCalendarFor, hijriDate, supportsHijri } from "../lib/hijri";
+import {
+  MonthCalendarMode,
+  MonthHijriOptions,
+  ShownMonth,
+  gregorianMonthView,
+  hijriMonthView,
+  monthSpanLabel,
+  monthTitle,
+  stepMonth,
+} from "../lib/monthView";
 import "./MonthPage.css";
 
-type MonthAndYear = { month: number; year: number };
-
-function step({ month, year }: MonthAndYear, by: number): MonthAndYear {
-  const index = year * 12 + month + by;
-  return { month: ((index % 12) + 12) % 12, year: Math.floor(index / 12) };
+/** Every year from `first` to `last`, in order: what the year wheel offers. */
+function yearRange(first: number, last: number): Array<number> {
+  const years: Array<number> = [];
+  for (let year = first; year <= last; year++) years.push(year);
+  return years;
 }
 
+const EMPTY_HIJRI_MONTH: ShownMonth = { year: 1448, month: 7 };
+
 /**
- * The whole month, opened from the Month button on home (MEL-363). It opens
- * on the timetable's current month, with today highlighted; the picker
- * chooses a month of the year on show, and the arrows step a month either
- * way, across the turn of a year.
+ * The whole month, opened from the Month button on home (MEL-363), in either
+ * calendar (MEL-392).
+ *
+ * It opens on the timetable's current month, with today highlighted. A small
+ * toggle switches the whole screen to the Hijri month; it is the app's own
+ * "Show dates" setting, so choosing Hijri here puts Hijri first everywhere.
+ * The month and year are native selects in that calendar, and the arrows
+ * step a month either way, across the turn of a year in either calendar -
+ * at the top of the table and again at its foot. The Today button beside the
+ * toggle brings back the current month and points at today.
  */
 const MonthPage: React.FC = () => {
-  const [appSettings] = useSettings();
+  const [appSettings, setAppSettings] = useSettings();
+  const calendarMode: MonthCalendarMode =
+    appSettings?.hijriDates === "hijri-first" ? "hijri" : "gregorian";
+  const setCalendarMode = (value: MonthCalendarMode) => {
+    if (appSettings == null || value === calendarMode) return;
+    // Gregorian puts it back to Gregorian first; "Gregorian only" is never
+    // chosen from here, since Hijri was on show. Quiet: the screen changing
+    // says it worked, without the settings toast.
+    void setAppSettings(
+      {
+        ...appSettings,
+        hijriDates: value === "hijri" ? "hijri-first" : "gregorian-first",
+      },
+      { quiet: true }
+    );
+  };
   // The timetable's calendar, so the page opens on the right month for
   // someone whose device is on a different date.
   const today = getZonedDateParts(
     new Date(),
     timetableZoneFor(appSettings?.location ?? null)
   );
-  const [shown, setShown] = useState<MonthAndYear>({
+
+  // Nothing Hijri on an engine without Umm al-Qura: no toggle, no second
+  // date, and the Gregorian month alone.
+  const hijri: MonthHijriOptions | null = useMemo(() => {
+    if (appSettings == null || !supportsHijri()) return null;
+    return {
+      calendar: hijriCalendarFor(appSettings),
+      adjustment: appSettings.hijriAdjustment,
+    };
+  }, [appSettings]);
+  const mode: MonthCalendarMode = hijri == null ? "gregorian" : calendarMode;
+
+  const todayKey = `${today.year}-${today.month}-${today.day}`;
+  const hijriKey = hijri == null ? "" : `${hijri.calendar}-${hijri.adjustment}`;
+  const todayHijri = useMemo(() => {
+    if (hijri == null) return null;
+    return hijriDate(today, hijri.calendar, hijri.adjustment);
+    // `todayKey` covers the day; `hijriKey` the calendar and adjustment.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [todayKey, hijriKey]);
+  const currentHijri: ShownMonth =
+    todayHijri == null
+      ? EMPTY_HIJRI_MONTH
+      : { year: todayHijri.year, month: todayHijri.month };
+
+  // Each calendar keeps its own place: switching the toggle back and forth
+  // returns to the month that was on show, rather than jumping.
+  const [gregorianChosen, setGregorianChosen] = useState<ShownMonth | null>(
+    null
+  );
+  const [hijriChosen, setHijriChosen] = useState<ShownMonth | null>(null);
+  const gregorian: ShownMonth = gregorianChosen ?? {
     month: today.month - 1,
     year: today.year,
-  });
-  const names = getMonthNames();
-  const prev = step(shown, -1);
-  const next = step(shown, 1);
-  // Not back past the location's first timetable: before it, the file
-  // after would be shown under the wrong year.
+  };
+  const shownHijri: ShownMonth = hijriChosen ?? currentHijri;
+  const shown = mode === "hijri" ? shownHijri : gregorian;
+
+  const view = useMemo(() => {
+    if (mode === "hijri") {
+      return (
+        hijriMonthView(shownHijri.year, shownHijri.month, hijri, today) ?? {
+          mode: "hijri" as const,
+          year: shownHijri.year,
+          month: shownHijri.month,
+          title: monthTitle("hijri", shownHijri.year, shownHijri.month),
+          other: monthSpanLabel(
+            "hijri",
+            shownHijri.year,
+            shownHijri.month,
+            hijri
+          ),
+          entries: [],
+        }
+      );
+    }
+    return gregorianMonthView(gregorian.year, gregorian.month, hijri, today);
+    // `todayKey` and `hijriKey` cover what `today` and `hijri` hold.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    mode,
+    gregorian.year,
+    gregorian.month,
+    shownHijri.year,
+    shownHijri.month,
+    todayKey,
+    hijriKey,
+  ]);
+
+  const prev = stepMonth(mode, shown, -1);
+  const next = stepMonth(mode, shown, 1);
+  const prevTitle = monthTitle(mode, prev.year, prev.month);
+  const nextTitle = monthTitle(mode, next.year, next.month);
+
+  // Not back past the location's first timetable: before it, the file after
+  // would be shown under the wrong year.
   const firstYear =
     appSettings?.location != null
       ? firstTimetableYear(appSettings.location)
       : null;
-  const canGoBack = firstYear == null || prev.year >= firstYear;
+  // The first Hijri month that begins in that year. The Hijri selects offer
+  // the whole of its Hijri year, whose first months begin the year before, so
+  // a choice before it is brought forward to it, as the arrow stops there.
+  const firstHijri = useMemo<ShownMonth | null>(() => {
+    if (firstYear == null || hijri == null) return null;
+    const first = hijriDate(
+      { year: firstYear, month: 1, day: 1 },
+      hijri.calendar,
+      hijri.adjustment
+    );
+    if (first == null) return null;
+    const month = { year: first.year, month: first.month };
+    return first.day === 1 ? month : stepMonth("hijri", month, 1);
+    // `hijriKey` covers the calendar and adjustment.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [firstYear, hijriKey]);
+  const beforeFirstHijri = (value: ShownMonth) =>
+    firstHijri != null &&
+    value.year * 12 + value.month < firstHijri.year * 12 + firstHijri.month;
+  const canGoBack = (() => {
+    if (firstYear == null) return true;
+    if (mode !== "hijri" || hijri == null) {
+      return prev.year >= firstYear;
+    }
+    return !beforeFirstHijri(prev);
+  })();
+
+  // The years the wheels offer: the timetable's own, and a few ahead.
+  const years = useMemo(() => {
+    const first = firstYear ?? today.year - 1;
+    // Always the year on show too: the arrows go past both ends of the
+    // range, and a select whose value is not among its options shows no year.
+    if (mode !== "hijri" || hijri == null) {
+      return yearRange(
+        Math.min(first, gregorian.year),
+        Math.max(today.year + 3, gregorian.year)
+      );
+    }
+    const start = hijriDate(
+      { year: first, month: 1, day: 1 },
+      hijri.calendar,
+      hijri.adjustment
+    );
+    const end = hijriDate(
+      { year: today.year + 3, month: 12, day: 31 },
+      hijri.calendar,
+      hijri.adjustment
+    );
+    return yearRange(
+      Math.min(start?.year ?? shownHijri.year, shownHijri.year),
+      Math.max(end?.year ?? shownHijri.year, shownHijri.year)
+    );
+    // `hijriKey` covers the calendar and adjustment.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, firstYear, today.year, shownHijri.year, gregorian.year, hijriKey]);
+
+  const choose = (value: ShownMonth) =>
+    mode === "hijri"
+      ? setHijriChosen(
+          beforeFirstHijri(value) && firstHijri != null ? firstHijri : value
+        )
+      : setGregorianChosen(value);
+
+  // Flat until the page scrolls, as on home: a shadow under the toolbar with
+  // nothing beneath it to cast it on looked like the screen was cut off.
+  const [scrolled, setScrolled] = useState(false);
+  const content = useRef<HTMLIonContentElement>(null);
+  const page = useRef<HTMLElement>(null);
+
+  // Today: the current month in both calendars, then today's row brought
+  // into view and lit up for a moment. A count, so every tap goes again.
+  const [pointAt, setPointAt] = useState(0);
+  const showToday = () => {
+    setGregorianChosen(null);
+    setHijriChosen(null);
+    setPointAt((n) => n + 1);
+  };
+  useEffect(() => {
+    if (pointAt === 0) return;
+    const row = page.current?.querySelector<HTMLElement>(
+      ".MonthPrayerTable__row[aria-current='date']"
+    );
+    if (row == null) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    row.scrollIntoView({
+      block: "center",
+      behavior: still ? "auto" : "smooth",
+    });
+    row.classList.remove("MonthPrayerTable__row--flash");
+    // Read layout between, so the animation starts again on a second tap.
+    void row.offsetWidth;
+    row.classList.add("MonthPrayerTable__row--flash");
+    const done = () => row.classList.remove("MonthPrayerTable__row--flash");
+    row.addEventListener("animationend", done, { once: true });
+    return () => row.removeEventListener("animationend", done);
+  }, [pointAt]);
+
+  /** The arrows and the month's selects; the same at the foot of the table. */
+  const nav = (foot: boolean) => {
+    const suffix = foot ? "-foot" : "";
+    // From the foot, the new month is read from its first day.
+    const go = (value: ShownMonth) => {
+      choose(value);
+      if (foot) void content.current?.scrollToTop(300);
+    };
+    return (
+      <nav
+        className={`MonthPage__nav${foot ? " MonthPage__nav--foot" : ""}`}
+        aria-label={foot ? "Months, again" : "Months"}
+      >
+        <IonButton
+          fill="clear"
+          className="MonthPage__step"
+          data-testid={`previous-month${suffix}`}
+          aria-label={`Previous month, ${prevTitle}`}
+          disabled={!canGoBack}
+          onClick={() => go(prev)}
+        >
+          <IonIcon slot="icon-only" icon={chevronBack} aria-hidden="true" />
+        </IonButton>
+        <MonthPicker
+          mode={mode}
+          year={shown.year}
+          month={shown.month}
+          other={view.other}
+          years={years}
+          idSuffix={suffix}
+          onChange={go}
+        />
+        <IonButton
+          fill="clear"
+          className="MonthPage__step"
+          data-testid={`next-month${suffix}`}
+          aria-label={`Next month, ${nextTitle}`}
+          onClick={() => go(next)}
+        >
+          <IonIcon slot="icon-only" icon={chevronForward} aria-hidden="true" />
+        </IonButton>
+      </nav>
+    );
+  };
 
   return (
-    <IonPage className="MonthPage">
-      <IonHeader>
+    <IonPage className="MonthPage" ref={page}>
+      <IonHeader className={scrolled ? undefined : "ion-no-border"}>
         <IonToolbar>
           <IonButtons slot="start">
             <IonButton routerLink="/" routerDirection="back" aria-label="Back">
               <IonIcon slot="icon-only" icon={arrowBack} />
             </IonButton>
           </IonButtons>
-          <PageTitle>
-            <span data-testid="month-title">
-              {names[shown.month]} {shown.year}
-            </span>
-          </PageTitle>
+          <PageTitle>Month</PageTitle>
           <IonButtons slot="end">
-            <MonthPicker
-              value={shown.month}
-              onChange={(month) => setShown({ month, year: shown.year })}
-            />
+            <IonButton
+              className="MonthPage__today"
+              data-testid="show-today"
+              aria-label="Today"
+              onClick={showToday}
+            >
+              <IonIcon slot="icon-only" icon={todayOutline} />
+            </IonButton>
+            {hijri != null && (
+              <div
+                className="MonthPage__toggle"
+                role="group"
+                aria-label="Calendar"
+                data-testid="calendar-toggle"
+              >
+                {(["gregorian", "hijri"] as const).map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    className={`MonthPage__toggle-option${
+                      mode === value ? " MonthPage__toggle-option--current" : ""
+                    }`}
+                    aria-pressed={mode === value}
+                    data-testid={`calendar-${value}`}
+                    onClick={() => setCalendarMode(value)}
+                  >
+                    {value === "gregorian" ? "Gregorian" : "Hijri"}
+                  </button>
+                ))}
+              </div>
+            )}
           </IonButtons>
         </IonToolbar>
       </IonHeader>
-      <IonContent>
+      <IonContent
+        ref={content}
+        scrollEvents={true}
+        onIonScroll={(event) => setScrolled(event.detail.scrollTop > 0)}
+      >
         <CenteredMaxWidthContainer>
-          <nav className="MonthPage__nav" aria-label="Months">
-            <IonButton
-              fill="clear"
-              className="MonthPage__step"
-              data-testid="previous-month"
-              aria-label={`Previous month, ${names[prev.month]} ${prev.year}`}
-              disabled={!canGoBack}
-              onClick={() => setShown(prev)}
-            >
-              <IonIcon slot="start" icon={chevronBack} aria-hidden="true" />
-              {names[prev.month]}
-            </IonButton>
-            <IonButton
-              fill="clear"
-              className="MonthPage__step"
-              data-testid="next-month"
-              aria-label={`Next month, ${names[next.month]} ${next.year}`}
-              onClick={() => setShown(next)}
-            >
-              {names[next.month]}
-              <IonIcon slot="end" icon={chevronForward} aria-hidden="true" />
-            </IonButton>
-          </nav>
+          {nav(false)}
           <IonCard className="MonthPage__card">
-            <MonthPrayerTable month={shown.month} year={shown.year} />
+            <MonthPrayerTable view={view} />
           </IonCard>
+          {nav(true)}
         </CenteredMaxWidthContainer>
       </IonContent>
     </IonPage>

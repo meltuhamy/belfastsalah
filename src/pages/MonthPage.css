@@ -1,28 +1,71 @@
+/*
+  The Gregorian / Hijri toggle (MEL-392): two small segments in the toolbar,
+  the chosen one filled in the accent. It is the "Show dates" setting.
+*/
+.MonthPage__toggle {
+  display: flex;
+  gap: 2px;
+  margin-right: 7px;
+  padding: 3px;
+  border-radius: 16px;
+  background: rgba(var(--ion-text-color-rgb, 0, 0, 0), 0.08);
+}
+
+.MonthPage__toggle-option {
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 13px;
+  background: transparent;
+  color: var(--ion-text-color, #000);
+  font-family: inherit;
+  font-size: min(calc(12.5px * var(--text-scale, 1)), 15px);
+  cursor: pointer;
+}
+
+.MonthPage__toggle-option--current {
+  background: var(--ion-color-primary);
+  color: var(--ion-color-primary-contrast, #000);
+  font-weight: 600;
+}
+
+/* Today, beside the toggle: the toolbar's own icon button, in the accent. */
+.MonthPage .MonthPage__today {
+  --color: var(--ion-color-primary);
+  margin-right: 4px;
+}
+
+/* The arrows and the month button between them: one 48px row. */
 .MonthPage__nav {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 8px;
-  padding: 4px 16px 4px;
+  padding: 4px 16px 12px;
 }
 
-/* At least 44px tall, in the accent, without a fill. */
+/* The same row again under the table, for the end of a long scroll. */
+.MonthPage__nav--foot {
+  padding: 0 16px calc(24px + env(safe-area-inset-bottom));
+}
+
+/* 48 x 48 round arrows, in the text's colour, without a fill of Ionic's. */
 .MonthPage .MonthPage__step {
+  width: 48px;
+  height: 48px;
+  min-height: 48px;
   margin: 0;
-  height: auto;
-  min-height: 44px;
-  --border-radius: 22px;
-  --padding-start: 8px;
-  --padding-end: 8px;
-  --color: var(--ion-color-primary);
-  font-size: calc(14px * var(--text-scale, 1));
-  font-weight: 600;
-  letter-spacing: 0;
-  text-transform: none;
+  --border-radius: 50%;
+  --padding-start: 0;
+  --padding-end: 0;
+  --padding-top: 0;
+  --padding-bottom: 0;
+  --background: rgba(var(--ion-text-color-rgb, 0, 0, 0), 0.06);
+  --color: var(--ion-text-color, #000);
 }
 
 .MonthPage .MonthPage__step ion-icon {
-  font-size: calc(20px * var(--text-scale, 1));
+  font-size: calc(18px * var(--text-scale, 1));
 }
 
 /*
@@ -30,7 +73,7 @@
   header can stick to the top of the screen as the page scrolls.
 */
 .MonthPage .MonthPage__card {
-  margin: 4px 16px 24px;
+  margin: 0 16px 12px;
   padding: 4px 8px 8px;
   border-radius: 24px;
   color: var(--ion-text-color, #000);

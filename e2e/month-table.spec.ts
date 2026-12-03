@@ -16,14 +16,10 @@ import {
 
 const NOON_ISH = "2026-02-15T10:00:00Z";
 
-/** Opens the month picker and chooses a month of the year on show. */
+/** Chooses a month of the year on show, from the native month select. */
 async function chooseMonth(page: Page, month: string) {
-  await page.getByTestId("month-picker").click();
-  const picker = page.locator("ion-picker-legacy, ion-picker");
-  await expect(picker.first()).toBeVisible();
-  await page.getByRole("button", { name: month, exact: true }).click();
-  await page.getByRole("button", { name: "Save" }).click();
-  await expect(picker.first()).toBeHidden();
+  await page.getByTestId("month-select").selectOption({ label: month });
+  await expect(page.getByTestId("month-title")).toContainText(month);
 }
 
 test.beforeEach(async ({ page }) => {
@@ -60,11 +56,14 @@ test("shows the chosen month's own times", async ({ page }) => {
     .toEqual(["1", "05:06", "06:43", "12:18", "15:04", "17:44", "19:10"]);
 });
 
-test("names each day's weekday", async ({ page }) => {
-  // 1 February 2026 was a Sunday.
-  await expect(
-    page.locator(".MonthPrayerTable tbody tr").first().locator("td").first()
-  ).toHaveText("1Su");
+test("names each day's weekday, with the Hijri day under it", async ({
+  page,
+}) => {
+  // 1 February 2026 was a Sunday, and 13 Shaʿban 1447.
+  const first = page.locator(".MonthPrayerTable tbody tr[data-day]").first();
+  await expect(first.locator(".MonthPrayerTable__weekday")).toHaveText("Sun");
+  await expect(first.locator(".MonthPrayerTable__date")).toHaveText("1");
+  await expect(first.getByTestId("month-day-other")).toHaveText("13");
 });
 
 test("highlights today only while the current month is showing", async ({
@@ -82,14 +81,13 @@ test("steps a month either way, across the turn of the year", async ({
 }) => {
   const previous = page.getByTestId("previous-month");
   const next = page.getByTestId("next-month");
-  await expect(previous).toHaveText("January");
-  await expect(next).toHaveText("March");
+  await expect(page.getByTestId("month-title")).toHaveText("February 2026");
   // Named for which way they go, not just for the month they go to.
   await expect(
-    page.getByRole("button", { name: "Previous month, January 2026" })
+    page.getByRole("button", { name: "Previous month, January 2026" }).first()
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Next month, March 2026" })
+    page.getByRole("button", { name: "Next month, March 2026" }).first()
   ).toBeVisible();
 
   await previous.click();
@@ -121,18 +119,18 @@ test("does not mark the same day of another year as today", async ({
 });
 
 test("gives the picker and the arrows room to tap", async ({ page }) => {
-  // 48 x 48 for the picker; at least 44 tall for the rest (MEL-363).
-  // Polled: the page may still be sliding in.
+  // 48 x 48 for the arrows, and at least 44 tall for the month button
+  // (MEL-363, MEL-392). Polled: the page may still be sliding in.
   const size = async (id: string) => {
     const box = await page.getByTestId(id).boundingBox();
     return box == null ? [0, 0] : [box.width, box.height];
   };
-  await expect.poll(() => size("month-picker")).toEqual([48, 48]);
   for (const id of ["previous-month", "next-month"]) {
-    await expect
-      .poll(async () => (await size(id))[1])
-      .toBeGreaterThanOrEqual(44);
+    await expect.poll(() => size(id)).toEqual([48, 48]);
   }
+  await expect
+    .poll(async () => (await size("month-picker"))[1])
+    .toBeGreaterThanOrEqual(44);
 });
 
 test("goes back to the home screen", async ({ page }) => {
@@ -154,4 +152,24 @@ test("keeps the header row above the times while scrolling", async ({
 
   expect(background).not.toBe("rgba(0, 0, 0, 0)");
   expect(background).not.toBe("transparent");
+});
+
+test("rings the month select for the keyboard, not after a tap", async ({
+  page,
+}) => {
+  const select = page.getByTestId("month-select");
+  const outline = () =>
+    select.evaluate((el) => getComputedStyle(el).outlineStyle);
+
+  await select.tap();
+  await expect(select).toBeFocused();
+  expect(await outline()).toBe("none");
+
+  // Close the native list a tap may have opened, then come to the select
+  // from the arrow before it.
+  await page.keyboard.press("Escape");
+  await page.getByTestId("previous-month").locator("button").focus();
+  await page.keyboard.press("Tab");
+  await expect(select).toBeFocused();
+  expect(await outline()).toBe("solid");
 });

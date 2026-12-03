@@ -171,19 +171,28 @@ export async function waitForNextDays(page: Page) {
     .toMatch(/^\d{1,2}:\d{2}$/);
 }
 
-/** The month table's rows, each as [day, ...six times]. */
+/**
+ * The month table's days, each as [day, ...six times]. The day is the
+ * Gregorian one whatever the screen is showing, from the row's own
+ * attribute: in Hijri mode the cell's big number is the Hijri day (MEL-392).
+ * Separator rows are left out.
+ */
 export async function monthRows(page: Page): Promise<Array<Array<string>>> {
   return page.locator(".MonthPrayerTable tbody").evaluate((body) =>
-    Array.from(body.querySelectorAll("tr")).map((row) =>
-      Array.from(row.querySelectorAll("td")).map((cell, i) =>
-        // The day's cell also names the weekday, "15 Su"; just the day.
-        (i === 0
-          ? cell.querySelector(".MonthPrayerTable__date") ?? cell
-          : cell
-        ).textContent!.trim()
-      )
-    )
+    Array.from(body.querySelectorAll("tr[data-day]")).map((row) => [
+      row.getAttribute("data-day")!,
+      ...Array.from(row.querySelectorAll("td:not(.MonthPrayerTable__col--day)")).map(
+        (cell) => cell.textContent!.trim()
+      ),
+    ])
   );
+}
+
+/** The month table's separator rows, in order: "Rajab 1448". */
+export async function monthDividers(page: Page): Promise<Array<string>> {
+  return page
+    .locator("[data-testid=month-divider]")
+    .evaluateAll((rows) => rows.map((row) => row.textContent!.trim()));
 }
 
 /**
@@ -196,13 +205,14 @@ export async function waitForMonthTable(page: Page) {
     .toMatch(/^\d{2}:\d{2}$/);
 }
 
-/** The day numbers of any highlighted (today) rows in the month table. */
+/**
+ * The Gregorian day numbers of any highlighted (today) rows in the month
+ * table, whichever calendar its days are.
+ */
 export async function highlightedDays(page: Page): Promise<Array<string>> {
   return page
     .locator(".MonthPrayerTable__row--selected")
     .evaluateAll((rows) =>
-      rows.map((row) =>
-        row.querySelector(".MonthPrayerTable__date")!.textContent!.trim()
-      )
+      rows.map((row) => row.getAttribute("data-day")!.trim())
     );
 }

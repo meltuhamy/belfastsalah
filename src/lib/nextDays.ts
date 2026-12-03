@@ -66,8 +66,9 @@ export type HijriOptions = {
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 // From the formatter the day card writes its date with, so both cards say
-// "Sept" for September, as en-GB does.
-const SHORT_MONTHS = getMonthNames().map(
+// "Sept" for September, as en-GB does. The month screen writes its dates
+// with them too (MEL-392).
+export const SHORT_MONTHS = getMonthNames().map(
   (_, m) =>
     formatDateInZone(new Date(Date.UTC(2026, m, 1, 12)), "UTC").split(" ")[2]
 );

@@ -1,11 +1,13 @@
 /*
-  The whole month, on its own screen (MEL-363). The cells' size is set here
-  so em below means it; it grows with the system text size (MEL-105).
+  The whole month, on its own screen (MEL-363), in either calendar (MEL-392).
+  The cells' size is set here so em below means it; it grows with the system
+  text size (MEL-105).
 */
 .MonthPrayerTable {
   --cell-font: calc(14px * var(--text-scale, 1));
   --mpt-text2: rgba(var(--ion-text-color-rgb, 0, 0, 0), 0.68);
   --mpt-line: rgba(var(--ion-text-color-rgb, 0, 0, 0), 0.08);
+  --mpt-line-strong: rgba(var(--ion-text-color-rgb, 0, 0, 0), 0.16);
   /* A shade stronger than Next 7 days' wash: here it sits among stripes. */
   --mpt-today-bg: rgba(var(--ion-color-primary-rgb), 0.12);
   --mpt-today-text: var(--ion-color-primary-shade);
@@ -82,8 +84,10 @@
 
 .MonthPrayerTable__col {
   text-align: center;
-  height: 34px;
-  padding: 0;
+  /* The day's three lines set the row's height; a time sits in the middle. */
+  height: auto;
+  padding: 6px 0;
+  vertical-align: middle;
   white-space: nowrap;
   border: 1px solid transparent;
   border-width: 1px 0;
@@ -93,27 +97,56 @@
   width: 3.3em;
 }
 
+/* The weekday over the day, and the other calendar's day under it. */
 .MonthPrayerTable__day {
-  display: inline-flex;
-  align-items: baseline;
-  justify-content: center;
-  gap: 3px;
-}
-
-.MonthPrayerTable__date {
-  font-weight: 600;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.15;
 }
 
 .MonthPrayerTable__weekday {
-  min-width: 1.4em;
-  text-align: left;
-  font-size: 0.75em;
-  font-weight: 500;
+  font-size: 0.72em;
+  font-weight: 600;
   color: var(--mpt-text2);
 }
 
+.MonthPrayerTable__date {
+  display: inline-flex;
+  align-items: center;
+  font-weight: 600;
+}
+
+.MonthPrayerTable__other {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 1px;
+  font-size: 0.72em;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--mpt-text2);
+}
+
+/* The crescent always marks the Hijri day, so that line is the accent's. */
+.MonthPrayerTable__other--hijri {
+  color: var(--mpt-today-text);
+}
+
+/*
+  The moon as tall as the number's figures and tight to it - its own curve
+  leaves the space - at 80%, so the number leads. Sized in em, so it is the
+  same against the small line under a date as against a main date.
+*/
+.MonthPrayerTable__moon {
+  flex: none;
+  width: 0.72em;
+  height: 0.72em;
+  margin-right: -0.02em;
+  opacity: 0.8;
+}
+
 /* Stripes, rounded at their ends like the day card's panes. */
-.MonthPrayerTable__row:nth-child(even) .MonthPrayerTable__col {
+.MonthPrayerTable__row--stripe .MonthPrayerTable__col {
   background: var(--ion-color-light);
 }
 
@@ -125,6 +158,31 @@
 .MonthPrayerTable__row .MonthPrayerTable__col:last-child {
   border-right-width: 1px;
   border-radius: 0 12px 12px 0;
+}
+
+/* "Rajab 1448", "December 2026": the other calendar's month beginning. */
+.MonthPrayerTable__divider-cell {
+  padding: 0;
+  white-space: nowrap;
+}
+
+.MonthPrayerTable__divider-inner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px 6px 18px;
+}
+
+.MonthPrayerTable__divider-label {
+  font-size: 0.86em;
+  font-weight: 600;
+  color: var(--mpt-text2);
+}
+
+.MonthPrayerTable__divider-line {
+  flex: 1;
+  height: 1px;
+  background: var(--mpt-line-strong);
 }
 
 /*
@@ -153,13 +211,39 @@
 }
 
 .MonthPrayerTable__scroller--scrolls
-  .MonthPrayerTable__row:nth-child(even):not(.MonthPrayerTable__row--selected)
+  .MonthPrayerTable__row--stripe:not(.MonthPrayerTable__row--selected)
   .MonthPrayerTable__col--day {
   background: var(--ion-color-light);
 }
 
 .MonthPrayerTable__row--selected .MonthPrayerTable__weekday {
   color: var(--mpt-today-text);
+  font-weight: 700;
+}
+
+/*
+  The Today button's pointer: today's wash swells to the accent twice, after
+  a moment, so it lands once the row has scrolled into view.
+*/
+@keyframes MonthPrayerTable-flash {
+  0%,
+  100% {
+    background-color: var(--mpt-today-bg);
+  }
+  35% {
+    background-color: rgba(var(--ion-color-primary-rgb), 0.38);
+  }
+}
+
+.MonthPrayerTable__row--flash .MonthPrayerTable__col {
+  animation: MonthPrayerTable-flash 0.7s ease-in-out 0.25s 2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .MonthPrayerTable__row--flash .MonthPrayerTable__col {
+    animation-delay: 0s;
+    animation-iteration-count: 1;
+  }
 }
 
 @media (max-width: 375px) {

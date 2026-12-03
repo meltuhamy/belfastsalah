@@ -234,6 +234,81 @@ function deltaFor(month: HijriMonth, calendar: HijriCalendar): number {
   return DIANET_DELTAS[key] ?? 0;
 }
 
+/**
+ * The Umm al-Qura month a Hijri year and month begin on, found from the
+ * calendar rather than generated: 1 Rajab 1448 is 10 December 2026, and the
+ * average month is 29.53 days, so the estimate below lands within a few weeks
+ * of any month's first and a short search settles it.
+ */
+const monthStartCache = new Map<string, HijriMonth | null>();
+
+function umalquraMonthStart(year: number, month: number): HijriMonth | null {
+  const key = `${year}-${month}`;
+  if (monthStartCache.has(key)) {
+    return monthStartCache.get(key) ?? null;
+  }
+  const known = dayNumber({ year: 2026, month: 12, day: 10 });
+  const months = year * 12 + (month - 1) - (1448 * 12 + 6);
+  const guess = known + Math.round(months * 29.530588);
+  let found: HijriMonth | null = null;
+  for (let offset = -45; offset <= 45 && found == null; offset++) {
+    const number = guess + offset;
+    const date = umalquraDay(number);
+    if (date == null || date.year !== year || date.month !== month) {
+      continue;
+    }
+    found = { start: number - (date.day - 1), year, month };
+  }
+  monthStartCache.set(key, found);
+  return found;
+}
+
+export type HijriMonthSpan = {
+  /** The Gregorian day its first falls on, moved by the adjustment. */
+  start: ZonedDateParts;
+  /** 29 or 30 days. */
+  days: number;
+};
+
+/**
+ * The Gregorian days a Hijri month is made of, in a place's calendar (MEL-392).
+ *
+ * A Hijri month is not a Gregorian one, so the month screen builds it from the
+ * timetable's own days: the first is the Gregorian day its 1st falls on, and
+ * the next month's 1st ends it. The adjustment moves the Gregorian day before
+ * the lookup, as it does everywhere else, so a corrected date shows the month
+ * a day on.
+ *
+ * Null on an engine without Umm al-Qura, and for a month the calendar cannot
+ * place.
+ */
+export function hijriMonthSpan(
+  year: number,
+  month: number,
+  calendar: HijriCalendar,
+  adjustment: number
+): HijriMonthSpan | null {
+  if (!supportsHijri() || !(month >= 1 && month <= 12)) {
+    return null;
+  }
+  const base = umalquraMonthStart(year, month);
+  if (base == null) {
+    return null;
+  }
+  // Its 30th day is the next month's first, whether it has 29 days or 30.
+  const next = monthOf(base.start + 30);
+  if (next == null) {
+    return null;
+  }
+  const start = base.start + deltaFor(base, calendar);
+  const end = next.start + deltaFor(next, calendar);
+  const days = end - start;
+  if (days < 28 || days > 31) {
+    return null;
+  }
+  return { start: dateOfDayNumber(start - adjustment), days };
+}
+
 const dateCache = new Map<string, HijriDate | null>();
 
 /**

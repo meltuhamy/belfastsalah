@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useContext, useRef } from "react";
+import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import {
   PrayerTime,
   PrayerLocation,
@@ -7,13 +7,14 @@ import {
   AsrMethod,
 } from "../lib/PrayerTimes";
 import { AppContext } from "../State";
-import { getZonedDateParts } from "../lib/timeZone";
 import { formatClockTime } from "../lib/timeFormat";
 import { useDisplayTimeZone } from "../lib/useDisplayTimeZone";
 import { useUses24Hour } from "../lib/useTimeFormat";
-import { timetableZoneFor } from "../lib/PrayerTimeData";
 import { IonSkeletonText } from "@ionic/react";
 import { useMeasured } from "../lib/useMeasured";
+import { MonthDay, MonthView } from "../lib/monthView";
+import { SHORT_MONTHS } from "../lib/nextDays";
+import CrescentIcon from "./CrescentIcon";
 import "./MonthPrayerTable.css";
 
 const MonthPrayerTableCol: React.FC<{
@@ -28,49 +29,84 @@ const MonthPrayerTableCol: React.FC<{
   );
 };
 
-const WEEKDAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
-
-/** "27" over a small "Fr": the day, and which day of the week it is. */
-const DayLabel: React.FC<{ year: number; month: number; day: number }> = ({
-  year,
-  month,
+/**
+ * A day's date (MEL-392): which weekday it is, the day of the calendar on
+ * show, and the other calendar's day under it - the crescent always marking
+ * the Hijri one, as on Next 7 days.
+ */
+const DayLabel: React.FC<{ day: MonthDay; hijriFirst: boolean }> = ({
   day,
-}) => (
-  <span className="MonthPrayerTable__day">
-    <span className="MonthPrayerTable__date">{day}</span>
-    <span className="MonthPrayerTable__weekday" aria-hidden="true">
-      {WEEKDAYS[new Date(Date.UTC(year, month, day, 12)).getUTCDay()]}
+  hijriFirst,
+}) => {
+  const shown = hijriFirst ? day.hijri : null;
+  return (
+    <span className="MonthPrayerTable__day">
+      <span className="MonthPrayerTable__weekday">
+        {day.isToday ? "Today" : day.weekday}
+      </span>
+      <span className="MonthPrayerTable__date">
+        {shown != null && (
+          <CrescentIcon size={9} className="MonthPrayerTable__moon" />
+        )}
+        {shown != null ? shown.day : day.day}
+      </span>
+      {day.hijri != null && (
+        <span
+          className={`MonthPrayerTable__other${
+            shown != null ? "" : " MonthPrayerTable__other--hijri"
+          }`}
+          data-testid="month-day-other"
+        >
+          {shown != null ? (
+            `${day.day} ${SHORT_MONTHS[day.month]}`
+          ) : (
+            <>
+              <CrescentIcon size={9} className="MonthPrayerTable__moon" />
+              {day.hijri.day}
+            </>
+          )}
+        </span>
+      )}
     </span>
-  </span>
-);
+  );
+};
 
-type Props = { month: number; year: number };
+/** A day row, striped by its place among the days rather than the table's. */
+type Row =
+  | { kind: "divider"; key: string; label: string }
+  | (MonthDay & { stripe: boolean });
 
-const MonthPrayerTable: React.FC<Props> = ({ month, year }) => {
+type Props = { view: MonthView };
+
+const MonthPrayerTable: React.FC<Props> = ({ view }) => {
   const { state } = useContext(AppContext);
   const displayTimeZone = useDisplayTimeZone();
   const uses24 = useUses24Hour(state.settings.value);
-  const now = state.tick;
-  // Which row is "today" is a question about the timetable's calendar, not the
-  // device's, so it stays in the timetable zone whatever times are shown in.
-  const today = getZonedDateParts(
-    now,
-    timetableZoneFor(state.settings.value?.location ?? null)
-  );
-  const isToday = (i: number) =>
-    year === today.year && month === today.month - 1 && i + 1 === today.day;
-  const getClassNameForRow = (i: number) => {
-    return isToday(i)
-      ? "MonthPrayerTable__row MonthPrayerTable__row--selected"
-      : "MonthPrayerTable__row";
-  };
+  const hijriFirst = view.mode === "hijri";
 
-  // Kept with the month it is for, so a month still loading shows its
-  // skeleton rather than the last month's rows under the new title.
-  const [loaded, setLoaded] = useState<{
-    key: string;
-    data: Array<PrayerDayTimes>;
-  } | null>(null);
+  const rows = useMemo<Array<Row>>(() => {
+    let days = 0;
+    return view.entries.map((entry) =>
+      entry.kind === "day"
+        ? { ...entry, stripe: days++ % 2 === 1 }
+        : { kind: "divider", key: entry.key, label: entry.label }
+    );
+  }, [view]);
+
+  // The Gregorian months a Hijri month runs through - two, usually, and three
+  // now and then - fetched together so the whole table appears at once.
+  const months = useMemo(() => {
+    const seen = new Map<string, { year: number; month: number }>();
+    for (const entry of view.entries) {
+      if (entry.kind !== "day") continue;
+      seen.set(`${entry.year}-${entry.month}`, {
+        year: entry.year,
+        month: entry.month,
+      });
+    }
+    return [...seen.keys()].sort().map((key) => seen.get(key)!);
+  }, [view]);
+  const monthsKey = months.map((m) => `${m.year}-${m.month}`).join(",");
 
   const settings = state.settings.value;
   let location: PrayerLocation | null = null;
@@ -81,50 +117,40 @@ const MonthPrayerTable: React.FC<Props> = ({ month, year }) => {
     asrMethod = settings.asrMethod;
   }
 
-  const monthKey = `${year}-${month}-${location}-${asrMethod}`;
-  const monthData = loaded?.key === monthKey ? loaded.data : null;
+  // Kept with the months it is for, so a month still loading shows its
+  // skeleton rather than the last month's rows under the new title.
+  const [loaded, setLoaded] = useState<{
+    key: string;
+    times: Map<string, PrayerDayTimes>;
+  } | null>(null);
+  const key = `${monthsKey}-${location}-${asrMethod}`;
+  const times = loaded?.key === key ? loaded.times : null;
 
   useEffect(() => {
-    if (location === null || asrMethod === null) return;
+    if (location === null || asrMethod === null || months.length === 0) return;
     // Stepping quickly from month to month, an earlier month's lookup - a
     // year's file still being imported - can finish after a later one's.
     let cancelled = false;
-    const times = createPrayerTimes(location, asrMethod);
-    times.getMonth(month, year).then((data) => {
-      if (!cancelled) setLoaded({ key: monthKey, data });
+    const prayerTimes = createPrayerTimes(location, asrMethod);
+    Promise.all(
+      months.map((month) => prayerTimes.getMonth(month.month, month.year))
+    ).then((all) => {
+      if (cancelled) return;
+      const map = new Map<string, PrayerDayTimes>();
+      months.forEach((month, i) => {
+        all[i].forEach((day, index) => {
+          map.set(`${month.year}-${month.month}-${index + 1}`, day);
+        });
+      });
+      setLoaded({ key, times: map });
     });
     return () => {
       cancelled = true;
     };
-    // `monthKey` covers the month, the year, the place and the Asr.
+    // `key` covers the months, the place and the Asr; `months` follows it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [monthKey]);
+  }, [key]);
 
-  const monthLoading = Array.from({ length: 30 }).map((_, index) => (
-    <tr className="MonthPrayerTable__row" key={index}>
-      <td className="MonthPrayerTable__col MonthPrayerTable__col--day">
-        <DayLabel year={year} month={month} day={index + 1} />
-      </td>
-      <td className="MonthPrayerTable__col">
-        <IonSkeletonText />
-      </td>
-      <td className="MonthPrayerTable__col">
-        <IonSkeletonText />
-      </td>
-      <td className="MonthPrayerTable__col">
-        <IonSkeletonText />
-      </td>
-      <td className="MonthPrayerTable__col">
-        <IonSkeletonText />
-      </td>
-      <td className="MonthPrayerTable__col">
-        <IonSkeletonText />
-      </td>
-      <td className="MonthPrayerTable__col">
-        <IonSkeletonText />
-      </td>
-    </tr>
-  ));
   // At a large system text size seven columns of times do not fit across the
   // phone (MEL-105): the table keeps a width its times fit in, set in em in
   // the CSS, and scrolls sideways. Only then - a scrolling box would also stop
@@ -159,27 +185,61 @@ const MonthPrayerTable: React.FC<Props> = ({ month, year }) => {
           </tr>
         </thead>
         <tbody>
-          {monthData == null
-            ? monthLoading
-            : monthData.map((dayData, i) => (
-                <tr
-                  className={getClassNameForRow(i)}
-                  key={i}
-                  aria-current={isToday(i) ? "date" : undefined}
+          {rows.map((row) =>
+            row.kind === "divider" ? (
+              <tr className="MonthPrayerTable__divider" key={row.key}>
+                <td
+                  className="MonthPrayerTable__divider-cell"
+                  colSpan={7}
+                  data-testid="month-divider"
                 >
-                  <td className="MonthPrayerTable__col MonthPrayerTable__col--day">
-                    <DayLabel year={year} month={month} day={i + 1} />
-                  </td>
-                  {dayData.map((p) => (
+                  <div className="MonthPrayerTable__divider-inner">
+                    <span className="MonthPrayerTable__divider-label">
+                      {row.label}
+                    </span>
+                    <span
+                      className="MonthPrayerTable__divider-line"
+                      aria-hidden="true"
+                    />
+                  </div>
+                </td>
+              </tr>
+            ) : (
+              <tr
+                className={`MonthPrayerTable__row${
+                  row.stripe ? " MonthPrayerTable__row--stripe" : ""
+                }${row.isToday ? " MonthPrayerTable__row--selected" : ""}`}
+                key={row.key}
+                data-day={row.day}
+                data-hijri-day={row.hijri?.day}
+                aria-current={row.isToday ? "date" : undefined}
+              >
+                <td className="MonthPrayerTable__col MonthPrayerTable__col--day">
+                  <DayLabel day={row} hijriFirst={hijriFirst} />
+                </td>
+                {(() => {
+                  const day = times?.get(
+                    `${row.year}-${row.month}-${row.day}`
+                  );
+                  if (day == null) {
+                    return [0, 1, 2, 3, 4, 5].map((i) => (
+                      <td className="MonthPrayerTable__col" key={i}>
+                        {times == null ? <IonSkeletonText /> : null}
+                      </td>
+                    ));
+                  }
+                  return day.map((p) => (
                     <MonthPrayerTableCol
                       prayer={p}
                       timeZone={displayTimeZone}
                       uses24={uses24}
                       key={p.time.getTime()}
                     />
-                  ))}
-                </tr>
-              ))}
+                  ));
+                })()}
+              </tr>
+            )
+          )}
         </tbody>
       </table>
     </div>

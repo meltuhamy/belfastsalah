@@ -304,14 +304,19 @@ test.describe("at twice the text size", () => {
     ).toBe(true);
     expect(await clippedText(page, ".MonthPrayerTable__col")).toEqual([]);
     // One line each: a time broken over two lines read as "06:2" and "6".
+    // The day's own cell stacks weekday, day and the other calendar's day
+    // (MEL-392), which makes its whole row that tall - so what is counted is
+    // the time's own line boxes, not the cell's height.
     const lines = await page
-      .locator(".MonthPrayerTable tbody td")
+      .locator(
+        ".MonthPrayerTable tbody tr[data-day] td:not(.MonthPrayerTable__col--day)"
+      )
       .evaluateAll((cells) =>
-        cells.map(
-          (cell) =>
-            cell.getBoundingClientRect().height /
-            parseFloat(getComputedStyle(cell).fontSize)
-        )
+        cells.map((cell) => {
+          const range = document.createRange();
+          range.selectNodeContents(cell);
+          return range.getClientRects().length;
+        })
       );
     expect(Math.max(...lines)).toBeLessThan(2);
   });

@@ -429,13 +429,19 @@ row so it is on screen on the 31st as on the 1st. `src/lib/nextDays.ts` lays
 out the days and the dividers before a new month ("January 2027" when the
 year turns too), from the timetable's calendar date. The whole month is its
 own screen, `/month` (`MonthPage`), behind the card's Month button, with a
-48 x 48 month picker and previous/next buttons that cross years.
+48 x 48 round arrow either side of the month and year, the arrows crossing
+years. The same row repeats under the table, and stepping from there scrolls
+back to the top. The month and year are native `<select>`s laid invisibly
+over their own words (`MonthPicker`), so the phone's own picker opens and the
+button is only as wide as its words; a wheel picker of our own came first and
+was laggy. A Today button in the toolbar returns to the current month,
+scrolls today's row into view and pulses it (`MonthPrayerTable__row--flash`).
+The toolbar is flat until the page scrolls, as on home.
 
 - **Matching cards.** Every card has the day card's 24px corners and 16px
   side margins. Today, in both tables, is a faint wash of the accent with no
   outline and semibold times, not a solid bar - quieter than the design on
-  purpose, as is the Month button (no fill) and the card's missing date
-  range. Ionic's md card greys its text, so these
+  purpose, as is the Month button (no fill). Ionic's md card greys its text, so these
   cards set `color` back to `--ion-text-color`, which the light palette leaves
   unset - hence the `#000` fallbacks.
 - **Fit is measured.** Seven columns, a tighter seven, or each day as a
@@ -443,10 +449,27 @@ own screen, `/month` (`MonthPage`), behind the card's Month button, with a
   fit, as at 2x on 320pt): hidden probes hold the widest time and name in
   each layout's fonts, so the answer never depends on the layout chosen. The
   month screen keeps its sideways scroll.
+- **The month screen's calendar is the "Show dates" setting** (MEL-392): a
+  Gregorian / Hijri pill at the top right writes `hijriDates` - Hijri is
+  `hijri-first`, Gregorian `gregorian-first` - so Home follows it. The design
+  kept the choice to this screen alone; that was changed on review. On an
+  engine without Umm al-Qura there is no pill, and no second date anywhere on
+  the screen.
+- **A Hijri month is not a Gregorian one**, so `src/lib/monthView.ts` builds it
+  from the timetable's own days: `hijriMonthSpan` in `hijri.ts` finds the
+  Gregorian day its 1st falls on and how many days it has (29 or 30). It
+  therefore spans two Gregorian months, and now and then three, with a
+  separator where the Gregorian month turns - as the Gregorian month gets one
+  where the Hijri month does. Each day's cell is the weekday, the day of the
+  calendar on show, then the other calendar's day under it, the crescent
+  always marking the Hijri one. The month select follows the pill.
 - **Landscape** on a phone (short and wide, `HomePage.css`) puts the two
   cards side by side; a tablet keeps one centred column.
 - e2e: `nextDaysRows` and `openMonth` in `e2e/support/app.ts`;
-  `e2e/next-days.spec.ts` pins the 31st.
+  `e2e/next-days.spec.ts` pins the 31st, `e2e/month-table.spec.ts` the month
+  screen's own, and `e2e/hijri-month.spec.ts` the toggle and the Hijri
+  months (Rajab 1448 runs from 10 December 2026 to 8 January 2027, across the
+  Gregorian year).
 
 ## The day card
 

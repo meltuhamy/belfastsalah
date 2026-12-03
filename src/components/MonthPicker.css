@@ -1,26 +1,104 @@
-/* 48 x 48, whatever Ionic's toolbar button would have made of it. */
-.MonthPicker.MonthPicker {
-  width: 48px;
-  height: 48px;
+/*
+  The month screen's month button (MEL-392): the month and the year, each a
+  native select, with the other calendar's span under them. The selects are
+  invisible and laid over the words they change, so the phone's own picker
+  opens and the button is only as wide as its words.
+*/
+.MonthPicker {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-width: 0;
   min-height: 48px;
+  max-width: 100%;
+  padding: 4px 14px;
+  box-sizing: border-box;
+  border-radius: 24px;
+  background: rgba(var(--ion-text-color-rgb, 0, 0, 0), 0.06);
+  color: var(--ion-text-color, #000);
+}
+
+.MonthPicker__row {
+  position: relative;
+  max-width: 100%;
+}
+
+.MonthPicker__name,
+.MonthPicker__selects {
+  display: block;
+  white-space: nowrap;
+  font-size: calc(16px * var(--text-scale, 1));
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.MonthPicker__selects {
+  position: absolute;
+  inset: 0;
+}
+
+.MonthPicker__shown,
+.MonthPicker__segment {
+  display: inline-flex;
+  align-items: center;
+}
+
+.MonthPicker__caret,
+.MonthPicker__caret-space {
+  width: 0.75em;
+  height: 0.75em;
+  margin-left: 3px;
+  flex: none;
+}
+
+.MonthPicker__caret {
+  color: var(--ion-color-primary);
+}
+
+.MonthPicker__segment {
+  position: relative;
+}
+
+.MonthPicker__spacer {
+  display: inline-flex;
+  align-items: center;
+  visibility: hidden;
+}
+
+/* The tap target: the whole segment, a little taller than its words. */
+.MonthPicker__select {
+  position: absolute;
+  inset: -10px -4px;
+  width: calc(100% + 8px);
+  opacity: 0;
+  border: 0;
   margin: 0;
-  --padding-start: 0;
-  --padding-end: 0;
-  --padding-top: 0;
-  --padding-bottom: 0;
-  --border-radius: 50%;
-  --color: var(--ion-color-primary);
+  font: inherit;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
 }
 
-.MonthPicker__circle {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: rgba(var(--ion-color-primary-rgb), 0.1);
+/* The browser's own ring too: a tap leaves the select focus-visible. */
+.MonthPicker__select:focus {
+  outline: none;
 }
 
-.MonthPicker__circle ion-icon {
-  font-size: 22px;
+.MonthPicker[data-input="keys"] .MonthPicker__select:focus-visible {
+  opacity: 1;
+  background: transparent;
+  color: transparent;
+  outline: 2px solid var(--ion-color-primary);
+  border-radius: 8px;
+}
+
+.MonthPicker__other {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: min(calc(12px * var(--text-scale, 1)), 16px);
+  color: rgba(var(--ion-text-color-rgb, 0, 0, 0), 0.64);
 }
