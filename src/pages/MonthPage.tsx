@@ -22,12 +22,7 @@ import PageTitle from "../components/PageTitle";
 import { getZonedDateParts } from "../lib/timeZone";
 import { firstTimetableYear, timetableZoneFor } from "../lib/PrayerTimeData";
 import { useSettings } from "../lib/useSettings";
-import {
-  hijriCalendarFor,
-  hijriDate,
-  hijriMonthSpan,
-  supportsHijri,
-} from "../lib/hijri";
+import { hijriCalendarFor, hijriDate, supportsHijri } from "../lib/hijri";
 import {
   MonthCalendarMode,
   MonthHijriOptions,
@@ -164,18 +159,31 @@ const MonthPage: React.FC = () => {
     appSettings?.location != null
       ? firstTimetableYear(appSettings.location)
       : null;
+  // The first Hijri month that begins in that year. The Hijri selects offer
+  // the whole of its Hijri year, whose first months begin the year before, so
+  // a choice before it is brought forward to it, as the arrow stops there.
+  const firstHijri = useMemo<ShownMonth | null>(() => {
+    if (firstYear == null || hijri == null) return null;
+    const first = hijriDate(
+      { year: firstYear, month: 1, day: 1 },
+      hijri.calendar,
+      hijri.adjustment
+    );
+    if (first == null) return null;
+    const month = { year: first.year, month: first.month };
+    return first.day === 1 ? month : stepMonth("hijri", month, 1);
+    // `hijriKey` covers the calendar and adjustment.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [firstYear, hijriKey]);
+  const beforeFirstHijri = (value: ShownMonth) =>
+    firstHijri != null &&
+    value.year * 12 + value.month < firstHijri.year * 12 + firstHijri.month;
   const canGoBack = (() => {
     if (firstYear == null) return true;
     if (mode !== "hijri" || hijri == null) {
       return prev.year >= firstYear;
     }
-    const span = hijriMonthSpan(
-      prev.year,
-      prev.month,
-      hijri.calendar,
-      hijri.adjustment
-    );
-    return span == null || span.start.year >= firstYear;
+    return !beforeFirstHijri(prev);
   })();
 
   // The years the wheels offer: the timetable's own, and a few ahead.
@@ -208,7 +216,11 @@ const MonthPage: React.FC = () => {
   }, [mode, firstYear, today.year, shownHijri.year, gregorian.year, hijriKey]);
 
   const choose = (value: ShownMonth) =>
-    mode === "hijri" ? setHijriChosen(value) : setGregorianChosen(value);
+    mode === "hijri"
+      ? setHijriChosen(
+          beforeFirstHijri(value) && firstHijri != null ? firstHijri : value
+        )
+      : setGregorianChosen(value);
 
   // Flat until the page scrolls, as on home: a shadow under the toolbar with
   // nothing beneath it to cast it on looked like the screen was cut off.

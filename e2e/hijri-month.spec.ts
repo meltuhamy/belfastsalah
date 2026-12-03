@@ -222,6 +222,27 @@ test.describe("the month screen", () => {
     await expect(page.getByTestId("year-select")).toHaveValue(String(last + 1));
   });
 
+  test("goes no further back than the first timetable from the selects", async ({
+    page,
+  }) => {
+    // London's first file is 2022, which begins on 27 Jumada I 1443, so the
+    // year select offers 1443 - and with it months that begin in 2021, which
+    // the file after would be shown for. Jumada II 1443 begins on 4 January
+    // 2022, the first month the arrow stops at.
+    await toggle(page, "hijri");
+    await page.getByTestId("year-select").selectOption("1443");
+    await expect(page.getByTestId("month-title")).toHaveText("Rajab 1443");
+    await page.getByTestId("month-select").selectOption({ label: "Muharram" });
+    await expect(page.getByTestId("month-title")).toHaveText("Jumada II 1443");
+    await expect(page.getByTestId("month-other")).toHaveText(
+      "4 Jan – 1 Feb 2022"
+    );
+    await expect(page.getByTestId("previous-month")).toHaveAttribute(
+      "aria-disabled",
+      "true"
+    );
+  });
+
   test("says which calendar is which, and which is chosen", async ({
     page,
   }) => {
