@@ -95,7 +95,7 @@ const HIJRI_MONTHS_ARABIC = [
   "رمضان",
   "شوال",
   "ذو القعدة",
-  "ذو الحج",
+  "ذو الحجة",
 ];
 
 const ARABIC_DIGITS = "٠١٢٣٤٥٦٧٨٩";

@@ -1,3 +1,4 @@
+import JavaScriptCore
 import UIKit
 import XCTest
 
@@ -52,5 +53,37 @@ final class AppGroupTests: XCTestCase {
                 "adhan-\(n).caf is not in the app bundle"
             )
         }
+    }
+
+    /**
+     * Not about the group either: whether this system's JavaScript engine
+     * counts the Umm al-Qura calendar (MEL-391). The app's Hijri date comes
+     * from Intl in the WebView, which is this same JavaScriptCore and ICU,
+     * and an engine without the calendar answers in the Gregorian one rather
+     * than failing (src/lib/hijri.ts, supportsHijri). 10 December 2026 is
+     * 1 Rajab 1448 and 18 February 2026 is 1 Ramadan 1447.
+     */
+    func testTheJavaScriptEngineCountsUmmAlQura() throws {
+        let context = try XCTUnwrap(JSContext())
+        let answer = context.evaluateScript("""
+            (() => {
+              const f = new Intl.DateTimeFormat("en-GB-u-ca-islamic-umalqura", {
+                timeZone: "UTC", year: "numeric", month: "numeric", day: "numeric"
+              });
+              const read = (iso) => {
+                const p = {};
+                for (const x of f.formatToParts(new Date(iso))) p[x.type] = x.value;
+                return p.year + "-" + p.month + "-" + p.day;
+              };
+              return [
+                f.resolvedOptions().calendar,
+                read("2026-12-10T12:00:00Z"),
+                read("2026-02-18T12:00:00Z")
+              ].join(" ");
+            })()
+            """)?.toString()
+        print("PrayerHijri: Umm al-Qura in this engine: \(answer ?? "nil")")
+        XCTAssertNil(context.exception, "\(String(describing: context.exception))")
+        XCTAssertEqual(answer, "islamic-umalqura 1448-7-1 1447-9-1")
     }
 }

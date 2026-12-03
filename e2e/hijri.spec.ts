@@ -176,6 +176,30 @@ test.describe("Rajab begins", () => {
   });
 });
 
+test.describe("on a 375pt phone", () => {
+  test.use({ viewport: { width: 375, height: 812 } });
+
+  test("keeps the place and date in the card when only Gregorian is shown", async ({
+    page,
+  }) => {
+    // The widest Hijri line does not fit beside the widest countdown here,
+    // so with it the place and dates go under the card. Gregorian only has
+    // no Hijri line, and is measured without one.
+    await pinDate(page, "2026-12-07T12:00:00Z");
+    await completeSetup(page);
+    await waitForNextDays(page);
+    await expect(page.getByTestId("day-date-other")).toBeVisible();
+    await expect(page.getByTestId("day-meta-outside")).toBeVisible();
+
+    await openSettings(page);
+    await chooseFromSelect(page, HIJRI_DATES_SELECT, "Gregorian only");
+    await goHome(page);
+
+    await expect(page.getByTestId("day-date")).toHaveText("Mon 7 Dec");
+    await expect(page.getByTestId("day-meta-outside")).toHaveCount(0);
+  });
+});
+
 test("gives Istanbul Diyanet's calendar, and the others Umm al-Qura's", async ({
   page,
 }) => {

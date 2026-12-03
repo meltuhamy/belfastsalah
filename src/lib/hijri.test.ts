@@ -13,6 +13,9 @@ import {
   supportsHijri,
 } from "./hijri";
 import { getMonthNames } from "./dateUtils";
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 // The Hijri date (MEL-391). Pinned against Diyanet's published calendar and
 // Umm al-Qura's: 10 December 2026 is 1 Rajab 1448 in both, and Ramadan 1447
@@ -129,6 +132,69 @@ describe("hijriDate", () => {
     }
   });
 
+  it("begins a dozen of Umm al-Qura's published months on their days", () => {
+    // Official Umm al-Qura month starts. An engine whose ICU counted them
+    // differently would show here rather than on someone's phone.
+    const starts: Array<[string, number, number]> = [
+      ["2024-03-11", 1445, 9],
+      ["2024-04-10", 1445, 10],
+      ["2024-07-07", 1446, 1],
+      ["2025-03-01", 1446, 9],
+      ["2025-03-30", 1446, 10],
+      ["2025-05-28", 1446, 12],
+      ["2025-06-26", 1447, 1],
+      ["2026-02-18", 1447, 9],
+      ["2026-03-20", 1447, 10],
+      ["2026-05-18", 1447, 12],
+      ["2026-06-16", 1448, 1],
+      ["2026-12-10", 1448, 7],
+    ];
+    for (const [iso, year, month] of starts) {
+      const [y, m, d] = iso.split("-").map(Number);
+      expect(
+        hijriDate({ year: y, month: m, day: d }, "umalqura", 0),
+        iso
+      ).toEqual({ year, month, day: 1 });
+    }
+  });
+
+  it("begins every month of Diyanet's published calendar on its day", () => {
+    // The whole of scripts/timetables/data/diyanet-hijri.json, through the
+    // app's own lookup: each start is the 1st, and the day before is not.
+    const months: Array<{ hijri: string; start: string }> = JSON.parse(
+      readFileSync(
+        join(__dirname, "../../scripts/timetables/data/diyanet-hijri.json"),
+        "utf8"
+      )
+    );
+    expect(months.length).toBeGreaterThan(100);
+    for (const { hijri, start } of months) {
+      const [year, month] = hijri.split("-").map(Number);
+      const [y, m, d] = start.split("-").map(Number);
+      const day = { year: y, month: m, day: d };
+      expect(hijriDate(day, "diyanet", 0), hijri).toEqual({
+        year,
+        month,
+        day: 1,
+      });
+      expect(hijriDate(nextDay(day, -1), "diyanet", 0)?.day, hijri).not.toBe(1);
+    }
+  });
+
+  it("has Diyanet's deltas up to date with its published calendar", () => {
+    // The script's --check: hijriDiyanetDeltas.ts is generated, never edited.
+    expect(() =>
+      execFileSync(
+        process.execPath,
+        [
+          join(__dirname, "../../scripts/timetables/diyanet-hijri.mjs"),
+          "--check",
+        ],
+        { stdio: "pipe" }
+      )
+    ).not.toThrow();
+  });
+
   it("reads months that are not in the deltas as Umm al-Qura's", () => {
     // 1457-12 is past Diyanet's published years: no delta, so the same day.
     const day = { year: 2036, month: 1, day: 5 };
@@ -152,6 +218,10 @@ describe("names", () => {
   it("writes it in Arabic", () => {
     expect(arabicHijriDate({ year: 1448, month: 6, day: 22 })).toBe(
       "٢٢ جمادى الآخرة ١٤٤٨"
+    );
+    // Every month's Arabic name, Dhu al-Hijjah's taa marbuta included.
+    expect(arabicHijriDate({ year: 1448, month: 12, day: 1 })).toBe(
+      "١ ذو الحجة ١٤٤٨"
     );
   });
 

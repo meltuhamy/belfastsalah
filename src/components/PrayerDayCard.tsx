@@ -392,6 +392,10 @@ const PrayerDayCard: React.FC<Props> = ({
   const hijriLabel = hijri == null ? null : hijriDateLabel(hijri);
   const gregorianDate = formatDateInZone(stripDay, timeZone);
   const hijriFirst = dates === "hijri-first" && hijriLabel != null;
+  // Whether a Hijri line is on the card at all: the probe measures one only
+  // then, so Gregorian only - and an engine with no Hijri - keep the room
+  // they had.
+  const showsHijri = hijriLabel != null && dates !== "gregorian";
   const mainDate = hijriFirst
     ? `${gregorianDate.split(" ")[0]} ${hijriLabel}`
     : gregorianDate;
@@ -424,6 +428,7 @@ const PrayerDayCard: React.FC<Props> = ({
     locationName,
     showsOtherZone,
     dates,
+    showsHijri,
   ]);
 
   const stripRef = useRef<HTMLDivElement>(null);
@@ -644,14 +649,16 @@ const PrayerDayCard: React.FC<Props> = ({
                     {/* The Hijri date, a day that can be 30 days long, in
                     a month as wide as "Dhu al-Qaʿdah". A weekday only when
                     it is the main date, as it is written above the other. */}
-                    <p className="PrayerDayCard__fit-hijri">
-                      {dates === "hijri-first" && (
-                        <span className="PrayerDayCard__fit-weekday">Wed</span>
-                      )}
-                      {" 30 "}
-                      <span className="PrayerDayCard__fit-month">Jumada II</span>
-                      {" 1448"}
-                    </p>
+                    {showsHijri && (
+                      <p className="PrayerDayCard__fit-hijri">
+                        {hijriFirst && (
+                          <span className="PrayerDayCard__fit-weekday">Wed</span>
+                        )}
+                        {" 30 "}
+                        <span className="PrayerDayCard__fit-month">Jumada II</span>
+                        {" 1448"}
+                      </p>
+                    )}
                     {showsOtherZone && locationName !== null && (
                       <p>Showing {locationName} time</p>
                     )}

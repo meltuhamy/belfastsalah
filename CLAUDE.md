@@ -578,7 +578,7 @@ generated but Diyanet's few deltas.
   screen. Settings' ±2 days move the Gregorian day before either lookup
   (`hijriAdjustment`), as the designs' "+1 day" shows the next day's date.
 - **The date turns at the place's Maghrib** (`hijriDay`): one of the
-timetable's days, read from the times already on hand in the app's state,
+  timetable's days, read from the times already on hand in the app's state,
   never from `UK_TIME_ZONE`. At midnight, chosen on the Hijri date screen,
   it does not turn at all. Only that day's own Maghrib counts, so one in the
   morning does not turn a second time. The Next 7 days card's rows and the
@@ -599,12 +599,23 @@ with −/+ to adjust it by up to two days, the calendar (only Diyanet and Umm
 al-Qura: the sighting announcements are MEL-393), and "New day begins at".
 The Arabic is `arabicHijriDate`: `٢٢ جمادى الآخرة ١٤٤٨`.
 
-Tests: `src/lib/hijri.test.ts` pins Diyanet's and Umm al-Qura's month
-starts (10 December 2026 is 1 Rajab 1448, 19 February 2026 is 1 Ramadan
-1447 for Diyanet and the 18th for Umm al-Qura) and checks every month of
-three years comes out 29 or 30 days. Run `npm run test:zones` after touching
-the date, and the e2e suite with its clock pinned: the month starts and the
-Maghrib turn in `e2e/hijri.spec.ts`.
+The day card measures its Hijri line with the MEL-359 probes, as wide as
+"30 Dhu al-Qaʿdah 1448", and only when one is shown: beside the widest
+countdown it does not fit on a 390pt phone, so there the place and dates go
+under the card, while Gregorian only keeps the room it had.
+
+Tests: `src/lib/hijri.test.ts` pins a dozen of Umm al-Qura's published
+month starts, runs every month start in Diyanet's data through the app's own
+lookup, runs the script's `--check`, and checks every month of three years
+comes out 29 or 30 days. Run `npm run test:zones` after touching the date,
+and the e2e suite with its clock pinned: the month starts and the Maghrib
+turn in `e2e/hijri.spec.ts`.
+
+Whether the phones' engines count Umm al-Qura at all is asked on real
+systems: `UmmAlQuraDeviceTest` evaluates the same check in a system WebView
+on the emulator (android-device-tests.yml, logged under `PrayerHijri`), and
+`AppGroupTests.testTheJavaScriptEngineCountsUmmAlQura` in JavaScriptCore on
+the simulator (ci.yml).
 
 ## Hidden test notification
 
