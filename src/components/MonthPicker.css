@@ -1,26 +1,201 @@
-/* 48 x 48, whatever Ionic's toolbar button would have made of it. */
-.MonthPicker.MonthPicker {
-  width: 48px;
-  height: 48px;
+/*
+  The month screen's month button, and the sheet it opens (MEL-392). It takes
+  the place the picker icon had in the toolbar: the month's own name, with the
+  other calendar's span under it.
+*/
+.MonthPicker__button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-width: 0;
   min-height: 48px;
-  margin: 0;
-  --padding-start: 0;
-  --padding-end: 0;
-  --padding-top: 0;
-  --padding-bottom: 0;
-  --border-radius: 50%;
-  --color: var(--ion-color-primary);
+  max-width: 100%;
+  padding: 4px 18px;
+  border: 0;
+  border-radius: 24px;
+  background: rgba(var(--ion-text-color-rgb, 0, 0, 0), 0.06);
+  color: var(--ion-text-color, #000);
+  font-family: inherit;
+  cursor: pointer;
 }
 
-.MonthPicker__circle {
+.MonthPicker__name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: calc(16px * var(--text-scale, 1));
+  font-weight: 600;
+}
+
+.MonthPicker__other {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: min(calc(12px * var(--text-scale, 1)), 16px);
+  color: rgba(var(--ion-text-color-rgb, 0, 0, 0), 0.64);
+}
+
+.MonthPicker__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  background: rgba(4, 5, 12, 0.6);
+}
+
+.MonthPicker__sheet {
+  background: var(--ion-card-background, #fff);
+  color: var(--ion-text-color, #000);
+  border-radius: 24px 24px 0 0;
+  padding: 8px 8px calc(24px + env(safe-area-inset-bottom));
+  outline: none;
+}
+
+.MonthPicker__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.MonthPicker__action {
+  height: 44px;
+  padding: 0 14px;
+  border: 0;
+  background: none;
+  color: var(--ion-color-primary);
+  font-family: inherit;
+  font-size: calc(15px * var(--text-scale, 1));
+  cursor: pointer;
+}
+
+.MonthPicker__action--save {
+  font-weight: 700;
+}
+
+.MonthPicker__heading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  min-width: 0;
+}
+
+.MonthPicker__title {
+  font-size: calc(15px * var(--text-scale, 1));
+  font-weight: 600;
+}
+
+.MonthPicker__subtitle {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: min(calc(12px * var(--text-scale, 1)), 16px);
+  color: rgba(var(--ion-text-color-rgb, 0, 0, 0), 0.6);
+}
+
+/* The chosen row's band, behind the wheels. */
+.MonthPicker__wheels {
+  position: relative;
   display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: rgba(var(--ion-color-primary-rgb), 0.1);
+  grid-template-columns: 3fr 2fr;
+  margin-top: 14px;
 }
 
-.MonthPicker__circle ion-icon {
-  font-size: 22px;
+.MonthPicker__band {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  border-radius: 12px;
+  background: rgba(var(--ion-text-color-rgb, 0, 0, 0), 0.06);
+  pointer-events: none;
+}
+
+.MonthPicker__wheel {
+  height: 100%;
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  /* Half the height either end, so the first and last rows can reach the
+     middle: index times the row height is the scroll that centres a row. */
+  padding: 80px 0;
+  box-sizing: border-box;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 30%,
+    #000 70%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 30%,
+    #000 70%,
+    transparent 100%
+  );
+}
+
+.MonthPicker__wheel::-webkit-scrollbar {
+  display: none;
+}
+
+.MonthPicker__option {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: rgba(var(--ion-text-color-rgb, 0, 0, 0), 0.34);
+  font-family: inherit;
+  font-size: calc(16px * var(--text-scale, 1));
+  scroll-snap-align: center;
+  cursor: pointer;
+}
+
+.MonthPicker__option--near {
+  color: rgba(var(--ion-text-color-rgb, 0, 0, 0), 0.62);
+}
+
+.MonthPicker__option--chosen {
+  font-size: calc(18px * var(--text-scale, 1));
+  font-weight: 600;
+  color: var(--ion-text-color, #000);
+}
+
+.MonthPicker__footer {
+  display: flex;
+  justify-content: center;
+  margin-top: 12px;
+}
+
+.MonthPicker__today {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px;
+  border: 1.5px solid var(--ion-color-primary);
+  border-radius: 20px;
+  background: transparent;
+  color: var(--ion-color-primary);
+  font-family: inherit;
+  font-size: calc(14px * var(--text-scale, 1));
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.MonthPicker__today ion-icon {
+  font-size: 16px;
 }
