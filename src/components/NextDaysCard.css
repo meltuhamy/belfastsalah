@@ -58,8 +58,14 @@
   padding: 0 4px 0 12px;
 }
 
+/*
+  Its own width, not a set basis: the Month button names the month now
+  (MEL-391), "December" or "Rabi al-Awwal", and with a 160px basis the two
+  no longer fitted on one row on a 320pt phone, which pushed today's row
+  below the fold. They wrap only when the words themselves do not fit.
+*/
 .NextDaysCard__heading {
-  flex: 1 1 160px;
+  flex: 1 1 auto;
   min-width: 0;
 }
 
