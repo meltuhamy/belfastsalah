@@ -192,9 +192,27 @@
   white-space: nowrap;
 }
 
+/*
+  The moon as tall as the number's figures and tight to it - its own curve
+  leaves the space - at 80%, so the number leads. Sized in em, so it is the
+  same against the small line under a date as against a main date.
+*/
 .NextDaysCard__moon {
   flex: none;
-  margin-right: 1px;
+  width: 0.72em;
+  height: 0.72em;
+  margin-right: -0.02em;
+  opacity: 0.8;
+}
+
+/*
+  As the main date the figures sit lower in their line than the small
+  line's do, and centring on the line left the moon about 1.4px above
+  them: measured on the drawn pixels.
+*/
+.NextDaysCard__day .NextDaysCard__moon {
+  position: relative;
+  top: 0.05em;
 }
 
 /*
@@ -310,7 +328,6 @@
 */
 .NextDaysCard__probe {
   position: absolute;
-  top: 0;
   left: 0;
   width: 0;
   height: 0;
@@ -323,7 +340,6 @@
 
 .NextDaysCard__probe > * {
   position: absolute;
-  top: 0;
   left: 0;
 }
 

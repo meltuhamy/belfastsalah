@@ -132,8 +132,17 @@
   color: var(--mpt-today-text);
 }
 
+/*
+  The moon as tall as the number's figures and tight to it - its own curve
+  leaves the space - at 80%, so the number leads. Sized in em, so it is the
+  same against the small line under a date as against a main date.
+*/
 .MonthPrayerTable__moon {
-  margin-right: 1px;
+  flex: none;
+  width: 0.72em;
+  height: 0.72em;
+  margin-right: -0.02em;
+  opacity: 0.8;
 }
 
 /* Stripes, rounded at their ends like the day card's panes. */
