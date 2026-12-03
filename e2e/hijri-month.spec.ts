@@ -27,7 +27,9 @@ test.describe("the month screen", () => {
     await openMonth(page);
   });
 
-  test("opens Gregorian, with the Hijri month divided out", async ({ page }) => {
+  test("opens Gregorian, with the Hijri month divided out", async ({
+    page,
+  }) => {
     await expect(page.getByTestId("month-title")).toHaveText("December 2026");
     await expect(page.getByTestId("month-other")).toHaveText(
       "Jumada II – Rajab 1448"
@@ -89,7 +91,9 @@ test.describe("the month screen", () => {
   test("keeps today highlighted in either calendar", async ({ page }) => {
     await expect.poll(() => highlightedDays(page)).toEqual(["15"]);
     await expect(
-      page.locator(".MonthPrayerTable__row--selected .MonthPrayerTable__weekday")
+      page.locator(
+        ".MonthPrayerTable__row--selected .MonthPrayerTable__weekday"
+      )
     ).toHaveText("Today");
 
     await toggle(page, "hijri");
@@ -97,10 +101,16 @@ test.describe("the month screen", () => {
     await expect.poll(() => highlightedDays(page)).toEqual(["15"]);
   });
 
-  test("remembers the calendar after a restart", async ({ page }) => {
+  test("is the app's Show dates setting", async ({ page }) => {
     await toggle(page, "hijri");
     await expect(page.getByTestId("month-title")).toHaveText("Rajab 1448");
 
+    // Settings are saved a moment after they change.
+    await expect
+      .poll(() =>
+        page.evaluate(() => localStorage.getItem("CapacitorStorage.settings"))
+      )
+      .toContain('"hijriDates":"hijri-first"');
     await page.reload();
     await expect(page.getByTestId("month-title")).toBeVisible();
     await waitForMonthTable(page);
@@ -110,58 +120,82 @@ test.describe("the month screen", () => {
       "true"
     );
 
-    // And it is only the month screen's: home's Month button is still named
-    // for the Gregorian month.
+    // Hijri first everywhere: home's Month button is named for Rajab.
+    await page.getByRole("link", { name: "Back" }).click();
+    await expect(page.getByTestId("month-button")).toHaveText("Rajab");
+
+    // And Gregorian puts it back to Gregorian first.
+    await openMonth(page);
+    await toggle(page, "gregorian");
+    await expect(page.getByTestId("month-title")).toHaveText("December 2026");
     await page.getByRole("link", { name: "Back" }).click();
     await expect(page.getByTestId("month-button")).toHaveText("December");
-    await openMonth(page);
-    await expect(page.getByTestId("month-title")).toHaveText("Rajab 1448");
   });
 
-  test("gives the picker Hijri wheels, and a Today button", async ({ page }) => {
+  test("gives the selects Hijri months", async ({ page }) => {
     await toggle(page, "hijri");
-    await page.getByTestId("month-picker").click();
-    await expect(page.getByTestId("month-picker-title")).toHaveText(
-      "Rajab 1448"
+    await expect(page.getByTestId("month-select")).toHaveAccessibleName(
+      "Hijri month"
     );
-    await expect(page.getByTestId("month-picker-other")).toHaveText(
-      "10 Dec 2026 – 8 Jan 2027"
-    );
-
-    await page.getByRole("option", { name: "Shaʿban", exact: true }).click();
-    await expect(page.getByTestId("month-picker-title")).toHaveText(
-      "Shaʿban 1448"
-    );
-    await page.getByTestId("month-save").click();
+    await page.getByTestId("month-select").selectOption({ label: "Shaʿban" });
     await expect(page.getByTestId("month-title")).toHaveText("Shaʿban 1448");
+    await expect(page.getByTestId("month-other")).toHaveText(
+      "9 Jan – 7 Feb 2027"
+    );
     await waitForMonthTable(page);
     // Shaʿban 1448 begins on 9 January 2027.
     expect((await monthRows(page))[0][0]).toBe("9");
 
-    // Today turns both wheels back to the current month.
-    await page.getByTestId("month-picker").click();
-    await page.getByTestId("month-today").click();
-    await expect(page.getByTestId("month-picker-title")).toHaveText(
-      "Rajab 1448"
+    await page.getByTestId("year-select").selectOption("1449");
+    await expect(page.getByTestId("month-title")).toHaveText("Shaʿban 1449");
+  });
+
+  test("points at today from the toolbar", async ({ page }) => {
+    await page.getByTestId("next-month").click();
+    await page.getByTestId("next-month").click();
+    await expect(page.getByTestId("month-title")).toHaveText("February 2027");
+
+    await page.getByTestId("show-today").click();
+    await expect(page.getByTestId("month-title")).toHaveText("December 2026");
+    const today = page.locator(".MonthPrayerTable__row[aria-current='date']");
+    await expect(today).toHaveClass(/MonthPrayerTable__row--flash/);
+    await expect(today).toBeInViewport();
+    // The flash ends by itself.
+    await expect(today).not.toHaveClass(/MonthPrayerTable__row--flash/, {
+      timeout: 5000,
+    });
+  });
+
+  test("repeats the month controls under the table", async ({ page }) => {
+    await page.getByTestId("next-month-foot").scrollIntoViewIfNeeded();
+    await expect(page.getByTestId("month-title-foot")).toHaveText(
+      "December 2026"
     );
-    await page.getByTestId("month-save").click();
-    await expect(page.getByTestId("month-title")).toHaveText("Rajab 1448");
+    await page.getByTestId("next-month-foot").click();
+    await expect(page.getByTestId("month-title")).toHaveText("January 2027");
+    await expect(page.getByTestId("month-title-foot")).toHaveText(
+      "January 2027"
+    );
+    // Back to the top, to read the new month from its first day.
+    await expect(page.getByTestId("month-title")).toBeInViewport();
   });
 
   test("steps Hijri months across the turn of a Hijri year", async ({
     page,
   }) => {
     await toggle(page, "hijri");
-    await page.getByTestId("month-picker").click();
-    await page.getByRole("option", { name: "Muharram", exact: true }).click();
-    await page.getByTestId("month-save").click();
+    await page.getByTestId("month-select").selectOption({ label: "Muharram" });
     await expect(page.getByTestId("month-title")).toHaveText("Muharram 1448");
 
     await page.getByTestId("previous-month").click();
-    await expect(page.getByTestId("month-title")).toHaveText("Dhu al-Hijjah 1447");
+    await expect(page.getByTestId("month-title")).toHaveText(
+      "Dhu al-Hijjah 1447"
+    );
     // The arrow is named for the month it goes to.
     await expect(
-      page.getByRole("button", { name: "Previous month, Dhu al-Qaʿdah 1447" })
+      page
+        .getByRole("button", { name: "Previous month, Dhu al-Qaʿdah 1447" })
+        .first()
     ).toBeVisible();
 
     await page.getByTestId("next-month").click();
@@ -171,7 +205,9 @@ test.describe("the month screen", () => {
     expect((await monthRows(page)).length).toBeGreaterThan(27);
   });
 
-  test("says which calendar is which, and which is chosen", async ({ page }) => {
+  test("says which calendar is which, and which is chosen", async ({
+    page,
+  }) => {
     await expect(page.getByTestId("calendar-gregorian")).toHaveAttribute(
       "aria-pressed",
       "true"

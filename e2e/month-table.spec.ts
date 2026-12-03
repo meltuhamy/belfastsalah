@@ -16,13 +16,10 @@ import {
 
 const NOON_ISH = "2026-02-15T10:00:00Z";
 
-/** Opens the month picker and chooses a month of the year on show. */
+/** Chooses a month of the year on show, from the native month select. */
 async function chooseMonth(page: Page, month: string) {
-  await page.getByTestId("month-picker").click();
-  await expect(page.getByTestId("month-save")).toBeVisible();
-  await page.getByRole("option", { name: month, exact: true }).click();
-  await page.getByTestId("month-save").click();
-  await expect(page.getByTestId("month-save")).toHaveCount(0);
+  await page.getByTestId("month-select").selectOption({ label: month });
+  await expect(page.getByTestId("month-title")).toContainText(month);
 }
 
 test.beforeEach(async ({ page }) => {
@@ -87,10 +84,10 @@ test("steps a month either way, across the turn of the year", async ({
   await expect(page.getByTestId("month-title")).toHaveText("February 2026");
   // Named for which way they go, not just for the month they go to.
   await expect(
-    page.getByRole("button", { name: "Previous month, January 2026" })
+    page.getByRole("button", { name: "Previous month, January 2026" }).first()
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Next month, March 2026" })
+    page.getByRole("button", { name: "Next month, March 2026" }).first()
   ).toBeVisible();
 
   await previous.click();

@@ -1,6 +1,6 @@
 /*
   The Gregorian / Hijri toggle (MEL-392): two small segments in the toolbar,
-  the chosen one filled in the accent. It changes only this screen.
+  the chosen one filled in the accent. It is the "Show dates" setting.
 */
 .MonthPage__toggle {
   display: flex;
@@ -29,6 +29,12 @@
   font-weight: 600;
 }
 
+/* Today, beside the toggle: the toolbar's own icon button, in the accent. */
+.MonthPage .MonthPage__today {
+  --color: var(--ion-color-primary);
+  margin-right: 4px;
+}
+
 /* The arrows and the month button between them: one 48px row. */
 .MonthPage__nav {
   display: flex;
@@ -36,6 +42,11 @@
   align-items: center;
   gap: 8px;
   padding: 4px 16px 12px;
+}
+
+/* The same row again under the table, for the end of a long scroll. */
+.MonthPage__nav--foot {
+  padding: 0 16px calc(24px + env(safe-area-inset-bottom));
 }
 
 /* 48 x 48 round arrows, in the text's colour, without a fill of Ionic's. */
@@ -62,7 +73,7 @@
   header can stick to the top of the screen as the page scrolls.
 */
 .MonthPage .MonthPage__card {
-  margin: 0 16px 24px;
+  margin: 0 16px 12px;
   padding: 4px 8px 8px;
   border-radius: 24px;
   color: var(--ion-text-color, #000);

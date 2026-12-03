@@ -212,6 +212,31 @@
   font-weight: 700;
 }
 
+/*
+  The Today button's pointer: today's wash swells to the accent twice, after
+  a moment, so it lands once the row has scrolled into view.
+*/
+@keyframes MonthPrayerTable-flash {
+  0%,
+  100% {
+    background-color: var(--mpt-today-bg);
+  }
+  35% {
+    background-color: rgba(var(--ion-color-primary-rgb), 0.38);
+  }
+}
+
+.MonthPrayerTable__row--flash .MonthPrayerTable__col {
+  animation: MonthPrayerTable-flash 0.7s ease-in-out 0.25s 2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .MonthPrayerTable__row--flash .MonthPrayerTable__col {
+    animation-delay: 0s;
+    animation-iteration-count: 1;
+  }
+}
+
 @media (max-width: 375px) {
   .MonthPrayerTable {
     --cell-font: calc(13px * var(--text-scale, 1));
