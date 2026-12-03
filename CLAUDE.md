@@ -272,8 +272,10 @@ like Android's they cannot run in this sandbox:
   text's given and natural width, at the Pro Max and SE sizes.
 - `WidgetSnapshotTests` compares against `__Snapshots__`, recorded on the
   runner by `[record screenshots]` exactly as on Android. The countdown is
-  rebased onto the real clock before drawing (`rebasedToNow`), half a second
-  short of the minute, for the same reason as the Android fixture.
+  held at the entry's own moment (`countdownFrozenAt`, which `WidgetFrame`
+  sets; `Text(timerInterval:pauseTime:)`), never the real clock: a live timer
+  reads the clock whenever it is drawn, and Sea's picture took long enough
+  to paint that a snapshot came out a second short now and then.
 - Everything uses 15 January; `PrayerEntry.sample` - the gallery and
   placeholder - uses 15 February.
 

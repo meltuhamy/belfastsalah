@@ -87,9 +87,9 @@ enum Fixture {
     }
 
     /**
-     * Half a second before the minute, as on Android: a timer truncates, and
-     * it reads the clock when drawn - aim at the second exactly and the text
-     * flickers between runs.
+     * Half a second before the minute, as on Android, where the fixture's
+     * moments come from. Here the countdown is held at the entry's moment
+     * (`countdownFrozenAt`), so the clock does not matter.
      */
     static let beforeFajr = on15th("06:05", seconds: -0.5) // Fajr's thread in its haze
     static let beforeSunrise = on15th("07:35", seconds: -0.5) // the dawn glow, no sun yet
@@ -188,6 +188,8 @@ struct WidgetFrame: View {
                 .frame(width: geometry.size.width, height: geometry.size.height)
         }
         .environment(\.fitProbing, probing)
+        // The countdown as of the entry's moment, not of whenever it is drawn.
+        .environment(\.countdownFrozenAt, entry.date)
         .environment(\.colorScheme, family.isAccessory ? .dark : scheme)
     }
 
@@ -209,31 +211,4 @@ struct WidgetFrame: View {
             }
         }
     }
-}
-
-/**
- * The entry with its countdown target moved to the same distance from the
- * real clock as from the entry's own moment. The timer text reads the real
- * clock when drawn, so without this a snapshot of 15 January would show a
- * countdown from today.
- */
-func rebasedToNow(_ entry: PrayerEntry) -> PrayerEntry {
-    guard case .times(let times) = entry.content else { return entry }
-    let now = Date()
-    let target = now.addingTimeInterval(times.nextAt.timeIntervalSince(entry.date))
-    return PrayerEntry(
-        date: now,
-        settings: entry.settings,
-        content: .times(PrayerEntry.Times(
-            location: times.location,
-            dateLabel: times.dateLabel,
-            prayers: times.prayers,
-            nextIndex: times.nextIndex,
-            nextName: times.nextName,
-            nextTime: times.nextTime,
-            nextAt: target,
-            minutesLeft: times.minutesLeft
-        )),
-        sky: entry.sky
-    )
 }

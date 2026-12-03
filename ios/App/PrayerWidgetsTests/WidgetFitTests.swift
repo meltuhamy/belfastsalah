@@ -46,7 +46,7 @@ final class WidgetFitTests: XCTestCase {
                 )))
             }
         }
-        return cases.map { ($0.0, rebasedToNow($0.1)) }
+        return cases
     }
 
     func testNothingIsCutOff() {
