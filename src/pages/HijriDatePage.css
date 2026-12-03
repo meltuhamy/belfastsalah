@@ -1,0 +1,108 @@
+/*
+  The Hijri date screen (MEL-391). One card in the day card's shape - the
+  card's 24px corners, 16px from the screen's sides - then the two choices
+  under it as plain list rows. Doubled up on the card throughout: Ionic styles
+  text inside a card by element, which outweighs a single class of ours.
+*/
+.HijriDatePage__card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin: 16px 16px 0;
+  padding: 20px 18px 14px;
+  border-radius: 24px;
+  background: var(--ion-card-background, #fff);
+  color: var(--ion-text-color, #000);
+  text-align: center;
+}
+
+.HijriDatePage .HijriDatePage__caption {
+  margin: 0;
+  font-size: calc(13px * var(--text-scale, 1));
+  line-height: 1.3;
+  opacity: 0.72;
+}
+
+/* The date is the card's own: large, and light so it does not shout. */
+.HijriDatePage .HijriDatePage__date {
+  margin: 2px 0 0;
+  font-size: calc(28px * var(--text-scale, 1));
+  font-weight: 400;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The Arabic under it: a second line of the same date, never twice as big. */
+.HijriDatePage .HijriDatePage__arabic {
+  margin: 0;
+  font-size: calc(17px * var(--text-scale, 1));
+  line-height: 1.5;
+  opacity: 0.85;
+}
+
+/* −, the state of the adjustment, +: one row across the card. */
+.HijriDatePage__adjust {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  margin-top: 12px;
+}
+
+.HijriDatePage .HijriDatePage__step {
+  flex: none;
+  width: calc(48px * var(--text-scale, 1));
+  height: calc(48px * var(--text-scale, 1));
+  margin: 0;
+  --border-radius: 50%;
+  --padding-start: 0;
+  --padding-end: 0;
+  --border-width: 1px;
+  font-size: calc(22px * var(--text-scale, 1));
+  font-weight: 400;
+}
+
+.HijriDatePage__status {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.HijriDatePage .HijriDatePage__status > span:first-child {
+  font-size: calc(14px * var(--text-scale, 1));
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.HijriDatePage .HijriDatePage__adjust-label {
+  font-size: calc(12px * var(--text-scale, 1));
+  opacity: 0.72;
+}
+
+/* "Calendar" and "New day begins at", as the settings screen heads a group. */
+.HijriDatePage .HijriDatePage__heading {
+  margin: 0;
+  padding: 22px 15px 6px;
+  font-size: calc(15px * var(--text-scale, 1));
+  font-weight: 400;
+  color: var(--ion-text-color, #000);
+  opacity: 0.85;
+}
+
+/* The two choices set in from the screen's sides, as the card is. */
+.HijriDatePage__segment {
+  margin: 0 16px 16px;
+  width: auto;
+}
+
+/*
+  The sky themes paint the card the Sky theme's own colour, as the day card
+  is, so the date reads on it rather than on a white card in a dark sky.
+*/
+.sky-theme .HijriDatePage__card {
+  background: var(--ion-card-background, #fff);
+  color: var(--ion-text-color, #000);
+}

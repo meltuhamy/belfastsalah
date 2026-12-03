@@ -151,6 +151,25 @@ export function formatDateInZone(instant: Date, timeZone: string): string {
   return formatter.format(instant).replace(/,/g, "");
 }
 
+const dayMonthFormatterCache = new Map<string, Intl.DateTimeFormat>();
+
+/** The day and month this instant falls on in `timeZone`, as "7 Dec". */
+export function formatDayAndMonthInZone(
+  instant: Date,
+  timeZone: string
+): string {
+  let formatter = dayMonthFormatterCache.get(timeZone);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat("en-GB", {
+      timeZone,
+      day: "numeric",
+      month: "short",
+    });
+    dayMonthFormatterCache.set(timeZone, formatter);
+  }
+  return formatter.format(instant).replace(/,/g, "");
+}
+
 const zoneNameFormatterCache = new Map<string, Intl.DateTimeFormat>();
 
 /**

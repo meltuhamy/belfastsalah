@@ -7,13 +7,24 @@ import {
   prayerToString,
 } from "../lib/PrayerTimes";
 import { timeDurationString } from "../lib/dateUtils";
-import { formatDateInZone } from "../lib/timeZone";
+import {
+  formatDateInZone,
+  formatDayAndMonthInZone,
+  getZonedDateParts,
+} from "../lib/timeZone";
 import { formatClockTime } from "../lib/timeFormat";
 import { useDisplayTimeZone } from "../lib/useDisplayTimeZone";
 import { useSettings } from "../lib/useSettings";
+import {
+  hijriCalendarFor,
+  hijriDate,
+  hijriDateLabel,
+  hijriDay,
+  HIJRI_MONTH_NAMES,
+} from "../lib/hijri";
 import { useUses24Hour } from "../lib/useTimeFormat";
 import { showsForeignZone } from "../lib/displayZone";
-import { locationNames } from "../lib/PrayerTimeData";
+import { locationNames, timetableZoneFor } from "../lib/PrayerTimeData";
 import { usePrayerStrip } from "../lib/usePrayerStrip";
 import {
   stripCells,
@@ -82,6 +93,8 @@ const PROBE_MONTHS = Array.from(
   { length: 12 },
   (_, m) => dateParts(new Date(Date.UTC(2026, m, 1, 12)))[2]
 );
+// The Hijri date's own months, as the designs spell them (MEL-391).
+const PROBE_HIJRI_MONTHS = HIJRI_MONTH_NAMES;
 
 const widestOf = (elements: Iterable<Element>) => {
   let widest = 0;
@@ -103,24 +116,12 @@ function metaFitsBeside(top: HTMLElement): boolean {
   const row = top.querySelector<HTMLElement>(".PrayerDayCard__fit-row");
   if (row == null || row.children.length < 2) return true;
   const [countdown, meta] = Array.from(row.children);
-  const line = meta.querySelector<HTMLElement>(".PrayerDayCard__fit-date");
-  const weekday = meta.querySelector(".PrayerDayCard__fit-weekday");
-  const month = meta.querySelector(".PrayerDayCard__fit-month");
-  let metaWidth = meta.getBoundingClientRect().width;
-  if (line != null && weekday != null && month != null) {
-    // The line as laid out, with its sample weekday and month swapped for
-    // the widest of each.
-    const widest =
-      line.getBoundingClientRect().width -
-      weekday.getBoundingClientRect().width -
-      month.getBoundingClientRect().width +
-      widestOf(meta.querySelectorAll(".PrayerDayCard__fit-weekdays > span")) +
-      widestOf(meta.querySelectorAll(".PrayerDayCard__fit-months > span"));
-    // Any other line - the zone caption - as it is.
-    const others = Array.from(meta.children).filter(
-      (child) => child !== line && !child.matches(".PrayerDayCard__fit-words")
-    );
-    metaWidth = Math.max(widest, widestOf(others));
+  // Every line it holds - the city, each calendar's date, and the zone
+  // caption - at the width it can be. The widest words are for measuring.
+  let metaWidth = 0;
+  for (const child of Array.from(meta.children)) {
+    if (child.matches(".PrayerDayCard__fit-words")) continue;
+    metaWidth = Math.max(metaWidth, lineWidth(meta as HTMLElement, child));
   }
   const style = getComputedStyle(top);
   const room =
@@ -133,6 +134,33 @@ function metaFitsBeside(top: HTMLElement): boolean {
   return (
     countdown.getBoundingClientRect().width + gap + metaWidth <= room + 0.5
   );
+}
+
+/**
+ * A line of the probe as wide as it ever gets: its sample weekday and month
+ * swapped for the widest of each, in the calendar the line is written in. Only
+ * the main date is written with a weekday, so only it has one to swap. The
+ * city and the zone caption have neither and are as wide as they are.
+ */
+function lineWidth(meta: HTMLElement, line: Element): number {
+  let width = line.getBoundingClientRect().width;
+  const weekday = line.querySelector(".PrayerDayCard__fit-weekday");
+  const month = line.querySelector(".PrayerDayCard__fit-month");
+  if (month == null) {
+    return width;
+  }
+  const months = month.closest(".PrayerDayCard__fit-hijri")
+    ? ".PrayerDayCard__fit-hijri-months"
+    : ".PrayerDayCard__fit-months";
+  width +=
+    widestOf(meta.querySelectorAll(`${months} > span`)) -
+    month.getBoundingClientRect().width;
+  if (weekday != null) {
+    width +=
+      widestOf(meta.querySelectorAll(".PrayerDayCard__fit-weekdays > span")) -
+      weekday.getBoundingClientRect().width;
+  }
+  return width;
 }
 
 /** How long the outgoing headline takes to leave, in ms; PrayerDayCard.css. */
@@ -339,18 +367,58 @@ const PrayerDayCard: React.FC<Props> = ({
   const locationName =
     settings?.location != null ? locationNames[settings.location] : null;
 
-  // The place and date, and the zone caption. Beside the countdown when there
-  // is room; at a large system text size there is not, and they go under the
-  // card, centred, rather than stacking inside it (MEL-105).
+  // Which calendars the dates are (MEL-391): the Gregorian alone, the
+  // Gregorian with the Hijri under it, or the Hijri with the Gregorian under
+  // it.
+  const dates = settings?.hijriDates ?? "gregorian-first";
+  // The Hijri date turns at the place's Maghrib, as its own day does, so
+  // after Maghrib it is the next day's. Read from the times already on hand,
+  // on the timetable's calendar - `today` is its day - whatever zone the
+  // times are shown in.
+  const placeZone = timetableZoneFor(settings?.location ?? null);
+  const hijri =
+    settings == null
+      ? null
+      : hijriDate(
+          hijriDay(
+            getZonedDateParts(stripDay, placeZone),
+            now,
+            placeZone,
+            today?.[Prayer.Maghrib]?.time ?? null,
+            settings.hijriDayStart
+          ),
+          hijriCalendarFor(settings),
+          settings.hijriAdjustment
+        );
+  // Years are Hijri only, and the weekday is the Gregorian day's: "Mon 28
+  // Jumada II 1448" over "7 Dec".
+  const hijriLabel = hijri == null ? null : hijriDateLabel(hijri);
+  const gregorianDate = formatDateInZone(stripDay, timeZone);
+  const hijriFirst = dates === "hijri-first" && hijriLabel != null;
+  // Whether a Hijri line is on the card at all: the probe measures one only
+  // then, so Gregorian only - and an engine with no Hijri - keep the room
+  // they had.
+  const showsHijri = hijriLabel != null && dates !== "gregorian";
+  const mainDate = hijriFirst
+    ? `${gregorianDate.split(" ")[0]} ${hijriLabel}`
+    : gregorianDate;
+  const otherDate =
+    hijriLabel == null || dates === "gregorian"
+      ? null
+      : hijriFirst
+      ? formatDayAndMonthInZone(stripDay, timeZone)
+      : hijriLabel;
+
+  // The place, the main date and the other under it, and the zone caption.
+  // Beside the countdown when there is room; at a large system text size
+  // there is not, and they go under the card, centred, rather than stacking
+  // inside it (MEL-105).
   const metaContent = (
     <>
-      {/* Place and date on one line: one quiet line rather than two. */}
-      <p>
-        {locationName !== null && <>{locationName} · </>}
-        <span data-testid="day-date">
-          {formatDateInZone(stripDay, timeZone)}
-        </span>
-      </p>
+      {/* One line each: the city, then the main date, then the other. */}
+      {locationName !== null && <p>{locationName}</p>}
+      <p data-testid="day-date">{mainDate}</p>
+      {otherDate != null && <p data-testid="day-date-other">{otherDate}</p>}
       {showsOtherZone && locationName !== null && (
         <p data-testid="display-zone-caption">Showing {locationName} time</p>
       )}
@@ -362,6 +430,8 @@ const PrayerDayCard: React.FC<Props> = ({
   const metaOutside = useMeasured(topRef, (top) => !metaFitsBeside(top), [
     locationName,
     showsOtherZone,
+    dates,
+    showsHijri,
   ]);
 
   const stripRef = useRef<HTMLDivElement>(null);
@@ -573,12 +643,25 @@ const PrayerDayCard: React.FC<Props> = ({
                 <div className="PrayerDayCard__fit-row">
                   <p className="PrayerDayCard__remaining">23h 59m</p>
                   <div className="PrayerDayCard__meta">
+                    {locationName !== null && <p>{locationName}</p>}
                     <p className="PrayerDayCard__fit-date">
-                      {locationName !== null && <>{locationName} · </>}
                       <span className="PrayerDayCard__fit-weekday">Wed</span>
                       {" 28 "}
                       <span className="PrayerDayCard__fit-month">Sept</span>
                     </p>
+                    {/* The Hijri date, a day that can be 30 days long, in
+                    a month as wide as "Dhu al-Qaʿdah". A weekday only when
+                    it is the main date, as it is written above the other. */}
+                    {showsHijri && (
+                      <p className="PrayerDayCard__fit-hijri">
+                        {hijriFirst && (
+                          <span className="PrayerDayCard__fit-weekday">Wed</span>
+                        )}
+                        {" 30 "}
+                        <span className="PrayerDayCard__fit-month">Jumada II</span>
+                        {" 1448"}
+                      </p>
+                    )}
                     {showsOtherZone && locationName !== null && (
                       <p>Showing {locationName} time</p>
                     )}
@@ -590,6 +673,11 @@ const PrayerDayCard: React.FC<Props> = ({
                       </span>
                       <span className="PrayerDayCard__fit-months">
                         {PROBE_MONTHS.map((m) => (
+                          <span key={m}>{m}</span>
+                        ))}
+                      </span>
+                      <span className="PrayerDayCard__fit-hijri-months">
+                        {PROBE_HIJRI_MONTHS.map((m) => (
                           <span key={m}>{m}</span>
                         ))}
                       </span>

@@ -2,6 +2,7 @@ import { Preferences } from "@capacitor/preferences";
 import { AsrMethod, PrayerLocation } from "./PrayerTimes";
 import { Theme } from "./theme";
 import { TimeFormat } from "./timeFormat";
+import { HijriCalendar, HijriDates, HijriDayStart } from "./hijri";
 import { migrateReminders, PrayerReminders, defaultReminders } from "./prayerReminders";
 
 import debounce from "./debounce";
@@ -34,6 +35,18 @@ export type AppSettings = {
   // settings cog on the home screen. Missing in older settings, which reads
   // as off, the phone's own behaviour.
   keepAwake: boolean;
+  // Which calendars the dates on screen are: the Gregorian alone, the
+  // Gregorian with the Hijri date under it, or the Hijri with the Gregorian
+  // under it. Missing in older settings, which read as Gregorian first, as a
+  // new install does (MEL-391).
+  hijriDates: HijriDates;
+  // The Hijri calendar, or null for the place's own: Diyanet in Istanbul,
+  // the mosque timetables' Umm al-Qura everywhere else.
+  hijriCalendar: HijriCalendar | null;
+  // When the Hijri date turns: the place's Maghrib, or midnight.
+  hijriDayStart: HijriDayStart;
+  // Days the calculated date is moved, -2 to 2: a sighting corrected.
+  hijriAdjustment: number;
 };
 
 export function getDefaultSettings(): AppSettings {
@@ -53,6 +66,12 @@ export function getDefaultSettings(): AppSettings {
     showTimesInDeviceZone: false,
     timeZoneNoticeSeen: false,
     keepAwake: false,
+    // Gregorian first: both dates on every day, and the Gregorian one the
+    // main date. Upgrades and new installs alike.
+    hijriDates: "gregorian-first",
+    hijriCalendar: null,
+    hijriDayStart: "maghrib",
+    hijriAdjustment: 0,
   };
 }
 

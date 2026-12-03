@@ -14,6 +14,9 @@ import { useDisplayTimeZone } from "../lib/useDisplayTimeZone";
 import { useUses24Hour } from "../lib/useTimeFormat";
 import { useMeasured } from "../lib/useMeasured";
 import { NextDay, nextDays } from "../lib/nextDays";
+import { hijriCalendarFor, hijriMonthName } from "../lib/hijri";
+import { getMonthNames } from "../lib/dateUtils";
+import CrescentIcon from "./CrescentIcon";
 import "./NextDaysCard.css";
 
 /**
@@ -136,25 +139,43 @@ const Probe: React.FC<{ className: string; uses24: boolean }> = ({
 const NextDaysCard: React.FC = () => {
   const { state } = useContext(AppContext);
   const displayTimeZone = useDisplayTimeZone();
-  const uses24 = useUses24Hour(state.settings.value);
+  const settings = state.settings.value;
+  const uses24 = useUses24Hour(settings);
   // Which day is today is the timetable's calendar's question, whatever zone
   // the times are shown in.
   const today = getZonedDateParts(
     state.tick,
-    timetableZoneFor(state.settings.value?.location ?? null)
+    timetableZoneFor(settings?.location ?? null)
   );
   const todayKey = `${today.year}-${today.month}-${today.day}`;
+  // Which calendars each day shows (MEL-391), and the Hijri date under the
+  // Gregorian one: none at all when the dates are Gregorian only.
+  const dates = settings?.hijriDates ?? "gregorian-first";
+  const calendar = settings == null ? "umalqura" : hijriCalendarFor(settings);
+  const adjustment = settings?.hijriAdjustment ?? 0;
+  const hijri =
+    dates === "gregorian" ? null : { dates, calendar, adjustment };
+  const hijriKey = hijri == null ? "" : `${dates}-${calendar}-${adjustment}`;
   // The same objects all day, so the second's re-render redraws no rows.
   const entries = useMemo(
-    () => nextDays(today),
+    () => nextDays(today, 7, hijri),
+    // `hijriKey` covers the calendars and the adjustment.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [todayKey]
+    [todayKey, hijriKey]
   );
   const days = useMemo(
     () => entries.filter((e): e is NextDay => e.kind === "day"),
     [entries]
   );
   const times = useDayTimes(days);
+  // The main calendar, Hijri first or not: the Month button and the stacked
+  // layout's headings are named for it (MEL-391).
+  const todayHijri = days[0]?.hijri ?? null;
+  const hijriFirst = dates === "hijri-first" && todayHijri != null;
+  const monthName =
+    hijriFirst && todayHijri != null
+      ? hijriMonthName(todayHijri)
+      : getMonthNames()[today.month - 1];
 
   const bodyRef = useRef<HTMLDivElement>(null);
   const fitsNormal = useMeasured(
@@ -193,7 +214,7 @@ const NextDaysCard: React.FC = () => {
           data-testid="month-button"
         >
           <IonIcon slot="start" icon={calendarClearOutline} aria-hidden="true" />
-          Month
+          {monthName}
         </IonButton>
       </div>
       <div
@@ -239,7 +260,7 @@ const NextDaysCard: React.FC = () => {
                   data-today={e.isToday}
                 >
                   <p className="NextDaysCard__block-heading">
-                    {e.isToday ? `Today · ${e.label}` : e.label}
+                    {mainLabel(e, hijriFirst)}
                   </p>
                   <div className="NextDaysCard__block-times">
                     {NAMES.map((name, p) => (
@@ -284,10 +305,7 @@ const NextDaysCard: React.FC = () => {
                   aria-label={e.isToday ? `Today, ${e.label}` : e.label}
                 >
                   <span className="NextDaysCard__date" role="rowheader">
-                    <span className="NextDaysCard__weekday">
-                      {e.isToday ? "Today" : e.weekday}
-                    </span>
-                    <span className="NextDaysCard__day">{e.day}</span>
+                    <DateCell day={e} hijriFirst={hijriFirst} />
                   </span>
                   {NAMES.map((name, p) => (
                     <span
@@ -308,6 +326,53 @@ const NextDaysCard: React.FC = () => {
     </IonCard>
   );
 };
+
+/**
+ * A day's date (MEL-391): the main calendar's day, with the other's under
+ * it, small, and the crescent always marking the Hijri one - beside the
+ * Hijri day under a Gregorian date, or the Hijri day as the main one with
+ * the Gregorian day under it.
+ */
+const DateCell: React.FC<{ day: NextDay; hijriFirst: boolean }> = ({
+  day,
+  hijriFirst,
+}) => {
+  const hijri = day.hijri;
+  const main = hijriFirst && hijri != null;
+  return (
+    <>
+      <span className="NextDaysCard__weekday">
+        {day.isToday ? "Today" : day.weekday}
+      </span>
+      <span className="NextDaysCard__day">
+        {main && <CrescentIcon size={9} className="NextDaysCard__moon" />}
+        {main ? hijri.day : day.day}
+      </span>
+      {hijri != null && (
+        <span
+          className="NextDaysCard__other"
+          data-testid="next-day-other"
+        >
+          {main ? (
+            day.dateLabel
+          ) : (
+            <>
+              <CrescentIcon size={9} className="NextDaysCard__moon" />
+              {hijri.day}
+            </>
+          )}
+        </span>
+      )}
+    </>
+  );
+};
+
+/** The main calendar's date, as the stacked layout heads each block. */
+function mainLabel(day: NextDay, hijriFirst: boolean): string {
+  const label =
+    hijriFirst && day.hijriLabel != null ? day.hijriLabel : day.label;
+  return day.isToday ? `Today · ${label}` : label;
+}
 
 const Divider: React.FC<{ label: string; role?: string }> = ({
   label,

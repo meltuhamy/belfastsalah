@@ -86,6 +86,17 @@
   opacity: 0.54;
 }
 
+/* The crescent beside Hijri date is our own SVG too (MEL-391), sized and
+   spaced as the adhan icon above. */
+.settings-list__crescent {
+  display: inline-flex;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  margin-inline-end: 32px;
+  opacity: 0.54;
+}
+
 /* The Version row takes a long press (DebugSettings.tsx): no text selection or callout. */
 .settings-list__version {
   -webkit-user-select: none;

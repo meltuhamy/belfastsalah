@@ -20,6 +20,23 @@ const homeCard = (page: Page) =>
 async function unlock(page: Page, taps: number, holdMs: number) {
   const row = versionRow(page);
   await row.scrollIntoViewIfNeeded();
+  // Settings is a screenful now, so the row sits at the foot of the screen,
+  // where the saved-settings toast lands for a second after setup. Wait until
+  // a tap at the row's middle would reach the row, not something over it.
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const row = document.querySelector("[data-testid=version-row]");
+        if (row == null) return false;
+        const box = row.getBoundingClientRect();
+        const at = document.elementFromPoint(
+          box.x + box.width / 2,
+          box.y + box.height / 2
+        );
+        return at != null && row.contains(at);
+      })
+    )
+    .toBe(true);
   const box = (await row.boundingBox())!;
   const x = box.x + box.width / 2;
   const y = box.y + box.height / 2;

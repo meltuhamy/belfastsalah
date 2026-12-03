@@ -53,6 +53,8 @@ const SettingsTab: React.FC = () => {
               // not turn up later asking a question already settled.
               setSetting({ showTimesInDeviceZone, timeZoneNoticeSeen: true })
             }
+            onHijriDatesChange={(hijriDates) => setSetting({ hijriDates })}
+            hijriDateHref="/settings/hijri"
           />
         </CenteredMaxWidthContainer>
       </IonContent>
