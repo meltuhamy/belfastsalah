@@ -78,7 +78,7 @@ data class WidgetConfig(
      */
     val showLocation: Boolean = true,
     val showDate: Boolean = true,
-    val calendar: WidgetCalendar = WidgetCalendar.APP
+    val calendar: WidgetCalendar = WidgetCalendar.HIJRI
 ) {
 
     private fun dark(context: Context): Boolean = when (palette) {

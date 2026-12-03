@@ -248,9 +248,14 @@ object WidgetRenderer {
      * beside the place - "London" and "30 Dhu al-Qaʿdah" do not fit 138dp -
      * so its Hijri date has a line of its own: above the place when it comes
      * first, below when second, and the Gregorian date stays beside the place.
+     * The wide one's Hijri date alone has no weekday, as when it comes first:
+     * "Wed 30 Dhu al-Qaʿdah" squeezed the countdown beside it at 2x.
      */
     internal fun dateText(kind: WidgetKind, day: WidgetDay, nowMillis: Long, order: DateOrder): DateText {
         val dates = day.datesAt(nowMillis)
+        if (kind == WidgetKind.WIDE && dates != null && order == DateOrder.HIJRI) {
+            return DateText(null, dates.hijri, null)
+        }
         if (kind != WidgetKind.TALL || dates == null) {
             val (main, other) = day.dateLinesAt(nowMillis, order)
             return DateText(null, main, other)

@@ -71,10 +71,11 @@ class WidgetRenderTest {
             val times = WidgetHarness.TIME_VIEWS.getValue(kind).map { widget.text(it) }
             assertEquals("$kind times", PayloadFixture.NIGHT_TIMES, times)
         }
+        val gregorian = config().copy(calendar = WidgetCalendar.GREGORIAN)
         for (kind in listOf(WidgetKind.WIDE, WidgetKind.TALL)) {
-            val widget = draw(kind, homeScreenSize(kind), nowMillis = AFTER_ISHA)
+            val widget = draw(kind, homeScreenSize(kind), gregorian, nowMillis = AFTER_ISHA)
             assertEquals("$kind date", PayloadFixture.DATE, widget.text(R.id.widget_date))
-            val late = draw(kind, homeScreenSize(kind), nowMillis = PayloadFixture.MIDNIGHT_16TH + 60_000)
+            val late = draw(kind, homeScreenSize(kind), gregorian, nowMillis = PayloadFixture.MIDNIGHT_16TH + 60_000)
             assertEquals("$kind date", PayloadFixture.TOMORROW_DATE, late.text(R.id.widget_date))
         }
     }
@@ -177,16 +178,18 @@ class WidgetRenderTest {
         for (kind in listOf(WidgetKind.WIDE, WidgetKind.TALL)) {
             val size = homeScreenSize(kind)
 
-            val both = draw(kind, size)
+            // The Gregorian date, which is always beside the city.
+            val gregorian = config().copy(calendar = WidgetCalendar.GREGORIAN)
+            val both = draw(kind, size, gregorian)
             assertEquals("London", both.text(R.id.widget_location))
             assertEquals(PayloadFixture.DATE, both.text(R.id.widget_date))
             assertTrue(both.isShown(R.id.widget_location) && both.isShown(R.id.widget_date))
 
-            val noCity = draw(kind, size, config().copy(showLocation = false))
+            val noCity = draw(kind, size, gregorian.copy(showLocation = false))
             assertFalse("$kind city", noCity.isShown(R.id.widget_location))
             assertTrue("$kind date", noCity.isShown(R.id.widget_date))
 
-            val noDate = draw(kind, size, config().copy(showDate = false))
+            val noDate = draw(kind, size, gregorian.copy(showDate = false))
             assertTrue("$kind city", noDate.isShown(R.id.widget_location))
             assertFalse("$kind date", noDate.isShown(R.id.widget_date))
         }
@@ -222,10 +225,17 @@ class WidgetRenderTest {
             val gregorianFirst = listOf(null, date, hijri)
             val hijriFirst =
                 if (kind == WidgetKind.WIDE) listOf(null, hijri, date) else listOf(hijri, date, null)
+            // Hijri alone has no weekday on either: on the wide widget
+            // "Wed 30 Dhu al-Qaʿdah" squeezed the countdown at 2x.
             val hijriOnly =
-                if (kind == WidgetKind.WIDE) listOf(null, "Thu $hijri", null) else listOf(hijri, null, null)
+                if (kind == WidgetKind.WIDE) listOf(null, hijri, null) else listOf(hijri, null, null)
             val gregorianOnly = listOf(null, date, null)
 
+            // A widget no one has chosen for shows the Hijri date alone.
+            assertEquals(
+                "$kind", hijriOnly,
+                draw(kind, size, config(), ONE_PM, PayloadFixture.forJan15Dates("gregorian-first")).dates()
+            )
             // Match the app follows Settings' Show dates.
             assertEquals("$kind", gregorianFirst, dates(WidgetCalendar.APP, "gregorian-first"))
             assertEquals("$kind", hijriFirst, dates(WidgetCalendar.APP, "hijri-first"))

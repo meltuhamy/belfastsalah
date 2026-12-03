@@ -83,7 +83,7 @@ struct HomeScreenWidgetIntent: SettingsIntent {
     @Parameter(title: "Show date", default: true)
     var showDate: Bool
 
-    @Parameter(title: "Calendar", default: .app)
+    @Parameter(title: "Calendar", default: .hijri)
     var calendar: CalendarOption
 
     init() {}
@@ -116,7 +116,7 @@ struct LockScreenWidgetIntent: SettingsIntent {
     @Parameter(title: "Show city", default: true)
     var showLocation: Bool
 
-    @Parameter(title: "Calendar", default: .app)
+    @Parameter(title: "Calendar", default: .hijri)
     var calendar: CalendarOption
 
     init() {}

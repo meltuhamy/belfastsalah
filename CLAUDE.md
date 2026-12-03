@@ -635,14 +635,18 @@ too (MEL-394), from text in the payload: no Hijri maths in Kotlin or Swift.
   midnight. Android redraws at each (`nextRedrawAfter`) and iOS adds an
   entry. No Umm al-Qura, no `dates`, and the widgets show the Gregorian date
   alone - as from a version 5 payload, which is still read.
-- **The Calendar choice** is the widget's own: Match the app (the default),
-  Gregorian, Hijri, Both - on Android's appearance screen (`WidgetCalendar`,
-  hidden with no Hijri dates or no date) and in iOS's Edit Widget
-  (`CalendarOption`, both intents). Match the app follows `hijriDates`, the
-  payload's copy of Settings' Show dates; Both takes the app's order.
+- **The Calendar choice** is the widget's own: Match the app, Gregorian,
+  Hijri (the default), Both - on Android's appearance screen
+  (`WidgetCalendar`, hidden with no Hijri dates or no date) and in iOS's
+  Edit Widget (`CalendarOption`, both intents). Match the app follows
+  `hijriDates`, the payload's copy of Settings' Show dates; Both takes the
+  app's order. With no Hijri text, Hijri shows the Gregorian date. Tests
+  about the Gregorian date over a day choose Gregorian rather than lean on
+  the default.
 - **Hijri first on a widget is "22 Jumada II" over "Tue 1 Dec"**, not the
   card's weekday-first Hijri line: "Wed 30 Dhu al-Qaʿdah" did not fit beside
-  the wide widget's countdown at 2x. Hijri alone is `hijriMain`.
+  the wide widget's countdown at 2x. Hijri alone is `hijriMain`, except on
+  the wide widget, which drops the weekday there too.
 - **The tall widget gives the Hijri date a line of its own** (above the
   place when first, below when second): "London" and "30 Dhu al-Qaʿdah" do
   not fit its 138dp. That line costs its rows height, so with it the cap is
