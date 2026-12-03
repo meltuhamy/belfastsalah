@@ -81,7 +81,12 @@
   appearance: none;
 }
 
-.MonthPicker__select:focus-visible {
+/* The browser's own ring too: a tap leaves the select focus-visible. */
+.MonthPicker__select:focus {
+  outline: none;
+}
+
+.MonthPicker[data-input="keys"] .MonthPicker__select:focus-visible {
   opacity: 1;
   background: transparent;
   color: transparent;

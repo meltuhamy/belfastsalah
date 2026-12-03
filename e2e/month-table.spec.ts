@@ -153,3 +153,20 @@ test("keeps the header row above the times while scrolling", async ({
   expect(background).not.toBe("rgba(0, 0, 0, 0)");
   expect(background).not.toBe("transparent");
 });
+
+test("rings the month select for the keyboard, not after a tap", async ({
+  page,
+}) => {
+  const select = page.getByTestId("month-select");
+  const outline = () =>
+    select.evaluate((el) => getComputedStyle(el).outlineStyle);
+
+  await select.tap();
+  await expect(select).toBeFocused();
+  expect(await outline()).toBe("none");
+
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  await expect(select).toBeFocused();
+  expect(await outline()).toBe("solid");
+});

@@ -94,7 +94,20 @@ const MonthPicker: React.FC<Props> = ({
   const monthLabel = mode === "hijri" ? "Hijri month" : "Month";
 
   return (
-    <div className="MonthPicker" data-testid={`month-picker${idSuffix}`}>
+    <div
+      className="MonthPicker"
+      data-testid={`month-picker${idSuffix}`}
+      // Chrome counts a tapped select as focus-visible, as it does a text
+      // field, so the ring would stay after every tap. Ringed only when the
+      // keyboard got there.
+      data-input="pointer"
+      onPointerDown={(event) => {
+        event.currentTarget.dataset.input = "pointer";
+      }}
+      onKeyUp={(event) => {
+        event.currentTarget.dataset.input = "keys";
+      }}
+    >
       <span className="MonthPicker__row">
         {/* What is seen; the selects laid over it are what is tapped and read. */}
         <span
