@@ -11,10 +11,10 @@ final class WidgetPayloadTests: XCTestCase {
         let payload = Fixture.payload()
         XCTAssertEqual(payload.version, WidgetPayload.supportedVersion)
         XCTAssertEqual(payload.locationLabel, "London")
-        XCTAssertEqual(payload.days[0].dateLabel, Fixture.date)
+        XCTAssertEqual(payload.days[0].dateLabel, Fixture.dateLabel)
         XCTAssertEqual(payload.days[0].prayers.map(\.name), Fixture.names)
         XCTAssertEqual(payload.days[0].prayers.map(\.time), Fixture.times)
-        XCTAssertEqual(payload.days[1].dateLabel, Fixture.tomorrowDate)
+        XCTAssertEqual(payload.days[1].dateLabel, Fixture.tomorrowDateLabel)
         XCTAssertEqual(payload.days[1].prayers.map(\.time), Fixture.tomorrowTimes)
     }
 
@@ -53,7 +53,7 @@ final class WidgetPayloadTests: XCTestCase {
         let payload = Fixture.payload()
         let fajr = payload.upcoming.first { $0.name == "Fajr" && $0.time == "06:19" }!
         let row = payload.days[fajr.day]
-        XCTAssertEqual(row.dateLabel, Fixture.date)
+        XCTAssertEqual(row.dateLabel, Fixture.dateLabel)
         XCTAssertEqual(row.prayers.map(\.time), Fixture.nightTimes)
         // The display row borrows the coming day's sky, so adding it cannot
         // change what a Sky widget paints.
@@ -73,7 +73,32 @@ final class WidgetPayloadTests: XCTestCase {
         XCTAssertEqual(
             day.dateLines(at: Fixture.on15th("16:24"), .gregorianFirst).other, Fixture.hijriAfterMaghrib
         )
-        XCTAssertEqual(day.dateLines(at: Fixture.onePM, .hijri).main, "Thu \(Fixture.hijri)")
+        XCTAssertEqual(day.dateLines(at: Fixture.onePM, .hijri).main, Fixture.hijri)
+    }
+
+    func testPutsTheWeekdayFirstAndEachCalendarsYearAfterItsDate() {
+        let day = Fixture.payload().days[0]
+        func lines(_ order: DateOrder, day showDay: Bool = false, year showYear: Bool = false) -> [String?] {
+            let lines = day.dateLines(at: Fixture.onePM, order, showDay: showDay, showYear: showYear)
+            return [lines.main, lines.other]
+        }
+        XCTAssertEqual(lines(.gregorianFirst, day: true), ["Thu 15 Jan", "26 Rajab"])
+        XCTAssertEqual(lines(.hijriFirst, day: true), ["Thu 26 Rajab", "15 Jan"])
+        XCTAssertEqual(lines(.gregorianFirst, year: true), ["15 Jan 2026", "26 Rajab 1447"])
+        XCTAssertEqual(lines(.hijri, day: true, year: true), ["Thu 26 Rajab 1447", nil])
+        XCTAssertEqual(lines(.gregorian, day: true, year: true), ["Thu 15 Jan 2026", nil])
+    }
+
+    func testShowsTheGregorianDateAloneWithoutHijriParts() throws {
+        // As an engine without Umm al-Qura writes it (MEL-394).
+        let json = Fixture.json("london-2026-01-15").replacingOccurrences(
+            of: #",\s*"hijri(Year)?": "[^"]*""#, with: "", options: .regularExpression
+        )
+        let payload = try XCTUnwrap(WidgetPayload.parse(json))
+        XCTAssertFalse(payload.hasHijri)
+        let lines = payload.days[0].dateLines(at: Fixture.onePM, .hijri, showDay: true)
+        XCTAssertEqual(lines.main, "Thu 15 Jan")
+        XCTAssertNil(lines.other)
     }
 
     func testFindsTheNextPrayer() {
@@ -81,7 +106,7 @@ final class WidgetPayloadTests: XCTestCase {
         XCTAssertEqual(payload.nextAfter(Fixture.onePM)?.name, "Asr")
         let afterIsha = payload.nextAfter(Fixture.afterIsha)
         XCTAssertEqual(afterIsha?.name, "Fajr")
-        XCTAssertEqual(payload.days[afterIsha!.day].dateLabel, Fixture.date)
+        XCTAssertEqual(payload.days[afterIsha!.day].dateLabel, Fixture.dateLabel)
     }
 
     func testStillReadsThePayloadTheVersionBeforeTheSkyWrote() throws {

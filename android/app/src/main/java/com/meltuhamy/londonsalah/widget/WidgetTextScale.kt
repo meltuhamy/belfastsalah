@@ -76,6 +76,10 @@ object WidgetTextScale {
         }
     }
 
+    /** The size in sp of one of `kind`'s text views at a scale of 1, if it has it. */
+    fun baseSize(context: Context, kind: WidgetKind, id: Int): Float? =
+        sizesOf(context, kind).firstOrNull { it.first == id }?.second
+
     private fun sizesOf(context: Context, kind: WidgetKind): List<Pair<Int, Float>> =
         synchronized(baseSizes) {
             baseSizes.getOrPut(kind) {

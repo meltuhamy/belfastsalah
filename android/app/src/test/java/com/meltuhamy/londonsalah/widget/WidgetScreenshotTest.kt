@@ -142,11 +142,19 @@ class WidgetSettingsScreenshotTest {
     @Test
     fun tileAtTwoByTwo() = shoot("tile_2x2", WidgetKind.TILE, 170 to 190, light)
 
-    // The Calendar choice (MEL-394): the Hijri date first, and alone. The
-    // default, Gregorian first, is in every other timetable picture.
-    private fun shootDates(name: String, kind: WidgetKind, size: Pair<Int, Int>, calendar: WidgetCalendar) =
-        draw(kind, size, light.copy(calendar = calendar), ONE_PM, PayloadFixture.forJan15Dates("hijri-first"))
-            .backdrop.captureRoboImage("$SCREENSHOTS/$name.png")
+    // The Calendar choice (MEL-394): the Hijri date first, and alone, which
+    // is the default and in every other timetable picture; and with the
+    // weekday and year, which the date shrinks to fit beside the rest.
+    private fun shootDates(
+        name: String,
+        kind: WidgetKind,
+        size: Pair<Int, Int>,
+        calendar: WidgetCalendar,
+        full: Boolean = false
+    ) = draw(
+        kind, size, light.copy(calendar = calendar, showDay = full, showYear = full),
+        ONE_PM, PayloadFixture.forJan15Dates("hijri-first")
+    ).backdrop.captureRoboImage("$SCREENSHOTS/$name.png")
 
     @Test
     fun wideHijriFirst() = shootDates("wide_hijri_first", WidgetKind.WIDE, 295 to 139, WidgetCalendar.BOTH)
@@ -156,6 +164,14 @@ class WidgetSettingsScreenshotTest {
 
     @Test
     fun tallHijriOnly() = shootDates("tall_hijri_only", WidgetKind.TALL, 138 to 225, WidgetCalendar.HIJRI)
+
+    @Test
+    fun wideDayAndYear() =
+        shootDates("wide_day_and_year", WidgetKind.WIDE, 295 to 139, WidgetCalendar.BOTH, full = true)
+
+    @Test
+    fun tallDayAndYear() =
+        shootDates("tall_day_and_year", WidgetKind.TALL, 138 to 225, WidgetCalendar.BOTH, full = true)
 
     // Samsung One UI's taller cells (MEL-370): the timetable and the row grow
     // to fill them, and the Sky highlight is a solid block at every hour - a

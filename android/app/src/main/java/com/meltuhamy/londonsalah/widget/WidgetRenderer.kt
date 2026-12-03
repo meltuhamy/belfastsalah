@@ -5,12 +5,15 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Canvas
 import android.graphics.Color
+import android.text.Layout
 import android.os.Build
 import android.os.SystemClock
 import android.util.SizeF
 import android.util.TypedValue
 import android.view.View
+import android.widget.FrameLayout
 import android.widget.RemoteViews
+import android.widget.TextView
 import com.meltuhamy.londonsalah.MainActivity
 import com.meltuhamy.londonsalah.R
 import kotlin.math.min
@@ -147,7 +150,10 @@ object WidgetRenderer {
         // The date in the calendars this widget's Calendar choice and the
         // app's Show dates say, as this kind lays them out (MEL-394).
         val dates = if (payload != null && day != null) {
-            dateText(kind, day, nowMillis, config.calendar.order(payload.appDates))
+            dateText(
+                kind, day, nowMillis, config.calendar.order(payload.appDates),
+                config.showDay, config.showYear
+            )
         } else null
         val extraDateLine = config.showDate && dates?.extraLine(kind) == true
         // Sea follows the app's theme (the payload's skyStyle); it is drawn
@@ -180,7 +186,7 @@ object WidgetRenderer {
         }
         spaceOut(context, views, kind, growth.body * growth.room)
 
-        return when (kind) {
+        val drawn = when (kind) {
             WidgetKind.TILE ->
                 renderTile(
                     context, views, config, skyTone, payload, next, sizeDp, nowMillis, textScale
@@ -193,7 +199,66 @@ object WidgetRenderer {
                 context, views, config, skyTone, payload, day, next, dates, nowMillis
             )
         }
+        // A weekday and years can make the date wider than its heading has
+        // room for; the date then gives way, never the countdown or the place.
+        if (dates != null && config.showDate && (config.showDay || config.showYear)) {
+            fitDates(context, drawn, kind, boxDp ?: usualBoxDp(kind), textScale * growth.heading)
+        }
+        return drawn
     }
+
+    /**
+     * Shrinks the date lines until every piece of the timetable's heading is
+     * seen in full in `boxDp`, measured by laying the widget out here as the
+     * launcher will (the check TextFit makes in the tests), down to
+     * [MIN_DATE_SHRINK] of their size. Only for a widget showing the weekday
+     * or year (MEL-394): "Wed 30 Dhu al-Qaʿdah 1447" is wider than the wide
+     * widget can give beside its countdown, and "Wed 30 Sept 2026" than the
+     * tall one can beside "London".
+     */
+    private fun fitDates(
+        context: Context,
+        views: RemoteViews,
+        kind: WidgetKind,
+        boxDp: Pair<Int, Int>,
+        scale: Float
+    ) {
+        val sizes = DATE_IDS.mapNotNull { id ->
+            WidgetTextScale.baseSize(context, kind, id)?.let { id to it * scale }
+        }
+        var shrink = 1f
+        while (!headingFits(context, views, boxDp) && shrink > MIN_DATE_SHRINK) {
+            shrink = (shrink - DATE_SHRINK_STEP).coerceAtLeast(MIN_DATE_SHRINK)
+            for ((id, size) in sizes) {
+                views.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_DIP, size * shrink)
+            }
+        }
+    }
+
+    private fun headingFits(context: Context, views: RemoteViews, boxDp: Pair<Int, Int>): Boolean {
+        val density = context.resources.displayMetrics.density
+        val width = (boxDp.first * density).roundToInt()
+        val height = (boxDp.second * density).roundToInt()
+        val root = views.apply(context, FrameLayout(context))
+        root.measure(
+            View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY)
+        )
+        root.layout(0, 0, width, height)
+        return HEADING_IDS.all { id ->
+            val text = root.findViewById<TextView>(id)
+            if (text == null || text.visibility != View.VISIBLE || text.text.isNullOrEmpty()) {
+                true
+            } else {
+                val room = text.width - text.totalPaddingLeft - text.totalPaddingRight
+                Layout.getDesiredWidth(text.text, text.paint) <= room + 0.5f
+            }
+        }
+    }
+
+    private val DATE_IDS = listOf(R.id.widget_date, R.id.widget_date_other, R.id.widget_date_above)
+    private const val DATE_SHRINK_STEP = 0.05f
+    private const val MIN_DATE_SHRINK = 0.6f
 
     /**
      * A placed widget, drawn for each box its launcher may show it in
@@ -248,23 +313,21 @@ object WidgetRenderer {
      * beside the place - "London" and "30 Dhu al-Qaʿdah" do not fit 138dp -
      * so its Hijri date has a line of its own: above the place when it comes
      * first, below when second, and the Gregorian date stays beside the place.
-     * The wide one's Hijri date alone has no weekday, as when it comes first:
-     * "Wed 30 Dhu al-Qaʿdah" squeezed the countdown beside it at 2x.
      */
-    internal fun dateText(kind: WidgetKind, day: WidgetDay, nowMillis: Long, order: DateOrder): DateText {
-        val dates = day.datesAt(nowMillis)
-        if (kind == WidgetKind.WIDE && dates != null && order == DateOrder.HIJRI) {
-            return DateText(null, dates.hijri, null)
-        }
-        if (kind != WidgetKind.TALL || dates == null) {
-            val (main, other) = day.dateLinesAt(nowMillis, order)
-            return DateText(null, main, other)
-        }
-        return when (order) {
-            DateOrder.GREGORIAN -> DateText(null, dates.gregorian, null)
-            DateOrder.GREGORIAN_FIRST -> DateText(null, dates.gregorian, dates.hijri)
-            DateOrder.HIJRI_FIRST -> DateText(dates.hijri, dates.gregorian, null)
-            DateOrder.HIJRI -> DateText(dates.hijri, null, null)
+    internal fun dateText(
+        kind: WidgetKind,
+        day: WidgetDay,
+        nowMillis: Long,
+        order: DateOrder,
+        showDay: Boolean = false,
+        showYear: Boolean = false
+    ): DateText {
+        val lines = day.dateLinesAt(nowMillis, order, showDay, showYear)
+        if (kind != WidgetKind.TALL) return DateText(null, lines.main, lines.other)
+        return when (lines.order) {
+            DateOrder.GREGORIAN, DateOrder.GREGORIAN_FIRST -> DateText(null, lines.main, lines.other)
+            DateOrder.HIJRI_FIRST -> DateText(lines.main, lines.other, null)
+            DateOrder.HIJRI -> DateText(lines.main, null, null)
         }
     }
 

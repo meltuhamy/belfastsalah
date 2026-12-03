@@ -571,9 +571,13 @@ private struct SmallContent: View {
                 Text(times.location).font(.caption).foregroundStyle(colors.secondary).fitProbe("location")
             }
             if settings.showDate {
-                Text(times.dateLabel).font(.caption).foregroundStyle(colors.secondary).fitProbe("date")
+                // The weekday and years can make a date wider than there is
+                // room for (MEL-394): it shrinks rather than being cut.
+                Text(times.dateLabel).font(.caption).foregroundStyle(colors.secondary)
+                    .shrinkable("date", minimumScale: smallDateMinimumScale)
                 if let other = times.otherDate {
-                    Text(other).font(.caption).foregroundStyle(colors.secondary).fitProbe("date.other")
+                    Text(other).font(.caption).foregroundStyle(colors.secondary)
+                        .shrinkable("date.other", minimumScale: smallDateMinimumScale)
                 }
             }
         }
@@ -598,6 +602,8 @@ private struct Header: View {
                     .monospacedDigit()
                     .foregroundStyle(colors.primary)
             }
+            // The countdown first: a long date gives way to it (MEL-394).
+            .layoutPriority(1)
             Spacer(minLength: 8)
             VStack(alignment: .trailing, spacing: 2) {
                 if settings.showLocation {
@@ -606,10 +612,12 @@ private struct Header: View {
                 }
                 if settings.showDate {
                     Text(times.dateLabel).font(.caption)
-                        .foregroundStyle(colors.secondary).fitProbe("date")
+                        .foregroundStyle(colors.secondary)
+                        .shrinkable("date", minimumScale: dateMinimumScale)
                     if let other = times.otherDate {
                         Text(other).font(.caption)
-                            .foregroundStyle(colors.secondary).fitProbe("date.other")
+                            .foregroundStyle(colors.secondary)
+                            .shrinkable("date.other", minimumScale: dateMinimumScale)
                     }
                 }
             }
@@ -756,3 +764,12 @@ private struct InlineContent: View {
         }
     }
 }
+
+/**
+ * How far a date may shrink to fit beside the rest, as Android's
+ * WidgetRenderer.fitDates lets it: only a weekday and years make one that
+ * long (MEL-394).
+ */
+private let dateMinimumScale: CGFloat = 0.6
+/** The small widget's, further: an SE's at its largest text needs it. */
+private let smallDateMinimumScale: CGFloat = 0.5

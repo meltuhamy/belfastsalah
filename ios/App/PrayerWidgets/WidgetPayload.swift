@@ -41,10 +41,11 @@ struct WidgetDay: Codable, Equatable {
      */
     var dateAfter: DateAfter? = nil
     /**
-     * The row's dates in both calendars, as finished text (MEL-394): the
-     * first from the row's start, each after it from its `from`. Empty in a
-     * payload written before the Hijri date, or by an engine that cannot
-     * count one: then the widget shows the Gregorian date alone.
+     * The row's dates in both calendars, as finished text in parts
+     * (MEL-394): the first from the row's start, each after it from its
+     * `from`. Empty in a payload written before them, which shows
+     * `dateLabel` as it is; without Hijri parts, from an engine that cannot
+     * count one, the widget shows the Gregorian date alone.
      */
     var dates: [WidgetDates] = []
 
@@ -67,18 +68,15 @@ struct WidgetDay: Codable, Equatable {
     }
 
     /**
-     * The date lines to show at this moment in `order`: the main one, and
-     * the other calendar's under it or nil. With no Hijri dates in the
-     * payload, the Gregorian date alone, whatever was chosen.
+     * The date lines to show at this moment in `order`, with the weekday and
+     * years if asked for: the main one, and the other calendar's under it or
+     * nil. With no Hijri date, the Gregorian date alone, whatever was chosen.
      */
-    func dateLines(at moment: Date, _ order: DateOrder) -> (main: String, other: String?) {
+    func dateLines(
+        at moment: Date, _ order: DateOrder, showDay: Bool = false, showYear: Bool = false
+    ) -> (main: String, other: String?) {
         guard let dates = dates(at: moment) else { return (dateLabel(at: moment), nil) }
-        switch order {
-        case .gregorian: return (dates.gregorian, nil)
-        case .gregorianFirst: return (dates.gregorian, dates.hijri)
-        case .hijriFirst: return (dates.hijri, dates.gregorian)
-        case .hijri: return (dates.hijriMain, nil)
-        }
+        return dates.lines(order, showDay: showDay, showYear: showYear)
     }
 
     /** The Hijri date alone, for the lock screen; nil unless `order` shows it. */
@@ -97,17 +95,39 @@ struct WidgetDay: Codable, Equatable {
 struct WidgetDates: Codable, Equatable {
     /** Epoch milliseconds, as the payload writes it. */
     var fromMillis: Int64? = nil
-    /** "Tue 1 Dec" */
+    /** "Tue" */
+    let weekday: String
+    /** "1 Dec" */
     let gregorian: String
-    /** "22 Jumada II" */
-    let hijri: String
-    /** "Tue 22 Jumada II" */
-    let hijriMain: String
+    /** "2026" */
+    let gregorianYear: String
+    /** "22 Jumada II", or nil from an engine without Umm al-Qura. */
+    var hijri: String? = nil
+    /** "1448" */
+    var hijriYear: String? = nil
 
     var from: Date? { fromMillis.map { Date(timeIntervalSince1970: TimeInterval($0) / 1000) } }
 
     enum CodingKeys: String, CodingKey {
-        case fromMillis = "from", gregorian, hijri, hijriMain
+        case fromMillis = "from", weekday, gregorian, gregorianYear, hijri, hijriYear
+    }
+
+    /**
+     * These dates as lines in `order`: the weekday, if shown, before the
+     * first line, whichever calendar it is in, and each calendar's year
+     * after its own date. Without a Hijri date, the Gregorian one alone.
+     */
+    func lines(_ order: DateOrder, showDay: Bool, showYear: Bool) -> (main: String, other: String?) {
+        let gregorian = showYear ? "\(gregorian) \(gregorianYear)" : gregorian
+        func first(_ line: String) -> String { showDay ? "\(weekday) \(line)" : line }
+        guard let hijri else { return (first(gregorian), nil) }
+        let hijriLine = showYear && hijriYear != nil ? "\(hijri) \(hijriYear!)" : hijri
+        switch order {
+        case .gregorian: return (first(gregorian), nil)
+        case .gregorianFirst: return (first(gregorian), hijriLine)
+        case .hijriFirst: return (first(hijriLine), gregorian)
+        case .hijri: return (first(hijriLine), nil)
+        }
     }
 }
 
@@ -183,7 +203,7 @@ struct WidgetPayload: Codable, Equatable {
     var hijriDates: DateOrder = .gregorianFirst
 
     /** Whether the payload has any Hijri date to show. */
-    var hasHijri: Bool { days.contains { !$0.dates.isEmpty } }
+    var hasHijri: Bool { days.contains { $0.dates.contains { $0.hijri != nil } } }
 
     /**
      * Nil for anything unusable - absent, malformed, or written by a version

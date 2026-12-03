@@ -22,6 +22,9 @@ struct WidgetSettings: Equatable {
     var showDate = true
     /** Which calendars the date is in (MEL-394). */
     var calendar: DateCalendar = .hijri
+    /** The weekday before the date, and each calendar's year after it. */
+    var showDay = false
+    var showYear = false
 
     /**
      * Not Settings' three: the Hijri date alone has no app equivalent, and

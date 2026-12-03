@@ -91,9 +91,10 @@ class WidgetFitTest {
      * date over "15 Jan", and alone.
      */
     @Test
-    fun `every widget fits the widest Hijri date, in each calendar`() {
+    fun `every widget fits the widest dates, with weekday and years, in each calendar`() {
         val problems = mutableListOf<String>()
         val choices = listOf(
+            WidgetCalendar.GREGORIAN to "gregorian-first",
             WidgetCalendar.BOTH to "gregorian-first",
             WidgetCalendar.BOTH to "hijri-first",
             WidgetCalendar.HIJRI to "gregorian-first"
@@ -103,7 +104,11 @@ class WidgetFitTest {
             for (size in sizes) {
                 for ((now, clock) in worstCases) {
                     for ((calendar, app) in choices) {
-                        val config = WidgetConfig(palette = WidgetPalette.LIGHT, calendar = calendar)
+                        // With the weekday and years, the longest each can be.
+                        val config = WidgetConfig(
+                            palette = WidgetPalette.LIGHT, calendar = calendar,
+                            showDay = true, showYear = true
+                        )
                         val widget = draw(
                             kind, size, config, now, PayloadFixture.forJan15Dates(app, widest = true)
                         )

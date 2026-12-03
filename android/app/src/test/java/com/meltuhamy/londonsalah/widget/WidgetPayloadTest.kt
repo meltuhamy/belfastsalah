@@ -217,6 +217,13 @@ class WidgetPayloadTest {
         assertEquals(PayloadFixture.TOMORROW_TIMES, payload.dayOf(atFajr)!!.prayers.map { it.time })
     }
 
+    private fun WidgetDay.lines(
+        at: Long,
+        order: DateOrder,
+        showDay: Boolean = false,
+        showYear: Boolean = false
+    ) = dateLinesAt(at, order, showDay, showYear).let { it.main to it.other }
+
     @Test
     fun `reads the dates in both calendars, turning at Maghrib (MEL-394)`() {
         val payload = WidgetPayload.parse(PayloadFixture.forJan15Dates("hijri-first"))!!
@@ -225,29 +232,44 @@ class WidgetPayloadTest {
 
         val day = payload.days[0]
         val maghrib = PayloadFixture.on15th(PayloadFixture.TIMES[PayloadFixture.MAGHRIB])
+        val date = PayloadFixture.PLAIN_DATE
+        val hijri = PayloadFixture.HIJRI
+        assertEquals(date to hijri, day.lines(PayloadFixture.ONE_PM, DateOrder.GREGORIAN_FIRST))
         assertEquals(
-            PayloadFixture.DATE to PayloadFixture.HIJRI,
-            day.dateLinesAt(PayloadFixture.ONE_PM, DateOrder.GREGORIAN_FIRST)
+            date to PayloadFixture.HIJRI_AFTER_MAGHRIB,
+            day.lines(maghrib, DateOrder.GREGORIAN_FIRST)
         )
-        assertEquals(
-            PayloadFixture.DATE to PayloadFixture.HIJRI_AFTER_MAGHRIB,
-            day.dateLinesAt(maghrib, DateOrder.GREGORIAN_FIRST)
-        )
-        // Hijri first keeps the weekday on the Gregorian line.
-        assertEquals(
-            PayloadFixture.HIJRI to PayloadFixture.DATE,
-            day.dateLinesAt(PayloadFixture.ONE_PM, DateOrder.HIJRI_FIRST)
-        )
-        assertEquals(
-            "Thu ${PayloadFixture.HIJRI}" to null,
-            day.dateLinesAt(PayloadFixture.ONE_PM, DateOrder.HIJRI)
-        )
-        assertEquals(
-            PayloadFixture.DATE to null,
-            day.dateLinesAt(PayloadFixture.ONE_PM, DateOrder.GREGORIAN)
-        )
+        assertEquals(hijri to date, day.lines(PayloadFixture.ONE_PM, DateOrder.HIJRI_FIRST))
+        assertEquals(hijri to null, day.lines(PayloadFixture.ONE_PM, DateOrder.HIJRI))
+        assertEquals(date to null, day.lines(PayloadFixture.ONE_PM, DateOrder.GREGORIAN))
         // Maghrib is a prayer, so a redraw is due then already.
         assertEquals(maghrib, payload.nextRedrawAfter(PayloadFixture.THREE_PM))
+    }
+
+    @Test
+    fun `the weekday leads the first line, and each calendar has its own year`() {
+        val day = WidgetPayload.parse(PayloadFixture.forJan15())!!.days[0]
+        val at = PayloadFixture.ONE_PM
+        assertEquals(
+            "Thu 15 Jan" to "26 Rajab",
+            day.lines(at, DateOrder.GREGORIAN_FIRST, showDay = true)
+        )
+        assertEquals(
+            "Thu 26 Rajab" to "15 Jan",
+            day.lines(at, DateOrder.HIJRI_FIRST, showDay = true)
+        )
+        assertEquals(
+            "15 Jan 2026" to "26 Rajab 1447",
+            day.lines(at, DateOrder.GREGORIAN_FIRST, showYear = true)
+        )
+        assertEquals(
+            "Thu 26 Rajab 1447" to null,
+            day.lines(at, DateOrder.HIJRI, showDay = true, showYear = true)
+        )
+        assertEquals(
+            "Thu 15 Jan 2026" to null,
+            day.lines(at, DateOrder.GREGORIAN, showDay = true, showYear = true)
+        )
     }
 
     @Test
@@ -255,12 +277,12 @@ class WidgetPayloadTest {
         val payload = WidgetPayload.parse(PayloadFixture.forJan15())!!
         val row = payload.dayOf(payload.nextAfter(PayloadFixture.AFTER_ISHA)!!)!!
         assertEquals(
-            PayloadFixture.DATE to PayloadFixture.HIJRI_AFTER_MAGHRIB,
-            row.dateLinesAt(PayloadFixture.AFTER_ISHA, DateOrder.GREGORIAN_FIRST)
+            PayloadFixture.PLAIN_DATE to PayloadFixture.HIJRI_AFTER_MAGHRIB,
+            row.lines(PayloadFixture.AFTER_ISHA, DateOrder.GREGORIAN_FIRST)
         )
         assertEquals(
-            PayloadFixture.TOMORROW_DATE to PayloadFixture.HIJRI_AFTER_MAGHRIB,
-            row.dateLinesAt(PayloadFixture.MIDNIGHT_16TH, DateOrder.GREGORIAN_FIRST)
+            PayloadFixture.TOMORROW_PLAIN_DATE to PayloadFixture.HIJRI_AFTER_MAGHRIB,
+            row.lines(PayloadFixture.MIDNIGHT_16TH, DateOrder.GREGORIAN_FIRST)
         )
         assertEquals(PayloadFixture.MIDNIGHT_16TH, payload.nextRedrawAfter(PayloadFixture.AFTER_ISHA))
     }
@@ -271,8 +293,12 @@ class WidgetPayloadTest {
         assertFalse(payload.hasHijri)
         for (order in DateOrder.values()) {
             assertEquals(
-                PayloadFixture.DATE to null,
-                payload.days[0].dateLinesAt(PayloadFixture.ONE_PM, order)
+                PayloadFixture.PLAIN_DATE to null,
+                payload.days[0].lines(PayloadFixture.ONE_PM, order)
+            )
+            assertEquals(
+                "Thu 15 Jan 2026" to null,
+                payload.days[0].lines(PayloadFixture.ONE_PM, order, showDay = true, showYear = true)
             )
         }
     }
@@ -286,9 +312,10 @@ class WidgetPayloadTest {
         val payload = WidgetPayload.parse(before)!!
         assertFalse(payload.hasHijri)
         assertEquals(DateOrder.GREGORIAN_FIRST, payload.appDates)
+        // Its date label as it is, until the app is next opened.
         assertEquals(
             PayloadFixture.DATE to null,
-            payload.days[0].dateLinesAt(PayloadFixture.ONE_PM, DateOrder.GREGORIAN_FIRST)
+            payload.days[0].lines(PayloadFixture.ONE_PM, DateOrder.GREGORIAN_FIRST)
         )
     }
 

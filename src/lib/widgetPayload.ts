@@ -35,6 +35,7 @@ import {
 import { resolveDisplayTimeZone } from "./displayZone";
 import {
   formatDateInZone,
+  formatDatePartsInZone,
   getZonedDateParts,
   shiftZonedDay,
   zonedTime,
@@ -82,15 +83,17 @@ export type WidgetDay = {
   dateAfter?: { at: number; label: string };
   prayers: Array<WidgetPrayer>;
   /**
-   * The row's dates in both calendars, as finished text (MEL-394): the first
-   * from the row's start, each after it from its `from`. A new one wherever
-   * either calendar's date turns while the row is on show - the Hijri date at
-   * the place's Maghrib, or at its midnight; a night row's Gregorian date at
-   * the reader's midnight, as `dateAfter` - so the widgets pick strings and
-   * never count a Hijri date themselves. Absent on an engine that cannot
-   * count Umm al-Qura, where the widgets show the Gregorian date alone.
+   * The row's dates in both calendars, as finished text in parts (MEL-394):
+   * the first from the row's start, each after it from its `from`. A new one
+   * wherever either calendar's date turns while the row is on show - the
+   * Hijri date at the place's Maghrib, or at its midnight; a night row's
+   * Gregorian date at the reader's midnight, as `dateAfter` - so the widgets
+   * pick strings and never count a Hijri date themselves. Without Umm
+   * al-Qura there is no Hijri part, and the widgets show the Gregorian date
+   * alone. `dateLabel` and `dateAfter` stay for a widget reading this as an
+   * older version would.
    */
-  dates?: Array<WidgetDates>;
+  dates: Array<WidgetDates>;
   /**
    * The day's ten sky points as epoch milliseconds, in SKY_PHASES order -
    * the times skyAtTimes in src/lib/sky.ts works from. A Sky widget runs the
@@ -100,28 +103,29 @@ export type WidgetDay = {
 };
 
 /**
- * One stretch of a row's dates. A widget's Calendar choice picks among them
- * (the app's Show dates, made concrete):
+ * One stretch of a row's dates, in parts. A widget's Calendar choice (the
+ * app's Show dates, made concrete) picks the calendars and their order, and
+ * its Show day and Show year whether the weekday goes before the first line
+ * and each calendar's year after its own date: "Tue 1 Dec 2026" over
+ * "22 Jumada II 1448" at most. The weekday is the Gregorian day's, as on the
+ * day card.
  *
- * - Gregorian only: `gregorian`.
- * - Gregorian first: `gregorian`, and `hijri` under it.
- * - Hijri first: `hijri`, and `gregorian` under it - the weekday stays on
- *   the Gregorian line, since "Wed 30 Dhu al-Qaʿdah" is wider than the
- *   narrow widgets have room for beside their countdown.
- * - Hijri only: `hijriMain`, where there is room for it.
- *
- * As on the day card, the weekday is the Gregorian day's, and the widgets
- * leave out the Hijri year.
+ * `hijri` and `hijriYear` are absent from an engine without Umm al-Qura:
+ * then the widgets show the Gregorian date alone.
  */
 export type WidgetDates = {
   /** Epoch ms this stretch starts at; absent on the row's first. */
   from?: number;
-  /** "Tue 1 Dec" */
+  /** "Tue" */
+  weekday: string;
+  /** "1 Dec" */
   gregorian: string;
+  /** "2026" */
+  gregorianYear: string;
   /** "22 Jumada II", under a Gregorian date or beside a lock screen's prayer. */
-  hijri: string;
-  /** "Tue 22 Jumada II" */
-  hijriMain: string;
+  hijri?: string;
+  /** "1448" */
+  hijriYear?: string;
 };
 
 export type WidgetPayload = {
@@ -204,32 +208,34 @@ function rowDates(
   gregorianAt: (at: number) => Date,
   placeDayAt: (at: number) => PrayerDayTimes,
   context: DatesContext
-): Array<WidgetDates> | undefined {
+): Array<WidgetDates> {
   const { hijri, displayZone, placeZone } = context;
-  if (hijri == null) return undefined;
   const dates: Array<WidgetDates> = [];
   for (const [index, at] of moments.entries()) {
-    const gregorianDay = gregorianAt(at);
-    const gregorian = formatDateInZone(gregorianDay, displayZone);
+    const gregorian = formatDatePartsInZone(gregorianAt(at), displayZone);
     const day = placeDayAt(at);
-    const date = hijriDate(
-      hijriDay(
-        getZonedDateParts(day[Prayer.Duhr].time, placeZone),
-        new Date(at),
-        placeZone,
-        day[Prayer.Maghrib].time,
-        hijri.dayStart
-      ),
-      hijri.calendar,
-      hijri.adjustment
-    );
-    if (date == null) return undefined;
-    const label = hijriDateShortLabel(date);
+    const date =
+      hijri == null
+        ? null
+        : hijriDate(
+            hijriDay(
+              getZonedDateParts(day[Prayer.Duhr].time, placeZone),
+              new Date(at),
+              placeZone,
+              day[Prayer.Maghrib].time,
+              hijri.dayStart
+            ),
+            hijri.calendar,
+            hijri.adjustment
+          );
     const entry: WidgetDates = {
       ...(index > 0 ? { from: at } : {}),
-      gregorian,
-      hijri: label,
-      hijriMain: `${gregorian.split(" ")[0]} ${label}`,
+      weekday: gregorian.weekday,
+      gregorian: gregorian.date,
+      gregorianYear: gregorian.year,
+      ...(date != null
+        ? { hijri: hijriDateShortLabel(date), hijriYear: `${date.year}` }
+        : {}),
     };
     const last = dates[dates.length - 1];
     if (
@@ -277,7 +283,7 @@ function widgetDay(
       name: prayerToString(p.prayer),
       time: formatClockTime(p.time, displayZone, twentyFourHour),
     })),
-    ...(dates != null ? { dates } : {}),
+    dates,
     sky: skyPoints(dayTimes).map((p) => p.at),
   };
 }
@@ -324,7 +330,7 @@ function nightRow(
   return {
     dateLabel,
     ...(turns ? { dateAfter: { at: midnight, label: fajrLabel } } : {}),
-    ...(dates != null ? { dates } : {}),
+    dates,
     prayers: stripCells({ days: [evening, coming], offset })
       .slice(offset, offset + 6)
       .map((p) => ({

@@ -64,7 +64,14 @@ export function getZonedDateParts(
 /** Minutes `timeZone` is ahead of UTC at this instant. */
 export function getZoneOffsetMinutes(instant: Date, timeZone: string): number {
   const p = readParts(instant, timeZone);
-  const asIfUtc = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+  const asIfUtc = Date.UTC(
+    p.year,
+    p.month - 1,
+    p.day,
+    p.hour,
+    p.minute,
+    p.second
+  );
   // The instant's own milliseconds are irrelevant and would skew the division.
   return (asIfUtc - Math.floor(instant.getTime() / 1000) * 1000) / 60_000;
 }
@@ -151,6 +158,37 @@ export function formatDateInZone(instant: Date, timeZone: string): string {
   return formatter.format(instant).replace(/,/g, "");
 }
 
+const datePartsFormatterCache = new Map<string, Intl.DateTimeFormat>();
+
+/**
+ * The date this instant falls on in `timeZone`, in parts: "Fri", "7 Aug",
+ * "2026" - the pieces of formatDateInZone, and the year it leaves out.
+ */
+export function formatDatePartsInZone(
+  instant: Date,
+  timeZone: string
+): { weekday: string; date: string; year: string } {
+  let formatter = datePartsFormatterCache.get(timeZone);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat("en-GB", {
+      timeZone,
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
+    datePartsFormatterCache.set(timeZone, formatter);
+  }
+  const parts = formatter.formatToParts(instant);
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((p) => p.type === type)?.value ?? "";
+  return {
+    weekday: part("weekday"),
+    date: `${part("day")} ${part("month")}`,
+    year: part("year"),
+  };
+}
+
 const dayMonthFormatterCache = new Map<string, Intl.DateTimeFormat>();
 
 /** The day and month this instant falls on in `timeZone`, as "7 Dec". */
@@ -184,10 +222,10 @@ export function describeTimeZone(timeZone: string, at: Date): string {
   if (!formatter) {
     formatter = new Intl.DateTimeFormat("en-GB", {
       timeZone,
-      timeZoneName: "long"
+      timeZoneName: "long",
     });
     zoneNameFormatterCache.set(timeZone, formatter);
   }
   const parts = formatter.formatToParts(at);
-  return parts.find(p => p.type === "timeZoneName")?.value ?? timeZone;
+  return parts.find((p) => p.type === "timeZoneName")?.value ?? timeZone;
 }

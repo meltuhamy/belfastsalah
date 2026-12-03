@@ -39,15 +39,19 @@
       ],
       "dates": [
         {
-          "gregorian": "Thu 15 Jan",
+          "weekday": "Thu",
+          "gregorian": "15 Jan",
+          "gregorianYear": "2026",
           "hijri": "26 Rajab",
-          "hijriMain": "Thu 26 Rajab"
+          "hijriYear": "1447"
         },
         {
           "from": 1768494720000,
-          "gregorian": "Thu 15 Jan",
+          "weekday": "Thu",
+          "gregorian": "15 Jan",
+          "gregorianYear": "2026",
           "hijri": "27 Rajab",
-          "hijriMain": "Thu 27 Rajab"
+          "hijriYear": "1447"
         }
       ],
       "sky": [
@@ -93,15 +97,19 @@
       ],
       "dates": [
         {
-          "gregorian": "Fri 16 Jan",
+          "weekday": "Fri",
+          "gregorian": "16 Jan",
+          "gregorianYear": "2026",
           "hijri": "27 Rajab",
-          "hijriMain": "Fri 27 Rajab"
+          "hijriYear": "1447"
         },
         {
           "from": 1768581180000,
-          "gregorian": "Fri 16 Jan",
+          "weekday": "Fri",
+          "gregorian": "16 Jan",
+          "gregorianYear": "2026",
           "hijri": "28 Rajab",
-          "hijriMain": "Fri 28 Rajab"
+          "hijriYear": "1447"
         }
       ],
       "sky": [
@@ -125,15 +133,19 @@
       },
       "dates": [
         {
-          "gregorian": "Wed 14 Jan",
+          "weekday": "Wed",
+          "gregorian": "14 Jan",
+          "gregorianYear": "2026",
           "hijri": "26 Rajab",
-          "hijriMain": "Wed 26 Rajab"
+          "hijriYear": "1447"
         },
         {
           "from": 1768435200000,
-          "gregorian": "Thu 15 Jan",
+          "weekday": "Thu",
+          "gregorian": "15 Jan",
+          "gregorianYear": "2026",
           "hijri": "26 Rajab",
-          "hijriMain": "Thu 26 Rajab"
+          "hijriYear": "1447"
         }
       ],
       "prayers": [
@@ -183,15 +195,19 @@
       },
       "dates": [
         {
-          "gregorian": "Thu 15 Jan",
+          "weekday": "Thu",
+          "gregorian": "15 Jan",
+          "gregorianYear": "2026",
           "hijri": "27 Rajab",
-          "hijriMain": "Thu 27 Rajab"
+          "hijriYear": "1447"
         },
         {
           "from": 1768521600000,
-          "gregorian": "Fri 16 Jan",
+          "weekday": "Fri",
+          "gregorian": "16 Jan",
+          "gregorianYear": "2026",
           "hijri": "27 Rajab",
-          "hijriMain": "Fri 27 Rajab"
+          "hijriYear": "1447"
         }
       ],
       "prayers": [

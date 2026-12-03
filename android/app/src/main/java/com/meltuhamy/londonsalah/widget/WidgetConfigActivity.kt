@@ -53,6 +53,8 @@ class WidgetConfigActivity : Activity() {
     private lateinit var showSection: View
     private lateinit var showLocation: CheckBox
     private lateinit var showDate: CheckBox
+    private lateinit var showDay: CheckBox
+    private lateinit var showYear: CheckBox
     private lateinit var calendarSection: View
     private lateinit var calendar: RadioGroup
 
@@ -85,6 +87,8 @@ class WidgetConfigActivity : Activity() {
         showSection = findViewById(R.id.config_show_section)
         showLocation = findViewById(R.id.show_location)
         showDate = findViewById(R.id.show_date)
+        showDay = findViewById(R.id.show_day)
+        showYear = findViewById(R.id.show_year)
         calendarSection = findViewById(R.id.config_calendar_section)
         calendar = findViewById(R.id.config_calendar)
 
@@ -112,6 +116,8 @@ class WidgetConfigActivity : Activity() {
         countdown.setOnCheckedChangeListener(onChange)
         calendar.setOnCheckedChangeListener(onChange)
         showLocation.setOnCheckedChangeListener { _, _ -> refreshPreview() }
+        showDay.setOnCheckedChangeListener { _, _ -> refreshPreview() }
+        showYear.setOnCheckedChangeListener { _, _ -> refreshPreview() }
         showDate.setOnCheckedChangeListener { _, _ ->
             showCalendarSection()
             refreshPreview()
@@ -135,9 +141,11 @@ class WidgetConfigActivity : Activity() {
     private var hasHijri = false
 
     private fun showCalendarSection() {
-        calendarSection.visibility =
-            if (hasHijri && kind != WidgetKind.TILE && showDate.isChecked) View.VISIBLE
-            else View.GONE
+        val date = kind != WidgetKind.TILE && showDate.isChecked
+        calendarSection.visibility = if (hasHijri && date) View.VISIBLE else View.GONE
+        val parts = if (date) View.VISIBLE else View.GONE
+        showDay.visibility = parts
+        showYear.visibility = parts
     }
 
     /**
@@ -269,6 +277,8 @@ class WidgetConfigActivity : Activity() {
         opacity.progress = config.opacity
         showLocation.isChecked = config.showLocation
         showDate.isChecked = config.showDate
+        showDay.isChecked = config.showDay
+        showYear.isChecked = config.showYear
         calendar.check(
             when (config.calendar) {
                 WidgetCalendar.APP -> R.id.calendar_app
@@ -306,6 +316,8 @@ class WidgetConfigActivity : Activity() {
         },
         showLocation = showLocation.isChecked,
         showDate = showDate.isChecked,
+        showDay = showDay.isChecked,
+        showYear = showYear.isChecked,
         calendar = when (calendar.checkedRadioButtonId) {
             R.id.calendar_gregorian -> WidgetCalendar.GREGORIAN
             R.id.calendar_hijri -> WidgetCalendar.HIJRI

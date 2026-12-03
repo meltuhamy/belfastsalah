@@ -196,7 +196,9 @@ enum PrayerTimeline {
         _ minutesLeft: Int
     ) -> PrayerEntry {
         let order = settings.calendar.order(app: payload.hijriDates)
-        let dates = day.dateLines(at: date, order)
+        let dates = day.dateLines(
+            at: date, order, showDay: settings.showDay, showYear: settings.showYear
+        )
         return PrayerEntry(
             date: date,
             settings: settings,

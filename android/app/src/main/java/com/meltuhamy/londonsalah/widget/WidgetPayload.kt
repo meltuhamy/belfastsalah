@@ -48,10 +48,11 @@ data class WidgetDay(
      */
     val dateAfter: DateAfter? = null,
     /**
-     * The row's dates in both calendars, as finished text (MEL-394): the
-     * first from the row's start, each after it from its [WidgetDates.from].
-     * Empty in a payload written before the Hijri date, or by an engine that
-     * cannot count one: then the widget shows the Gregorian date alone.
+     * The row's dates in both calendars, as finished text in parts
+     * (MEL-394): the first from the row's start, each after it from its
+     * [WidgetDates.from]. Empty in a payload written before them, which
+     * shows [dateLabel] as it is; without Hijri parts, from an engine that
+     * cannot count one, the widget shows the Gregorian date alone.
      */
     val dates: List<WidgetDates> = emptyList()
 ) {
@@ -64,19 +65,17 @@ data class WidgetDay(
         dates.lastOrNull { it.from == null || it.from <= nowMillis } ?: dates.firstOrNull()
 
     /**
-     * The date lines to show at this instant in `order`: the main one, and
-     * the other calendar's under it or null. With no Hijri dates in the
-     * payload, the Gregorian date alone, whatever was chosen.
+     * The date lines to show at this instant in `order`, with the weekday
+     * and years if asked for. With no Hijri date, the Gregorian date alone,
+     * whatever was chosen.
      */
-    fun dateLinesAt(nowMillis: Long, order: DateOrder): Pair<String, String?> {
-        val dates = datesAt(nowMillis) ?: return dateLabelAt(nowMillis) to null
-        return when (order) {
-            DateOrder.GREGORIAN -> dates.gregorian to null
-            DateOrder.GREGORIAN_FIRST -> dates.gregorian to dates.hijri
-            DateOrder.HIJRI_FIRST -> dates.hijri to dates.gregorian
-            DateOrder.HIJRI -> dates.hijriMain to null
-        }
-    }
+    fun dateLinesAt(
+        nowMillis: Long,
+        order: DateOrder,
+        showDay: Boolean = false,
+        showYear: Boolean = false
+    ): DateLines = datesAt(nowMillis)?.lines(order, showDay, showYear)
+        ?: DateLines(DateOrder.GREGORIAN, dateLabelAt(nowMillis), null)
 
     /** Every instant on this row at which its date changes. */
     fun dateTurns(): List<Long> = listOfNotNull(dateAfter?.at) + dates.mapNotNull { it.from }
@@ -91,13 +90,44 @@ data class DateAfter(val at: Long, val label: String)
  */
 data class WidgetDates(
     val from: Long?,
-    /** "Tue 1 Dec" */
+    /** "Tue" */
+    val weekday: String,
+    /** "1 Dec" */
     val gregorian: String,
-    /** "22 Jumada II" */
-    val hijri: String,
-    /** "Tue 22 Jumada II" */
-    val hijriMain: String
-)
+    /** "2026" */
+    val gregorianYear: String,
+    /** "22 Jumada II", or null from an engine without Umm al-Qura. */
+    val hijri: String? = null,
+    /** "1448" */
+    val hijriYear: String? = null
+) {
+    /**
+     * These dates as lines in `order`: the weekday, if shown, before the
+     * first line, whichever calendar it is in, and each calendar's year
+     * after its own date.
+     */
+    fun lines(order: DateOrder, showDay: Boolean, showYear: Boolean): DateLines {
+        val gregorian = if (showYear) "$gregorian $gregorianYear" else gregorian
+        val hijri = hijri ?: return DateLines(
+            DateOrder.GREGORIAN, if (showDay) "$weekday $gregorian" else gregorian, null
+        )
+        val hijriLine = if (showYear && hijriYear != null) "$hijri $hijriYear" else hijri
+        fun first(line: String) = if (showDay) "$weekday $line" else line
+        return when (order) {
+            DateOrder.GREGORIAN -> DateLines(order, first(gregorian), null)
+            DateOrder.GREGORIAN_FIRST -> DateLines(order, first(gregorian), hijriLine)
+            DateOrder.HIJRI_FIRST -> DateLines(order, first(hijriLine), gregorian)
+            DateOrder.HIJRI -> DateLines(order, first(hijriLine), null)
+        }
+    }
+}
+
+/**
+ * A date as a widget shows it: `main`, and the other calendar's date under
+ * it or null, in `order` - the one asked for, or Gregorian alone when there
+ * was no Hijri date to show.
+ */
+data class DateLines(val order: DateOrder, val main: String, val other: String?)
 
 /**
  * Which dates a widget shows, and in which order: the app's Show dates, and
@@ -129,7 +159,7 @@ data class WidgetPayload(
     val appDates: DateOrder = DateOrder.GREGORIAN_FIRST
 ) {
     /** Whether the payload has any Hijri date to show. */
-    val hasHijri: Boolean get() = days.any { it.dates.isNotEmpty() }
+    val hasHijri: Boolean get() = days.any { day -> day.dates.any { it.hijri != null } }
 
     /**
      * The sky a Sky widget draws at this instant, or null with no days to
@@ -266,9 +296,11 @@ data class WidgetPayload(
                                 val d = json.getJSONObject(i)
                                 WidgetDates(
                                     if (d.has("from")) d.getLong("from") else null,
+                                    d.getString("weekday"),
                                     d.getString("gregorian"),
-                                    d.getString("hijri"),
-                                    d.getString("hijriMain")
+                                    d.getString("gregorianYear"),
+                                    if (d.has("hijri")) d.getString("hijri") else null,
+                                    if (d.has("hijriYear")) d.getString("hijriYear") else null
                                 )
                             }
                         } ?: emptyList()

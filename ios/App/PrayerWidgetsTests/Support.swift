@@ -18,16 +18,19 @@ enum Fixture {
     static let tomorrowTimes = ["06:19", "07:56", "12:15", "14:03", "16:26", "18:03"]
     /** The 15th's passed prayers, then the 16th's Fajr, as the night's row. */
     static let nightTimes = ["07:57", "12:15", "14:02", "16:24", "18:01", "06:19"]
-    static let date = "Thu 15 Jan"
-    static let tomorrowDate = "Fri 16 Jan"
-    /**
-     * The 15th's Hijri date, Umm al-Qura's, and the 27th from its Maghrib
-     * (MEL-394). The widgets leave out the year.
-     */
+    /** The dates as a widget shows them by default: no weekday, no year. */
+    static let date = "15 Jan"
+    static let tomorrowDate = "16 Jan"
+    /** The payload's own date labels, which an older widget reads as they are. */
+    static let dateLabel = "Thu 15 Jan"
+    static let tomorrowDateLabel = "Fri 16 Jan"
+    /** The 15th's Hijri date, Umm al-Qura's, and the 27th from its Maghrib (MEL-394). */
     static let hijri = "26 Rajab"
     static let hijriAfterMaghrib = "27 Rajab"
-    /** The widest Hijri date there is: the longest month on its 30th. */
+    /** The widest dates there are: the longest months on their 30th, the widest weekday. */
     static let widestHijri = "30 Dhu al-Qaʿdah"
+    static let widestGregorian = "30 Sept"
+    static let widestWeekday = "Wed"
 
     static func json(_ name: String) -> String {
         let bundle = Bundle(for: BundleToken.self)
@@ -59,15 +62,17 @@ enum Fixture {
                 of: "\"hijriDates\": \"gregorian-first\"", with: "\"hijriDates\": \"\(appDates.rawValue)\""
             )
         }
-        // Every Hijri date the widest there is, for the fit checks.
+        // Every date the widest there is, for the fit checks.
         if widestHijri {
-            text = text
-                .replacingOccurrences(
-                    of: #""hijri": "[^"]*""#, with: "\"hijri\": \"\(widestHijri)\"",
+            for (key, value) in [
+                ("hijri", Fixture.widestHijri),
+                ("gregorian", Fixture.widestGregorian),
+                ("weekday", Fixture.widestWeekday),
+            ] {
+                text = text.replacingOccurrences(
+                    of: "\"\(key)\": \"[^\"]*\"", with: "\"\(key)\": \"\(value)\"",
                     options: .regularExpression)
-                .replacingOccurrences(
-                    of: #""hijriMain": "[^"]*""#, with: "\"hijriMain\": \"Wed \(widestHijri)\"",
-                    options: .regularExpression)
+            }
         }
         guard let payload = WidgetPayload.parse(text) else {
             fatalError("\(name).json did not parse - has the payload version moved on?")

@@ -93,7 +93,7 @@ final class PrayerTimelineTests: XCTestCase {
 
     func testShowsTheHijriDateAloneByDefault() throws {
         let first = try XCTUnwrap(times(build(at: Fixture.onePM, WidgetSettings()).0[0]))
-        XCTAssertEqual(first.dateLabel, "Thu \(Fixture.hijri)")
+        XCTAssertEqual(first.dateLabel, Fixture.hijri)
         XCTAssertNil(first.otherDate)
         XCTAssertEqual(first.hijriLabel, Fixture.hijri)
     }
@@ -125,7 +125,7 @@ final class PrayerTimelineTests: XCTestCase {
         XCTAssertEqual(try dates(.app, .hijriFirst), hijriFirst)
         XCTAssertEqual(try dates(.app, .gregorian), [Fixture.date, nil, nil])
         XCTAssertEqual(try dates(.gregorian, .hijriFirst), [Fixture.date, nil, nil])
-        XCTAssertEqual(try dates(.hijri, .gregorian), ["Thu \(Fixture.hijri)", nil, Fixture.hijri])
+        XCTAssertEqual(try dates(.hijri, .gregorian), [Fixture.hijri, nil, Fixture.hijri])
         XCTAssertEqual(try dates(.both, .gregorian), gregorianFirst)
         XCTAssertEqual(try dates(.both, .hijriFirst), hijriFirst)
     }
@@ -138,7 +138,7 @@ final class PrayerTimelineTests: XCTestCase {
         let payload = try XCTUnwrap(WidgetPayload.parse(older))
         let first = try XCTUnwrap(times(build(at: Fixture.onePM, WidgetSettings(calendar: .hijri),
                                               payload: payload).0[0]))
-        XCTAssertEqual(first.dateLabel, Fixture.date)
+        XCTAssertEqual(first.dateLabel, Fixture.dateLabel)
         XCTAssertNil(first.otherDate)
         XCTAssertNil(first.hijriLabel)
     }

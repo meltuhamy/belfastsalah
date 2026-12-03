@@ -51,6 +51,8 @@
     <string name="config_show">Show</string>
     <string name="config_show_location">City name</string>
     <string name="config_show_date">Date</string>
+    <string name="config_show_day">Day of the week</string>
+    <string name="config_show_year">Year</string>
     <string name="config_calendar">Calendar</string>
     <string name="config_calendar_app">Match the app</string>
     <string name="config_calendar_gregorian">Gregorian</string>

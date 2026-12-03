@@ -89,6 +89,12 @@ final class WidgetSnapshotTests: XCTestCase {
         snapshot(hijriFirst, .systemSmall, named: "small-hijri-first")
         snapshot(hijriFirst, .systemMedium, named: "medium-hijri-first")
         snapshot(hijriOnly, .systemMedium, named: "medium-hijri-only")
+        // With the weekday and years (MEL-394).
+        let full = Fixture.entry(
+            settings: WidgetSettings(calendar: .both, showDay: true, showYear: true), appDates: .hijriFirst
+        )
+        snapshot(full, .systemSmall, named: "small-day-and-year")
+        snapshot(full, .systemMedium, named: "medium-day-and-year")
     }
 
     func testAfterIsha() {

@@ -86,6 +86,12 @@ struct HomeScreenWidgetIntent: SettingsIntent {
     @Parameter(title: "Calendar", default: .hijri)
     var calendar: CalendarOption
 
+    @Parameter(title: "Show day of the week", default: false)
+    var showDay: Bool
+
+    @Parameter(title: "Show year", default: false)
+    var showYear: Bool
+
     init() {}
 
     var settings: WidgetSettings {
@@ -95,7 +101,9 @@ struct HomeScreenWidgetIntent: SettingsIntent {
             countdown: countdown.countdown,
             showLocation: showLocation,
             showDate: showDate,
-            calendar: calendar.calendar
+            calendar: calendar.calendar,
+            showDay: showDay,
+            showYear: showYear
         )
     }
 }

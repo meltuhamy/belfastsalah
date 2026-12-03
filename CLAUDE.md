@@ -626,15 +626,17 @@ Every timetable widget and the lock screen's Next prayer show the Hijri date
 too (MEL-394), from text in the payload: no Hijri maths in Kotlin or Swift.
 
 - **The payload's `dates`**, on each row of `days`, payload version 6: the
-  row's dates in both calendars as finished text (`gregorian` "Tue 1 Dec",
-  `hijri` "22 Jumada II", `hijriMain` "Tue 22 Jumada II"; no Hijri year),
-  the first from the row's start and each after it from its `from`. A new
+  row's dates in both calendars as finished text in parts (`weekday` "Tue",
+  `gregorian` "1 Dec", `gregorianYear` "2026", `hijri` "22 Jumada II",
+  `hijriYear` "1448"), the first from the row's start and each after it from
+  its `from`. A new
   stretch starts wherever either calendar turns while the row is on show:
   the place's Maghrib (`hijriDay`, as the day card), the place's midnight
   when set to turn then, a night row's Gregorian date at the reader's
   midnight. Android redraws at each (`nextRedrawAfter`) and iOS adds an
-  entry. No Umm al-Qura, no `dates`, and the widgets show the Gregorian date
-  alone - as from a version 5 payload, which is still read.
+  entry. No Umm al-Qura, no `hijri` or `hijriYear`, and the widgets show
+  the Gregorian date alone. A version 5 payload, which is still read, has no
+  `dates`: its `dateLabel` ("Tue 1 Dec") is shown as it is.
 - **The Calendar choice** is the widget's own: Match the app, Gregorian,
   Hijri (the default), Both - on Android's appearance screen
   (`WidgetCalendar`, hidden with no Hijri dates or no date) and in iOS's
@@ -643,10 +645,17 @@ too (MEL-394), from text in the payload: no Hijri maths in Kotlin or Swift.
   app's order. With no Hijri text, Hijri shows the Gregorian date. Tests
   about the Gregorian date over a day choose Gregorian rather than lean on
   the default.
-- **Hijri first on a widget is "22 Jumada II" over "Tue 1 Dec"**, not the
-  card's weekday-first Hijri line: "Wed 30 Dhu al-Qaʿdah" did not fit beside
-  the wide widget's countdown at 2x. Hijri alone is `hijriMain`, except on
-  the wide widget, which drops the weekday there too.
+- **Show day and Show year**, both off by default, on Android's appearance
+  screen (under Date, `WidgetConfig.showDay`/`showYear`) and the home screen
+  widgets' Edit Widget: the weekday before the first line, whichever
+  calendar it is in, and each calendar's year after its own date - "Thu 26
+  Rajab 1447" over "15 Jan 2026" at most (`WidgetDates.lines` on both). The
+  lock screen keeps the bare Hijri date. That much does not fit beside the
+  countdown or the city, so the date gives way: Android lays the widget out
+  in process and shrinks the date lines until the heading fits
+  (`WidgetRenderer.fitDates`, only with a weekday or year on, down to 60%),
+  and iOS's date lines are `shrinkable` (60%, the small widget 50%) with the
+  countdown at a higher layout priority.
 - **The tall widget gives the Hijri date a line of its own** (above the
   place when first, below when second): "London" and "30 Dhu al-Qaʿdah" do
   not fit its 138dp. That line costs its rows height, so with it the cap is
@@ -655,7 +664,8 @@ too (MEL-394), from text in the payload: no Hijri maths in Kotlin or Swift.
 - **The lock screen** shows the Hijri date only, since its clock already
   says the Gregorian one: "Fajr 6:32 · 22 Jumada II" inline, beside the city
   on the rectangular one.
-- The fit checks draw the widest month, "30 Dhu al-Qaʿdah", in each order
+- The fit checks draw the widest dates - "Wed", "30 Sept", "30 Dhu
+  al-Qaʿdah" - with the weekday and years, in each order
   (`PayloadFixture.forJan15Dates(widest = true)`, `Fixture.entry(widestHijri:)`).
 
 Settings has a Hijri calendar section, between Prayer time settings and

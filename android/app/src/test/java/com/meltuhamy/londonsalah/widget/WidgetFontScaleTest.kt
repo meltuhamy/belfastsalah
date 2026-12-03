@@ -63,11 +63,17 @@ class WidgetFontScaleTest {
         now: Long,
         clock: String,
         mode: CountdownMode,
-        payload: String
+        payload: String,
+        calendar: WidgetCalendar = WidgetCalendar.HIJRI,
+        full: Boolean = false
     ) {
-        val config = WidgetConfig(palette = WidgetPalette.LIGHT, countdown = mode)
+        val config = WidgetConfig(
+            palette = WidgetPalette.LIGHT, countdown = mode, calendar = calendar,
+            showDay = full, showYear = full
+        )
         TextFit.problems(draw(kind, size, config, now, payload).root).forEach {
-            problems += "$kind at ${size.first}x${size.second}dp, $clock, $mode: $it"
+            problems += "$kind at ${size.first}x${size.second}dp, $clock, $mode, $calendar" +
+                (if (full) " with day and year" else "") + ": $it"
         }
     }
 
@@ -85,11 +91,15 @@ class WidgetFontScaleTest {
                         // The widest Hijri date under the Gregorian one, and
                         // as the main date over it (MEL-394).
                         for (payload in listOf(
-                            PayloadFixture.forJan15(), PayloadFixture.forJan15TwelveHour(),
-                            PayloadFixture.forJan15Dates("gregorian-first", widest = true),
-                            PayloadFixture.forJan15Dates("hijri-first", widest = true)
+                            PayloadFixture.forJan15(), PayloadFixture.forJan15TwelveHour()
                         )) {
                             check(kind, size, now, clock, mode, payload)
+                        }
+                        // The widest dates, with their weekday and years, in
+                        // each calendar the widget can show (MEL-394).
+                        val widest = PayloadFixture.forJan15Dates("gregorian-first", widest = true)
+                        for (calendar in WidgetCalendar.values()) {
+                            check(kind, size, now, clock, mode, widest, calendar, full = true)
                         }
                     }
                 }
