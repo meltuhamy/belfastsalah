@@ -25,6 +25,18 @@ final class WidgetSnapshotTests: XCTestCase {
         line: UInt = #line
     ) {
         let size = DeviceSizes.proMax.sizes[family]!
+        // Drawn once first, so the slow part - Sea's picture, painted on the
+        // CPU and cached by its moment and size - is done before the clock
+        // starts. Painted inside the half second the countdown is given, it
+        // could take longer on a slow runner, and the timer then read a
+        // second short ("1:10:59" for "1:11:00").
+        // XCTest runs on the main thread, which ImageRenderer wants.
+        MainActor.assumeIsolated {
+            _ = ImageRenderer(
+                content: WidgetFrame(entry: entry, family: family, scheme: scheme)
+                    .frame(width: size.width, height: size.height)
+            ).uiImage
+        }
         assertSnapshot(
             of: WidgetFrame(entry: rebasedToNow(entry), family: family, scheme: scheme),
             as: .image(
