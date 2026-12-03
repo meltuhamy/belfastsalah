@@ -165,7 +165,10 @@ test("rings the month select for the keyboard, not after a tap", async ({
   await expect(select).toBeFocused();
   expect(await outline()).toBe("none");
 
-  await page.keyboard.press("Shift+Tab");
+  // Close the native list a tap may have opened, then come to the select
+  // from the arrow before it.
+  await page.keyboard.press("Escape");
+  await page.getByTestId("previous-month").locator("button").focus();
   await page.keyboard.press("Tab");
   await expect(select).toBeFocused();
   expect(await outline()).toBe("solid");
