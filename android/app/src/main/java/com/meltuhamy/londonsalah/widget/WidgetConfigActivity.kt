@@ -141,7 +141,9 @@ class WidgetConfigActivity : Activity() {
     private var hasHijri = false
 
     private fun showCalendarSection() {
-        val date = kind != WidgetKind.TILE && showDate.isChecked
+        // Only the timetables draw a date: the tile, one-row and one-column
+        // widgets have none to put a calendar in.
+        val date = (kind == WidgetKind.WIDE || kind == WidgetKind.TALL) && showDate.isChecked
         calendarSection.visibility = if (hasHijri && date) View.VISIBLE else View.GONE
         val parts = if (date) View.VISIBLE else View.GONE
         showDay.visibility = parts

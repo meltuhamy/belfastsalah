@@ -201,7 +201,9 @@ object WidgetRenderer {
         }
         // A weekday and years can make the date wider than its heading has
         // room for; the date then gives way, never the countdown or the place.
-        if (dates != null && config.showDate && (config.showDay || config.showYear)) {
+        if (dates != null && config.showDate && (config.showDay || config.showYear) &&
+            (kind == WidgetKind.WIDE || kind == WidgetKind.TALL)
+        ) {
             fitDates(context, drawn, kind, boxDp ?: usualBoxDp(kind), textScale * growth.heading)
         }
         return drawn

@@ -29,17 +29,17 @@ import kotlin.math.min
 object WidgetTextScale {
 
     /**
-     * The largest font scale each kind's text follows. The timetables were
-     * drawn with little room to spare at a scale of 1, so they have the least
-     * to give: the one-cell column's "18:00" runs out of height first, the
-     * wide widget's "Maghrib" out of width.
-     */
-    /**
      * The tall widget's cap when it shows the Hijri date on a line of its
      * own (MEL-394): the line comes out of its six rows' height.
      */
     const val TALL_TWO_DATES_CAP = 1.05f
 
+    /**
+     * The largest font scale each kind's text follows. The timetables were
+     * drawn with little room to spare at a scale of 1, so they have the least
+     * to give: the one-cell column's "18:00" runs out of height first, the
+     * wide widget's "Maghrib" out of width.
+     */
     fun cap(kind: WidgetKind): Float = when (kind) {
         WidgetKind.TILE -> 1.2f
         WidgetKind.COMPACT -> 1.3f
