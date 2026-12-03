@@ -205,6 +205,23 @@ test.describe("the month screen", () => {
     expect((await monthRows(page)).length).toBeGreaterThan(27);
   });
 
+  test("keeps the year on show in the year select past the end of its range", async ({
+    page,
+  }) => {
+    await toggle(page, "hijri");
+    const years = page.getByTestId("year-select").locator("option");
+    const last = Number(await years.last().getAttribute("value"));
+    await page.getByTestId("year-select").selectOption(String(last));
+    await page
+      .getByTestId("month-select")
+      .selectOption({ label: "Dhu al-Hijjah" });
+    await page.getByTestId("next-month").click();
+    await expect(page.getByTestId("month-title")).toHaveText(
+      `Muharram ${last + 1}`
+    );
+    await expect(page.getByTestId("year-select")).toHaveValue(String(last + 1));
+  });
+
   test("says which calendar is which, and which is chosen", async ({
     page,
   }) => {

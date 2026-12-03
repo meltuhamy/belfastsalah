@@ -181,9 +181,13 @@ const MonthPage: React.FC = () => {
   // The years the wheels offer: the timetable's own, and a few ahead.
   const years = useMemo(() => {
     const first = firstYear ?? today.year - 1;
-    const last = Math.max(today.year + 3, shownHijri.year, gregorian.year);
+    // Always the year on show too: the arrows go past both ends of the
+    // range, and a select whose value is not among its options shows no year.
     if (mode !== "hijri" || hijri == null) {
-      return yearRange(first, last);
+      return yearRange(
+        Math.min(first, gregorian.year),
+        Math.max(today.year + 3, gregorian.year)
+      );
     }
     const start = hijriDate(
       { year: first, month: 1, day: 1 },
@@ -196,8 +200,8 @@ const MonthPage: React.FC = () => {
       hijri.adjustment
     );
     return yearRange(
-      start?.year ?? EMPTY_HIJRI_MONTH.year,
-      end?.year ?? EMPTY_HIJRI_MONTH.year
+      Math.min(start?.year ?? shownHijri.year, shownHijri.year),
+      Math.max(end?.year ?? shownHijri.year, shownHijri.year)
     );
     // `hijriKey` covers the calendar and adjustment.
     // eslint-disable-next-line react-hooks/exhaustive-deps
