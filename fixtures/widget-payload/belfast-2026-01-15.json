@@ -1,5 +1,5 @@
 {
-  "version": 5,
+  "version": 6,
   "generatedAt": 1768435200000,
   "locationLabel": "Belfast",
   "skyStyle": "sea",
@@ -7,6 +7,7 @@
     "lat": 54.5965,
     "lon": -5.9301
   },
+  "hijriDates": "gregorian-first",
   "days": [
     {
       "dateLabel": "Thu 15 Jan",
@@ -34,6 +35,23 @@
         {
           "name": "Isha",
           "time": "18:17"
+        }
+      ],
+      "dates": [
+        {
+          "weekday": "Thu",
+          "gregorian": "15 Jan",
+          "gregorianYear": "2026",
+          "hijri": "26 Rajab",
+          "hijriYear": "1447"
+        },
+        {
+          "from": 1768494720000,
+          "weekday": "Thu",
+          "gregorian": "15 Jan",
+          "gregorianYear": "2026",
+          "hijri": "27 Rajab",
+          "hijriYear": "1447"
         }
       ],
       "sky": [
@@ -77,6 +95,23 @@
           "time": "18:19"
         }
       ],
+      "dates": [
+        {
+          "weekday": "Fri",
+          "gregorian": "16 Jan",
+          "gregorianYear": "2026",
+          "hijri": "27 Rajab",
+          "hijriYear": "1447"
+        },
+        {
+          "from": 1768581180000,
+          "weekday": "Fri",
+          "gregorian": "16 Jan",
+          "gregorianYear": "2026",
+          "hijri": "28 Rajab",
+          "hijriYear": "1447"
+        }
+      ],
       "sky": [
         1768542120000,
         1768545720000,
@@ -96,6 +131,23 @@
         "at": 1768435200000,
         "label": "Thu 15 Jan"
       },
+      "dates": [
+        {
+          "weekday": "Wed",
+          "gregorian": "14 Jan",
+          "gregorianYear": "2026",
+          "hijri": "26 Rajab",
+          "hijriYear": "1447"
+        },
+        {
+          "from": 1768435200000,
+          "weekday": "Thu",
+          "gregorian": "15 Jan",
+          "gregorianYear": "2026",
+          "hijri": "26 Rajab",
+          "hijriYear": "1447"
+        }
+      ],
       "prayers": [
         {
           "name": "Shuruq",
@@ -141,6 +193,23 @@
         "at": 1768521600000,
         "label": "Fri 16 Jan"
       },
+      "dates": [
+        {
+          "weekday": "Thu",
+          "gregorian": "15 Jan",
+          "gregorianYear": "2026",
+          "hijri": "27 Rajab",
+          "hijriYear": "1447"
+        },
+        {
+          "from": 1768521600000,
+          "weekday": "Fri",
+          "gregorian": "16 Jan",
+          "gregorianYear": "2026",
+          "hijri": "27 Rajab",
+          "hijriYear": "1447"
+        }
+      ],
       "prayers": [
         {
           "name": "Shuruq",

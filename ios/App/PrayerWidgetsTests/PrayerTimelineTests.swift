@@ -7,7 +7,10 @@ import XCTest
  */
 final class PrayerTimelineTests: XCTestCase {
 
-    private func build(at now: Date, _ settings: WidgetSettings = WidgetSettings(),
+    /** The Gregorian date alone, which most of these tests follow over a day. */
+    private static let gregorian = WidgetSettings(calendar: .gregorian)
+
+    private func build(at now: Date, _ settings: WidgetSettings = gregorian,
                        payload: WidgetPayload? = Fixture.payload()) -> ([PrayerEntry], PrayerTimeline.Reload) {
         let result = PrayerTimeline.build(payload: payload, now: now, settings: settings)
         return (result.entries, result.reload)
@@ -60,7 +63,11 @@ final class PrayerTimelineTests: XCTestCase {
         // One entry at Isha's end and another at midnight, both counting down
         // to Fajr, so the date changes when the card's does - in every mode.
         let midnight = Fixture.on15th("00:00").addingTimeInterval(24 * 3600)
-        for settings in [WidgetSettings(), WidgetSettings(countdown: .minutes), WidgetSettings(palette: .sky)] {
+        for settings in [
+            WidgetSettings(calendar: .gregorian),
+            WidgetSettings(countdown: .minutes, calendar: .gregorian),
+            WidgetSettings(palette: .sky, calendar: .gregorian),
+        ] {
             // Half an hour before: the minutes mode's cap is well short of
             // the six hours from Isha.
             let (entries, _) = build(at: midnight.addingTimeInterval(-1800.5), settings)
@@ -80,6 +87,60 @@ final class PrayerTimelineTests: XCTestCase {
         XCTAssertEqual(first.dateLabel, Fixture.tomorrowDate)
         XCTAssertEqual(first.prayers.map(\.time), Fixture.tomorrowTimes)
         XCTAssertEqual(first.nextIndex, 1)
+    }
+
+    // MARK: The Hijri date (MEL-394)
+
+    func testShowsTheHijriDateAloneByDefault() throws {
+        let first = try XCTUnwrap(times(build(at: Fixture.onePM, WidgetSettings()).0[0]))
+        XCTAssertEqual(first.dateLabel, Fixture.hijri)
+        XCTAssertNil(first.otherDate)
+        XCTAssertEqual(first.hijriLabel, Fixture.hijri)
+    }
+
+    func testTurnsTheHijriDateAtMaghrib() throws {
+        let both = WidgetSettings(calendar: .both)
+        let (entries, _) = build(at: Fixture.onePM, both)
+        let maghrib = try XCTUnwrap(entries.first { $0.date == Fixture.on15th("16:24") })
+        XCTAssertEqual(try XCTUnwrap(times(maghrib)).otherDate, Fixture.hijriAfterMaghrib)
+        // The night keeps it, past the Gregorian date's midnight.
+        let night = try XCTUnwrap(times(build(at: Fixture.afterMidnight, both).0[0]))
+        XCTAssertEqual(night.dateLabel, Fixture.tomorrowDate)
+        XCTAssertEqual(night.otherDate, Fixture.hijriAfterMaghrib)
+    }
+
+    func testFollowsTheCalendarChoice() throws {
+        func dates(_ calendar: WidgetSettings.DateCalendar, _ app: DateOrder) throws -> [String?] {
+            let entry = PrayerTimeline.build(
+                payload: Fixture.payload(appDates: app), now: Fixture.onePM,
+                settings: WidgetSettings(calendar: calendar)
+            ).entries[0]
+            let t = try XCTUnwrap(times(entry))
+            return [t.dateLabel, t.otherDate, t.hijriLabel]
+        }
+        let gregorianFirst: [String?] = [Fixture.date, Fixture.hijri, Fixture.hijri]
+        // Hijri first keeps the weekday on the Gregorian line.
+        let hijriFirst: [String?] = [Fixture.hijri, Fixture.date, Fixture.hijri]
+        XCTAssertEqual(try dates(.app, .gregorianFirst), gregorianFirst)
+        XCTAssertEqual(try dates(.app, .hijriFirst), hijriFirst)
+        XCTAssertEqual(try dates(.app, .gregorian), [Fixture.date, nil, nil])
+        XCTAssertEqual(try dates(.gregorian, .hijriFirst), [Fixture.date, nil, nil])
+        XCTAssertEqual(try dates(.hijri, .gregorian), [Fixture.hijri, nil, Fixture.hijri])
+        XCTAssertEqual(try dates(.both, .gregorian), gregorianFirst)
+        XCTAssertEqual(try dates(.both, .hijriFirst), hijriFirst)
+    }
+
+    func testShowsTheGregorianDateAloneFromAnOlderPayload() throws {
+        let older = Fixture.json("london-2026-01-15").replacingOccurrences(
+            of: "\"version\": \(WidgetPayload.supportedVersion)",
+            with: "\"version\": \(WidgetPayload.seaVersion)"
+        )
+        let payload = try XCTUnwrap(WidgetPayload.parse(older))
+        let first = try XCTUnwrap(times(build(at: Fixture.onePM, WidgetSettings(calendar: .hijri),
+                                              payload: payload).0[0]))
+        XCTAssertEqual(first.dateLabel, Fixture.dateLabel)
+        XCTAssertNil(first.otherDate)
+        XCTAssertNil(first.hijriLabel)
     }
 
     func testAsksToBeOpenedWhenTheWrittenTimesRunOut() {

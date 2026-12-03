@@ -191,6 +191,66 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/config_show_date" />
+
+        <!-- The date's weekday and years, under it; hidden with it. -->
+        <CheckBox
+            android:id="@+id/show_day"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="32dp"
+            android:text="@string/config_show_day" />
+
+        <CheckBox
+            android:id="@+id/show_year"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="32dp"
+            android:text="@string/config_show_year" />
+
+        <!--
+          Which calendars the date is in (MEL-394). Hidden when the date is,
+          and when the app has sent no Hijri date to show.
+        -->
+        <LinearLayout
+            android:id="@+id/config_calendar_section"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:text="@string/config_calendar"
+                android:textStyle="bold" />
+
+            <RadioGroup
+                android:id="@+id/config_calendar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+                <RadioButton
+                    android:id="@+id/calendar_app"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/config_calendar_app" />
+                <RadioButton
+                    android:id="@+id/calendar_gregorian"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/config_calendar_gregorian" />
+                <RadioButton
+                    android:id="@+id/calendar_hijri"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/config_calendar_hijri" />
+                <RadioButton
+                    android:id="@+id/calendar_both"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/config_calendar_both" />
+            </RadioGroup>
+        </LinearLayout>
     </LinearLayout>
 
         <Button

@@ -22,9 +22,20 @@ import {
 } from "./PrayerTimes";
 import { locationNames, locationTimeZones } from "./PrayerTimeData";
 import { AppSettings } from "./settings";
+import {
+  HijriCalendar,
+  HijriDates,
+  HijriDayStart,
+  hijriCalendarFor,
+  hijriDate,
+  hijriDateShortLabel,
+  hijriDay,
+  supportsHijri,
+} from "./hijri";
 import { resolveDisplayTimeZone } from "./displayZone";
 import {
   formatDateInZone,
+  formatDatePartsInZone,
   getZonedDateParts,
   shiftZonedDay,
   zonedTime,
@@ -35,7 +46,7 @@ import { SkyColours, skyColourTable, skyPoints } from "./sky";
 import { SKY_PLACES } from "./realSky";
 
 /** Bump when the shape changes, so an old widget ignores a payload it cannot read. */
-export const WIDGET_PAYLOAD_VERSION = 5;
+export const WIDGET_PAYLOAD_VERSION = 6;
 
 /** How far ahead to write, so the widget survives the app going unopened. */
 export const DEFAULT_HORIZON_DAYS = 90;
@@ -72,11 +83,49 @@ export type WidgetDay = {
   dateAfter?: { at: number; label: string };
   prayers: Array<WidgetPrayer>;
   /**
+   * The row's dates in both calendars, as finished text in parts (MEL-394):
+   * the first from the row's start, each after it from its `from`. A new one
+   * wherever either calendar's date turns while the row is on show - the
+   * Hijri date at the place's Maghrib, or at its midnight; a night row's
+   * Gregorian date at the reader's midnight, as `dateAfter` - so the widgets
+   * pick strings and never count a Hijri date themselves. Without Umm
+   * al-Qura there is no Hijri part, and the widgets show the Gregorian date
+   * alone. `dateLabel` and `dateAfter` stay for a widget reading this as an
+   * older version would.
+   */
+  dates: Array<WidgetDates>;
+  /**
    * The day's ten sky points as epoch milliseconds, in SKY_PHASES order -
    * the times skyAtTimes in src/lib/sky.ts works from. A Sky widget runs the
    * same calculation natively from these and `skyColours`.
    */
   sky: Array<number>;
+};
+
+/**
+ * One stretch of a row's dates, in parts. A widget's Calendar choice (the
+ * app's Show dates, made concrete) picks the calendars and their order, and
+ * its Show day and Show year whether the weekday goes before the first line
+ * and each calendar's year after its own date: "Tue 1 Dec 2026" over
+ * "22 Jumada II 1448" at most. The weekday is the Gregorian day's, as on the
+ * day card.
+ *
+ * `hijri` and `hijriYear` are absent from an engine without Umm al-Qura:
+ * then the widgets show the Gregorian date alone.
+ */
+export type WidgetDates = {
+  /** Epoch ms this stretch starts at; absent on the row's first. */
+  from?: number;
+  /** "Tue" */
+  weekday: string;
+  /** "1 Dec" */
+  gregorian: string;
+  /** "2026" */
+  gregorianYear: string;
+  /** "22 Jumada II", under a Gregorian date or beside a lock screen's prayer. */
+  hijri?: string;
+  /** "1448" */
+  hijriYear?: string;
 };
 
 export type WidgetPayload = {
@@ -94,6 +143,11 @@ export type WidgetPayload = {
    * (SKY_PLACES). Null in a payload written before there was a Sea sky.
    */
   place: { lat: number; lon: number } | null;
+  /**
+   * Settings' Show dates, which a widget left on "Match the app" follows,
+   * and whose order "Both" takes (MEL-394).
+   */
+  hijriDates: HijriDates;
   /**
    * Today and every day after it that `upcoming` reaches into, in order.
    *
@@ -126,12 +180,101 @@ function prayerTimesFor(settings: AppSettings): PrayerTimes | null {
   return createPrayerTimes(settings.location, settings.asrMethod);
 }
 
+/**
+ * What a row's dates are worked out from: the zones, and the Hijri settings,
+ * or null when there is no Hijri date to show.
+ */
+type DatesContext = {
+  displayZone: string;
+  /** The timetable's zone, the place's own calendar: where the Hijri day turns. */
+  placeZone: string;
+  hijri: {
+    calendar: HijriCalendar;
+    dayStart: HijriDayStart;
+    adjustment: number;
+  } | null;
+};
+
+/**
+ * A row's dates at each of `moments` - its start first, then every instant
+ * either calendar might turn - keeping only those that change something.
+ *
+ * `gregorianAt` is an instant on the Gregorian day shown at a moment, in the
+ * display zone. The Hijri day is the app's own (useHijri, the day card):
+ * the place's day at that moment, turned at that day's Maghrib.
+ */
+function rowDates(
+  moments: Array<number>,
+  gregorianAt: (at: number) => Date,
+  placeDayAt: (at: number) => PrayerDayTimes,
+  context: DatesContext
+): Array<WidgetDates> {
+  const { hijri, displayZone, placeZone } = context;
+  const dates: Array<WidgetDates> = [];
+  for (const [index, at] of moments.entries()) {
+    const gregorian = formatDatePartsInZone(gregorianAt(at), displayZone);
+    const day = placeDayAt(at);
+    const date =
+      hijri == null
+        ? null
+        : hijriDate(
+            hijriDay(
+              getZonedDateParts(day[Prayer.Duhr].time, placeZone),
+              new Date(at),
+              placeZone,
+              day[Prayer.Maghrib].time,
+              hijri.dayStart
+            ),
+            hijri.calendar,
+            hijri.adjustment
+          );
+    const entry: WidgetDates = {
+      ...(index > 0 ? { from: at } : {}),
+      weekday: gregorian.weekday,
+      gregorian: gregorian.date,
+      gregorianYear: gregorian.year,
+      ...(date != null
+        ? { hijri: hijriDateShortLabel(date), hijriYear: `${date.year}` }
+        : {}),
+    };
+    const last = dates[dates.length - 1];
+    if (
+      last != null &&
+      last.gregorian === entry.gregorian &&
+      last.hijri === entry.hijri
+    ) {
+      continue;
+    }
+    dates.push(entry);
+  }
+  return dates;
+}
+
+/** The place's midnight that starts `instant`'s next day, as epoch ms. */
+function placeMidnightAfter(instant: Date, placeZone: string): number {
+  const { year, month, day } = getZonedDateParts(
+    shiftZonedDay(instant, placeZone, 1),
+    placeZone
+  );
+  return zonedTime(year, month, day, 0, placeZone).getTime();
+}
+
 /** One day's row, in the clock the user reads times in. */
 function widgetDay(
   dayTimes: PrayerDayTimes,
   displayZone: string,
-  twentyFourHour: boolean
+  twentyFourHour: boolean,
+  context: DatesContext
 ): WidgetDay {
+  const duhr = dayTimes[Prayer.Duhr].time;
+  // The day is on show from its start until Isha, or until Fajr's night row
+  // takes over; the Hijri date turns at its Maghrib, the only turn inside it.
+  const dates = rowDates(
+    [duhr.getTime(), dayTimes[Prayer.Maghrib].time.getTime()],
+    () => duhr,
+    () => dayTimes,
+    context
+  );
   return {
     // Dated by its midday prayer: the instant least likely to fall on a
     // different date in the zone the user reads times in.
@@ -140,6 +283,7 @@ function widgetDay(
       name: prayerToString(p.prayer),
       time: formatClockTime(p.time, displayZone, twentyFourHour),
     })),
+    dates,
     sky: skyPoints(dayTimes).map((p) => p.at),
   };
 }
@@ -154,7 +298,8 @@ function nightRow(
   evening: PrayerDayTimes,
   coming: PrayerDayTimes,
   displayZone: string,
-  twentyFourHour: boolean
+  twentyFourHour: boolean,
+  context: DatesContext
 ): WidgetDay {
   const offset = stripOffset({ kind: "night", fajr: coming[Prayer.Fajr] });
   // As on the day card overnight: the reader's own date, which turns over at
@@ -165,11 +310,27 @@ function nightRow(
   const fajrLabel = formatDateInZone(fajr, displayZone);
   const { year, month, day } = getZonedDateParts(fajr, displayZone);
   const midnight = zonedTime(year, month, day, 0, displayZone).getTime();
+  const turns = fajrLabel !== dateLabel && midnight > isha.getTime();
+  // The row is on show from Isha to Fajr. Its Gregorian date turns at the
+  // reader's midnight; its Hijri date, set to turn at midnight, at the
+  // place's. The place's day at a moment is whichever of the two it is on.
+  const placeMidnight = placeMidnightAfter(
+    evening[Prayer.Duhr].time,
+    context.placeZone
+  );
+  const inside = (at: number) => at > isha.getTime() && at < fajr.getTime();
+  const dates = rowDates(
+    [isha.getTime(), ...[midnight, placeMidnight].filter(inside)].sort(
+      (a, b) => a - b
+    ),
+    (at) => (turns && at >= midnight ? fajr : isha),
+    (at) => (at >= placeMidnight ? coming : evening),
+    context
+  );
   return {
     dateLabel,
-    ...(fajrLabel !== dateLabel && midnight > isha.getTime()
-      ? { dateAfter: { at: midnight, label: fajrLabel } }
-      : {}),
+    ...(turns ? { dateAfter: { at: midnight, label: fajrLabel } } : {}),
+    dates,
     prayers: stripCells({ days: [evening, coming], offset })
       .slice(offset, offset + 6)
       .map((p) => ({
@@ -213,6 +374,17 @@ export async function buildWidgetPayload(
   const timetableZone = locationTimeZones[settings.location];
   const todayParts = getZonedDateParts(now, timetableZone);
   const horizonEnd = now.getTime() + horizonDays * 24 * 60 * 60 * 1000;
+  const datesContext: DatesContext = {
+    displayZone,
+    placeZone: timetableZone,
+    hijri: supportsHijri()
+      ? {
+          calendar: hijriCalendarFor(settings),
+          dayStart: settings.hijriDayStart,
+          adjustment: settings.hijriAdjustment,
+        }
+      : null,
+  };
 
   const upcoming: Array<WidgetUpcoming> = [];
   const days: Array<WidgetDay> = [];
@@ -257,7 +429,7 @@ export async function buildWidgetPayload(
       }
 
       const index = days.length;
-      days.push(widgetDay(dayTimes, displayZone, twentyFourHour));
+      days.push(widgetDay(dayTimes, displayZone, twentyFourHour, datesContext));
       calendarDays.push(dayTimes);
       for (const prayerTime of ahead) {
         upcoming.push({
@@ -294,7 +466,9 @@ export async function buildWidgetPayload(
             shiftZonedDay(new Date(entry.at), timetableZone, -1)
           ));
     entry.day =
-      days.push(nightRow(evening, coming, displayZone, twentyFourHour)) - 1;
+      days.push(
+        nightRow(evening, coming, displayZone, twentyFourHour, datesContext)
+      ) - 1;
   }
 
   return {
@@ -303,6 +477,7 @@ export async function buildWidgetPayload(
     locationLabel: locationNames[settings.location],
     skyStyle: settings.theme === "skyV2" ? "sea" : "sky",
     place: SKY_PLACES[settings.location],
+    hijriDates: settings.hijriDates,
     days,
     upcoming,
     skyColours: skyColourTable(),

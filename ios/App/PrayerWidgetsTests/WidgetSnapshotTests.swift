@@ -26,7 +26,7 @@ final class WidgetSnapshotTests: XCTestCase {
     ) {
         let size = DeviceSizes.proMax.sizes[family]!
         assertSnapshot(
-            of: WidgetFrame(entry: rebasedToNow(entry), family: family, scheme: scheme),
+            of: WidgetFrame(entry: entry, family: family, scheme: scheme),
             as: .image(
                 precision: 0.995,
                 perceptualPrecision: 0.98,
@@ -80,6 +80,21 @@ final class WidgetSnapshotTests: XCTestCase {
         let entry = Fixture.entry(settings: WidgetSettings(showLocation: false, showDate: false))
         snapshot(entry, .systemSmall, named: "small")
         snapshot(entry, .systemMedium, named: "medium")
+    }
+
+    /** The Calendar choice (MEL-394): the Hijri date first, and alone. */
+    func testCalendars() {
+        let hijriFirst = Fixture.entry(settings: WidgetSettings(calendar: .both), appDates: .hijriFirst)
+        let hijriOnly = Fixture.entry(settings: WidgetSettings(calendar: .hijri))
+        snapshot(hijriFirst, .systemSmall, named: "small-hijri-first")
+        snapshot(hijriFirst, .systemMedium, named: "medium-hijri-first")
+        snapshot(hijriOnly, .systemMedium, named: "medium-hijri-only")
+        // With the weekday and years (MEL-394).
+        let full = Fixture.entry(
+            settings: WidgetSettings(calendar: .both, showDay: true, showYear: true), appDates: .hijriFirst
+        )
+        snapshot(full, .systemSmall, named: "small-day-and-year")
+        snapshot(full, .systemMedium, named: "medium-day-and-year")
     }
 
     func testAfterIsha() {

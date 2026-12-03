@@ -354,7 +354,9 @@ const App: React.FC = () => {
 
   // Same dependencies as the reminder scheduling above: anything that changes
   // which times are shown changes what the widgets should say. The theme too:
-  // the payload's skyStyle is whether they draw Sea (MEL-377).
+  // the payload's skyStyle is whether they draw Sea (MEL-377). And the Hijri
+  // settings: the payload carries each row's Hijri date, worked out from
+  // them, and Show dates for "Match the app" (MEL-394).
   useEffect(() => {
     refreshWidgets(settings, undefined, uses24Hour);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -365,6 +367,10 @@ const App: React.FC = () => {
     timeFormat,
     uses24Hour,
     settings?.theme,
+    settings?.hijriDates,
+    settings?.hijriCalendar,
+    settings?.hijriDayStart,
+    settings?.hijriAdjustment,
   ]);
 
   useEffect(() => {

@@ -59,14 +59,17 @@ describe("buildWidgetPayload", () => {
     expect(sea.skyStyle).toEqual("sea");
     expect(sea.place).toEqual({ lat: 51.5073, lon: -0.12755 });
 
-    const sky = (await buildWidgetPayload(settingsWith({ theme: "sky" }), MORNING))!;
+    const sky = (await buildWidgetPayload(
+      settingsWith({ theme: "sky" }),
+      MORNING
+    ))!;
     expect(sky.skyStyle).toEqual("sky");
 
     // A theme that is not Sea keeps the painted sky, whichever it is.
     for (const theme of ["light", "dark", "system"] as const) {
-      expect((await buildWidgetPayload(settingsWith({ theme }), MORNING))!.skyStyle).toEqual(
-        "sky"
-      );
+      expect(
+        (await buildWidgetPayload(settingsWith({ theme }), MORNING))!.skyStyle
+      ).toEqual("sky");
     }
 
     const istanbul = (await buildWidgetPayload(
@@ -127,7 +130,9 @@ describe("buildWidgetPayload", () => {
       expect(shown).not.toEqual(LONDON_15_FEB);
     }
     // Either way the instants are identical - only the rendering differs.
-    expect(onDeviceClock.upcoming[0].at).toEqual(onTimetableClock.upcoming[0].at);
+    expect(onDeviceClock.upcoming[0].at).toEqual(
+      onTimetableClock.upcoming[0].at
+    );
   });
 
   it("Should write the widget's times in the chosen format", async () => {
@@ -212,7 +217,8 @@ describe("the days", () => {
     const payload = (await buildWidgetPayload(settingsWith(), MORNING, 7))!;
     const last = payload.upcoming[payload.upcoming.length - 1];
     const calendarDays =
-      payload.days.length - payload.upcoming.filter((u) => u.name === "Fajr").length;
+      payload.days.length -
+      payload.upcoming.filter((u) => u.name === "Fajr").length;
     // The last prayer of the horizon is on a calendar day, not on a night row.
     expect(last.day).toBeLessThan(calendarDays);
     expect(
@@ -228,14 +234,20 @@ describe("between Isha and Fajr", () => {
   // Fajr last, highlighted (src/lib/prayerStrip.ts). The widget reads the row
   // `upcoming[0].day` points at, so this is what it has to be given.
 
-  const rowFor = (payload: Awaited<ReturnType<typeof buildWidgetPayload>>, at: number) => {
+  const rowFor = (
+    payload: Awaited<ReturnType<typeof buildWidgetPayload>>,
+    at: number
+  ) => {
     const next = payload!.upcoming.find((u) => u.at > at)!;
     return { next, row: payload!.days[next.day] };
   };
 
   it("Should show the evening's five passed times with Fajr last, before midnight", async () => {
     const at = Date.parse("2026-02-15T20:00:00Z");
-    const { next, row } = rowFor(await buildWidgetPayload(settingsWith(), new Date(at)), at);
+    const { next, row } = rowFor(
+      await buildWidgetPayload(settingsWith(), new Date(at)),
+      at
+    );
 
     expect(next.name).toEqual("Fajr");
     expect(row.dateLabel).toEqual("Sun 15 Feb");
@@ -246,10 +258,20 @@ describe("between Isha and Fajr", () => {
       label: "Mon 16 Feb",
     });
     expect(row.prayers.map((p) => p.name)).toEqual([
-      "Shuruq", "Duhr", "Asr", "Maghrib", "Isha", "Fajr",
+      "Shuruq",
+      "Duhr",
+      "Asr",
+      "Maghrib",
+      "Isha",
+      "Fajr",
     ]);
     expect(row.prayers.map((p) => p.time)).toEqual([
-      "07:12", "12:20", "14:46", "17:19", "18:49", "05:33",
+      "07:12",
+      "12:20",
+      "14:46",
+      "17:19",
+      "18:49",
+      "05:33",
     ]);
     // london-2026.json, 16 February: the Fajr on the end comes from tomorrow.
     expect(row.prayers[5].time).toEqual(next.time);
@@ -257,13 +279,21 @@ describe("between Isha and Fajr", () => {
 
   it("Should use yesterday's evening after midnight, still with Fajr last", async () => {
     const at = Date.parse("2026-02-16T02:00:00Z");
-    const { next, row } = rowFor(await buildWidgetPayload(settingsWith(), new Date(at)), at);
+    const { next, row } = rowFor(
+      await buildWidgetPayload(settingsWith(), new Date(at)),
+      at
+    );
 
     expect(next.name).toEqual("Fajr");
     expect(row.dateAfter?.label).toEqual("Mon 16 Feb");
     expect(row.dateAfter!.at).toBeLessThanOrEqual(at);
     expect(row.prayers.map((p) => p.time)).toEqual([
-      "07:12", "12:20", "14:46", "17:19", "18:49", "05:33",
+      "07:12",
+      "12:20",
+      "14:46",
+      "17:19",
+      "18:49",
+      "05:33",
     ]);
   });
 
@@ -280,12 +310,18 @@ describe("between Isha and Fajr", () => {
     for (const fajr of nights) {
       const row = payload.days[fajr.day];
       if (row.dateAfter === undefined) {
-        expect(formatDateInZone(new Date(fajr.at), zone)).toEqual(row.dateLabel);
+        expect(formatDateInZone(new Date(fajr.at), zone)).toEqual(
+          row.dateLabel
+        );
         continue;
       }
-      expect(formatTimeInZone(new Date(row.dateAfter.at), zone)).toEqual("00:00");
+      expect(formatTimeInZone(new Date(row.dateAfter.at), zone)).toEqual(
+        "00:00"
+      );
       expect(row.dateAfter.at).toBeLessThanOrEqual(fajr.at);
-      expect(row.dateAfter.label).toEqual(formatDateInZone(new Date(fajr.at), zone));
+      expect(row.dateAfter.label).toEqual(
+        formatDateInZone(new Date(fajr.at), zone)
+      );
       expect(row.dateAfter.label).not.toEqual(row.dateLabel);
     }
   });
@@ -295,26 +331,44 @@ describe("between Isha and Fajr", () => {
     const payload = (await buildWidgetPayload(settingsWith(), new Date(at)))!;
     const next = payload.upcoming.find((u) => u.at > at)!;
 
-    expect(payload.days.slice(0, next.day).every((d) => d.dateAfter === undefined)).toBe(true);
+    expect(
+      payload.days.slice(0, next.day).every((d) => d.dateAfter === undefined)
+    ).toBe(true);
   });
 
   it("Should go back to the new day at Fajr", async () => {
     const at = Date.parse("2026-02-16T05:33:00Z");
-    const { next, row } = rowFor(await buildWidgetPayload(settingsWith(), new Date(at)), at);
+    const { next, row } = rowFor(
+      await buildWidgetPayload(settingsWith(), new Date(at)),
+      at
+    );
 
     // The instant itself counts as passed, as the native nextAfter does.
     expect(next.name).toEqual("Shuruq");
     expect(row.dateLabel).toEqual("Mon 16 Feb");
     expect(row.prayers.map((p) => p.name)).toEqual([
-      "Fajr", "Shuruq", "Duhr", "Asr", "Maghrib", "Isha",
+      "Fajr",
+      "Shuruq",
+      "Duhr",
+      "Asr",
+      "Maghrib",
+      "Isha",
     ]);
     expect(row.prayers.map((p) => p.time)).toEqual([
-      "05:33", "07:10", "12:20", "14:47", "17:21", "18:51",
+      "05:33",
+      "07:10",
+      "12:20",
+      "14:47",
+      "17:21",
+      "18:51",
     ]);
   });
 
   it("Should leave the daytime strip unchanged", async () => {
-    const { next, row } = rowFor(await buildWidgetPayload(settingsWith(), MORNING), MORNING.getTime());
+    const { next, row } = rowFor(
+      await buildWidgetPayload(settingsWith(), MORNING),
+      MORNING.getTime()
+    );
 
     expect(next.name).toEqual("Duhr");
     expect(row.dateLabel).toEqual("Sun 15 Feb");
@@ -407,5 +461,138 @@ describe("the upcoming list", () => {
       30
     ))!;
     expect(payload.upcoming.length).toBeGreaterThan(6 * 29);
+  });
+});
+
+describe("the Hijri date (MEL-394)", () => {
+  // Umm al-Qura, London's own: Shaʿban 1447 began on 20 January 2026, so
+  // 15 February is its 27th, and the 28th from that evening's Maghrib -
+  // 17:19 on the timetable.
+  const MAGHRIB_15_FEB = Date.parse("2026-02-15T17:19:00Z");
+
+  it("Should tell the widgets which dates Settings shows", async () => {
+    const payload = (await buildWidgetPayload(
+      settingsWith({ hijriDates: "hijri-first" }),
+      MORNING
+    ))!;
+    expect(payload.hijriDates).toEqual("hijri-first");
+  });
+
+  it("Should write the day's dates as finished text, turning at Maghrib", async () => {
+    const payload = (await buildWidgetPayload(settingsWith(), MORNING))!;
+    const sunday = {
+      weekday: "Sun",
+      gregorian: "15 Feb",
+      gregorianYear: "2026",
+    };
+    expect(payload.days[0].dates).toEqual([
+      { ...sunday, hijri: "27 Shaʿban", hijriYear: "1447" },
+      {
+        from: MAGHRIB_15_FEB,
+        ...sunday,
+        hijri: "28 Shaʿban",
+        hijriYear: "1447",
+      },
+    ]);
+  });
+
+  it("Should not turn the day at Maghrib when it is set to turn at midnight", async () => {
+    const payload = (await buildWidgetPayload(
+      settingsWith({ hijriDayStart: "midnight" }),
+      MORNING
+    ))!;
+    expect(payload.days[0].dates.map((d) => d.hijri)).toEqual(["27 Shaʿban"]);
+  });
+
+  it("Should follow the calendar and the adjustment", async () => {
+    const payload = (await buildWidgetPayload(
+      settingsWith({ hijriAdjustment: 1 }),
+      MORNING
+    ))!;
+    expect(payload.days[0].dates[0].hijri).toEqual("28 Shaʿban");
+  });
+
+  it("Should keep the turned date overnight, and turn the Gregorian at midnight", async () => {
+    const at = Date.parse("2026-02-15T20:00:00Z");
+    const payload = (await buildWidgetPayload(settingsWith(), new Date(at)))!;
+    const next = payload.upcoming.find((u) => u.at > at)!;
+    expect(payload.days[next.day].dates).toEqual([
+      {
+        weekday: "Sun",
+        gregorian: "15 Feb",
+        gregorianYear: "2026",
+        hijri: "28 Shaʿban",
+        hijriYear: "1447",
+      },
+      {
+        from: Date.parse("2026-02-16T00:00:00Z"),
+        weekday: "Mon",
+        gregorian: "16 Feb",
+        gregorianYear: "2026",
+        hijri: "28 Shaʿban",
+        hijriYear: "1447",
+      },
+    ]);
+  });
+
+  it("Should turn the night's Hijri date at the place's midnight when set to", async () => {
+    const at = Date.parse("2026-02-15T20:00:00Z");
+    const payload = (await buildWidgetPayload(
+      settingsWith({ hijriDayStart: "midnight" }),
+      new Date(at)
+    ))!;
+    const next = payload.upcoming.find((u) => u.at > at)!;
+    expect(
+      payload.days[next.day].dates.map((d) => [d.from, d.gregorian, d.hijri])
+    ).toEqual([
+      [undefined, "15 Feb", "27 Shaʿban"],
+      [Date.parse("2026-02-16T00:00:00Z"), "16 Feb", "28 Shaʿban"],
+    ]);
+  });
+
+  it("Should turn Istanbul's date at its own Maghrib, in Diyanet's calendar", async () => {
+    // Diyanet's Jumada II 1448 begins a day before Umm al-Qura's
+    // (hijriDiyanetDeltas.ts), on 10 November 2026; Maghrib on 1 December
+    // is 17:44 in Istanbul.
+    const payload = (await buildWidgetPayload(
+      settingsWith({ location: PrayerLocation.Istanbul }),
+      new Date("2026-12-01T09:00:00Z")
+    ))!;
+    expect(
+      payload.days[0].dates.map((d) => [
+        d.from,
+        d.weekday,
+        d.hijri,
+        d.hijriYear,
+      ])
+    ).toEqual([
+      [undefined, "Tue", "22 Jumada II", "1448"],
+      [Date.parse("2026-12-01T14:44:00Z"), "Tue", "23 Jumada II", "1448"],
+    ]);
+  });
+
+  it("Should carry the Gregorian year, which turns with the date", async () => {
+    const payload = (await buildWidgetPayload(
+      settingsWith(),
+      new Date("2026-12-31T20:00:00Z")
+    ))!;
+    const next = payload.upcoming.find(
+      (u) => u.at > Date.parse("2026-12-31T20:00:00Z")
+    )!;
+    expect(
+      payload.days[next.day].dates.map((d) => [d.gregorian, d.gregorianYear])
+    ).toEqual([
+      ["31 Dec", "2026"],
+      ["1 Jan", "2027"],
+    ]);
+  });
+
+  it("Should give every row its dates", async () => {
+    const payload = (await buildWidgetPayload(settingsWith(), MORNING))!;
+    for (const day of payload.days) {
+      const [first] = day.dates;
+      expect(`${first.weekday} ${first.gregorian}`).toEqual(day.dateLabel);
+      expect(day.dates[0].from).toBeUndefined();
+    }
   });
 });

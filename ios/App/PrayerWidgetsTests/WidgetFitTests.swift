@@ -31,7 +31,22 @@ final class WidgetFitTests: XCTestCase {
                           Fixture.entry(at: Fixture.threePM, settings: WidgetSettings(countdown: mode))))
         }
         cases.append(("no-highlight", Fixture.entry(at: Fixture.threePM, settings: WidgetSettings(accent: nil))))
-        return cases.map { ($0.0, rebasedToNow($0.1)) }
+        // The widest dates there are, with their weekday and years: the
+        // Gregorian alone, the Hijri under it, over it, and alone (MEL-394).
+        for (name, calendar, app) in [
+            ("gregorian-only", WidgetSettings.DateCalendar.gregorian, DateOrder.gregorianFirst),
+            ("hijri-second", .both, .gregorianFirst),
+            ("hijri-first", .both, .hijriFirst),
+            ("hijri-only", .hijri, .gregorianFirst),
+        ] {
+            for (moment, at) in [("maghrib", Fixture.threePM), ("after-isha", Fixture.afterIsha)] {
+                cases.append(("\(moment)-widest-\(name)", Fixture.entry(
+                    at: at, settings: WidgetSettings(calendar: calendar, showDay: true, showYear: true),
+                    appDates: app, widestHijri: true
+                )))
+            }
+        }
+        return cases
     }
 
     func testNothingIsCutOff() {

@@ -5,12 +5,15 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Canvas
 import android.graphics.Color
+import android.text.Layout
 import android.os.Build
 import android.os.SystemClock
 import android.util.SizeF
 import android.util.TypedValue
 import android.view.View
+import android.widget.FrameLayout
 import android.widget.RemoteViews
+import android.widget.TextView
 import com.meltuhamy.londonsalah.MainActivity
 import com.meltuhamy.londonsalah.R
 import kotlin.math.min
@@ -144,6 +147,15 @@ object WidgetRenderer {
         val payload = WidgetPayload.parse(WidgetStore.read(context))
         val next = payload?.nextAfter(nowMillis)
         val day = if (payload != null && next != null) payload.dayOf(next) else null
+        // The date in the calendars this widget's Calendar choice and the
+        // app's Show dates say, as this kind lays them out (MEL-394).
+        val dates = if (payload != null && day != null) {
+            dateText(
+                kind, day, nowMillis, config.calendar.order(payload.appDates),
+                config.showDay, config.showYear
+            )
+        } else null
+        val extraDateLine = config.showDate && dates?.extraLine(kind) == true
         // Sea follows the app's theme (the payload's skyStyle); it is drawn
         // from the ported model rather than sky.ts's painted gradient.
         val sea =
@@ -156,7 +168,8 @@ object WidgetRenderer {
 
         // For Sea this is the painted sky's tone, sampled by the painter: the
         // text and the highlight are judged against what is actually drawn.
-        val skyTone = paintSky(context, views, kind, config, sky, sea, boxDp, pictures)
+        val skyTone =
+            paintSky(context, views, kind, config, sky, sea, boxDp, pictures, extraDateLine)
 
         // The font scale, as far as this kind has room for (WidgetTextScale),
         // and then as far as the launcher's box is bigger than the one the
@@ -167,12 +180,13 @@ object WidgetRenderer {
         val growth = WidgetGrowth.of(kind, boxDp)
         val textScale = WidgetTextScale.scale(context, kind)
             .let { if (growth.room < 1f) min(it, WidgetTextScale.cap(kind) * growth.room) else it }
+            .let { if (extraDateLine) min(it, WidgetTextScale.TALL_TWO_DATES_CAP) else it }
         WidgetTextScale.apply(context, views, kind) { id ->
             textScale * (if (id in HEADING_IDS) growth.heading else growth.body)
         }
         spaceOut(context, views, kind, growth.body * growth.room)
 
-        return when (kind) {
+        val drawn = when (kind) {
             WidgetKind.TILE ->
                 renderTile(
                     context, views, config, skyTone, payload, next, sizeDp, nowMillis, textScale
@@ -181,9 +195,72 @@ object WidgetRenderer {
                 renderInline(context, views, config, skyTone, day, next, COMPACT_IDS, nowMillis)
             WidgetKind.COLUMN ->
                 renderInline(context, views, config, skyTone, day, next, COLUMN_IDS_INLINE, nowMillis)
-            else -> renderTimetable(context, views, config, skyTone, payload, day, next, nowMillis)
+            else -> renderTimetable(
+                context, views, config, skyTone, payload, day, next, dates, nowMillis
+            )
+        }
+        // A weekday and years can make the date wider than its heading has
+        // room for; the date then gives way, never the countdown or the place.
+        if (dates != null && config.showDate && (config.showDay || config.showYear) &&
+            (kind == WidgetKind.WIDE || kind == WidgetKind.TALL)
+        ) {
+            fitDates(context, drawn, kind, boxDp ?: usualBoxDp(kind), textScale * growth.heading)
+        }
+        return drawn
+    }
+
+    /**
+     * Shrinks the date lines until every piece of the timetable's heading is
+     * seen in full in `boxDp`, measured by laying the widget out here as the
+     * launcher will (the check TextFit makes in the tests), down to
+     * [MIN_DATE_SHRINK] of their size. Only for a widget showing the weekday
+     * or year (MEL-394): "Wed 30 Dhu al-Qaʿdah 1447" is wider than the wide
+     * widget can give beside its countdown, and "Wed 30 Sept 2026" than the
+     * tall one can beside "London".
+     */
+    private fun fitDates(
+        context: Context,
+        views: RemoteViews,
+        kind: WidgetKind,
+        boxDp: Pair<Int, Int>,
+        scale: Float
+    ) {
+        val sizes = DATE_IDS.mapNotNull { id ->
+            WidgetTextScale.baseSize(context, kind, id)?.let { id to it * scale }
+        }
+        var shrink = 1f
+        while (!headingFits(context, views, boxDp) && shrink > MIN_DATE_SHRINK) {
+            shrink = (shrink - DATE_SHRINK_STEP).coerceAtLeast(MIN_DATE_SHRINK)
+            for ((id, size) in sizes) {
+                views.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_DIP, size * shrink)
+            }
         }
     }
+
+    private fun headingFits(context: Context, views: RemoteViews, boxDp: Pair<Int, Int>): Boolean {
+        val density = context.resources.displayMetrics.density
+        val width = (boxDp.first * density).roundToInt()
+        val height = (boxDp.second * density).roundToInt()
+        val root = views.apply(context, FrameLayout(context))
+        root.measure(
+            View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY)
+        )
+        root.layout(0, 0, width, height)
+        return HEADING_IDS.all { id ->
+            val text = root.findViewById<TextView>(id)
+            if (text == null || text.visibility != View.VISIBLE || text.text.isNullOrEmpty()) {
+                true
+            } else {
+                val room = text.width - text.totalPaddingLeft - text.totalPaddingRight
+                Layout.getDesiredWidth(text.text, text.paint) <= room + 0.5f
+            }
+        }
+    }
+
+    private val DATE_IDS = listOf(R.id.widget_date, R.id.widget_date_other, R.id.widget_date_above)
+    private const val DATE_SHRINK_STEP = 0.05f
+    private const val MIN_DATE_SHRINK = 0.6f
 
     /**
      * A placed widget, drawn for each box its launcher may show it in
@@ -219,8 +296,42 @@ object WidgetRenderer {
 
     /** The timetable's heading, which may grow further than its row. */
     private val HEADING_IDS = setOf(
-        R.id.widget_next_label, R.id.widget_countdown, R.id.widget_location, R.id.widget_date
+        R.id.widget_next_label, R.id.widget_countdown, R.id.widget_location, R.id.widget_date,
+        R.id.widget_date_other, R.id.widget_date_above
     )
+
+    /**
+     * A timetable's date lines: the one beside the place, and the lines
+     * above and below it, each null when not shown.
+     */
+    internal data class DateText(val above: String?, val main: String?, val below: String?) {
+        /** Whether the tall widget needs a line more than it had for one date. */
+        fun extraLine(kind: WidgetKind) = kind == WidgetKind.TALL && (above != null || below != null)
+    }
+
+    /**
+     * The date lines for a kind. The wide widget puts the other calendar's
+     * date under the first. The tall one is too narrow for a Hijri date
+     * beside the place - "London" and "30 Dhu al-Qaʿdah" do not fit 138dp -
+     * so its Hijri date has a line of its own: above the place when it comes
+     * first, below when second, and the Gregorian date stays beside the place.
+     */
+    internal fun dateText(
+        kind: WidgetKind,
+        day: WidgetDay,
+        nowMillis: Long,
+        order: DateOrder,
+        showDay: Boolean = false,
+        showYear: Boolean = false
+    ): DateText {
+        val lines = day.dateLinesAt(nowMillis, order, showDay, showYear)
+        if (kind != WidgetKind.TALL) return DateText(null, lines.main, lines.other)
+        return when (lines.order) {
+            DateOrder.GREGORIAN, DateOrder.GREGORIAN_FIRST -> DateText(null, lines.main, lines.other)
+            DateOrder.HIJRI_FIRST -> DateText(lines.main, lines.other, null)
+            DateOrder.HIJRI -> DateText(lines.main, null, null)
+        }
+    }
 
     /**
      * The padding the layouts were drawn with, grown with their text so that
@@ -267,7 +378,8 @@ object WidgetRenderer {
         sky: SkyState?,
         sea: SeaScene?,
         boxDp: Pair<Int, Int>?,
-        pictures: Int
+        pictures: Int,
+        extraDateLine: Boolean
     ): SkyState? {
         if (sea == null && sky == null) {
             views.setViewVisibility(R.id.sky_background, View.GONE)
@@ -283,7 +395,7 @@ object WidgetRenderer {
             // where that cannot run - a device with no GLES 3, and the JVM
             // tests. Then its words are judged on what was drawn, and the
             // sky gives way behind them (SeaText).
-            val horizon = seaHorizon(kind, widthDp to heightDp)
+            val horizon = seaHorizon(kind, widthDp to heightDp, extraDateLine)
             val drawn = SeaGl.paint(
                 context, sea, widthDp, heightDp, density,
                 horizonY = horizon, maxPixels = maxPixels
@@ -334,20 +446,25 @@ object WidgetRenderer {
      * - the timetable: the top of the prayers' row, which grows with the box
      *   (WidgetGrowth), so it is the row's height in the design box, grown;
      * - the tall one: the top of the list of times, under a heading of fixed
-     *   height;
+     *   height, and a line more when it shows the Hijri date (`extraDateLine`);
      * - one row: between the names and the times, as the card's horizon runs
      *   through the middle of its row;
      * - the column, six rows and no heading: behind the last row;
      * - the tile: under the countdown, behind the place.
      */
-    internal fun seaHorizon(kind: WidgetKind, boxDp: Pair<Int, Int>): Double {
+    internal fun seaHorizon(
+        kind: WidgetKind,
+        boxDp: Pair<Int, Int>,
+        extraDateLine: Boolean = false
+    ): Double {
         val heightDp = boxDp.second.coerceAtLeast(1).toDouble()
         val share = when (kind) {
             WidgetKind.WIDE -> {
                 val growth = WidgetGrowth.of(kind, boxDp)
                 WIDE_ROW_DP * growth.body * growth.room / heightDp
             }
-            WidgetKind.TALL -> 1 - TALL_HEADING_DP / heightDp
+            WidgetKind.TALL ->
+                1 - (TALL_HEADING_DP + if (extraDateLine) TALL_DATE_LINE_DP else 0.0) / heightDp
             WidgetKind.COMPACT -> 0.53
             WidgetKind.COLUMN -> 0.19
             // The place under it is shown from 120dp (renderTile); without it
@@ -362,6 +479,9 @@ object WidgetRenderer {
 
     /** The tall widget's heading, above its list of times. */
     private const val TALL_HEADING_DP = 84.0
+
+    /** The tall widget's line for the Hijri date, when it shows one. */
+    private const val TALL_DATE_LINE_DP = 16.0
 
     /**
      * The sun's diameter on a widget: 12% of its shorter side, from 26dp up to
@@ -519,6 +639,7 @@ object WidgetRenderer {
         payload: WidgetPayload?,
         day: WidgetDay?,
         next: WidgetUpcoming?,
+        dates: DateText?,
         nowMillis: Long
     ): RemoteViews {
         views.setOnClickPendingIntent(R.id.widget_root, openApp(context))
@@ -531,8 +652,10 @@ object WidgetRenderer {
         views.setTextColor(R.id.widget_countdown, primary)
         views.setTextColor(R.id.widget_location, secondary)
         views.setTextColor(R.id.widget_date, secondary)
+        views.setTextColor(R.id.widget_date_other, secondary)
+        views.setTextColor(R.id.widget_date_above, secondary)
 
-        if (payload == null || day == null || next == null) {
+        if (payload == null || day == null || next == null || dates == null) {
             views.setTextViewText(
                 R.id.widget_next_label, context.getString(R.string.widget_unavailable)
             )
@@ -544,6 +667,10 @@ object WidgetRenderer {
             )
             views.setViewVisibility(R.id.widget_date, View.GONE)
             views.setTextViewText(R.id.widget_date, "")
+            for (id in intArrayOf(R.id.widget_date_other, R.id.widget_date_above)) {
+                views.setViewVisibility(id, View.GONE)
+                views.setTextViewText(id, "")
+            }
             views.setChronometer(
                 R.id.widget_countdown, SystemClock.elapsedRealtime(), null, false
             )
@@ -560,12 +687,17 @@ object WidgetRenderer {
             R.id.widget_location,
             if (config.showLocation) View.VISIBLE else View.GONE
         )
-        views.setViewVisibility(
-            R.id.widget_date,
-            if (config.showDate) View.VISIBLE else View.GONE
-        )
+        fun date(id: Int, text: String?) {
+            views.setViewVisibility(
+                id, if (config.showDate && text != null) View.VISIBLE else View.GONE
+            )
+            views.setTextViewText(id, text ?: "")
+        }
+        date(R.id.widget_date, dates.main)
+        date(R.id.widget_date_other, dates.below)
+        date(R.id.widget_date_above, dates.above)
         views.setTextViewText(R.id.widget_location, payload.locationLabel)
-        views.setTextViewText(R.id.widget_date, day.dateLabelAt(nowMillis))
+
         WidgetCountdown.bind(
             views,
             context,

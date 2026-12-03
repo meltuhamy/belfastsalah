@@ -450,6 +450,7 @@ func minutesText(_ minutes: Int) -> String {
 
 /** The countdown in whichever form was chosen; for `.none`, the time. */
 private struct Countdown: View {
+    @Environment(\.countdownFrozenAt) private var frozenAt
     let times: PrayerEntry.Times
     let mode: WidgetSettings.Countdown
     /**
@@ -464,7 +465,7 @@ private struct Countdown: View {
         case .seconds:
             // Timer text takes all the width it is offered; the alignment is
             // what keeps it where the layout puts it.
-            Text(times.nextAt, style: .timer)
+            countdownText(to: times.nextAt, frozenAt: frozenAt)
                 .multilineTextAlignment(.leading)
                 .shrinkable("countdown", minimumScale: minimumScale)
         case .minutes:
@@ -504,12 +505,13 @@ private struct NextPill: View {
  */
 func stripCellOpacity(isNext: Bool, fade: Double = SkyState.stripFade) -> Double { isNext ? 1 : fade }
 
-/** "London · Thu 15 Jan", or whichever half is wanted, or nothing. */
+/**
+ * The lock screen's line under the countdown: "London · 22 Jumada II", or
+ * whichever half is wanted, or nothing. The Gregorian date is left to the
+ * lock screen's own clock; the Hijri date is not there (MEL-394).
+ */
 private func placeLine(_ times: PrayerEntry.Times, _ settings: WidgetSettings) -> String? {
-    let parts = [
-        settings.showLocation ? times.location : nil,
-        settings.showDate ? times.dateLabel : nil,
-    ].compactMap { $0 }
+    let parts = [settings.showLocation ? times.location : nil, times.hijriLabel].compactMap { $0 }
     return parts.isEmpty ? nil : parts.joined(separator: " · ")
 }
 
@@ -570,7 +572,14 @@ private struct SmallContent: View {
                 Text(times.location).font(.caption).foregroundStyle(colors.secondary).fitProbe("location")
             }
             if settings.showDate {
-                Text(times.dateLabel).font(.caption).foregroundStyle(colors.secondary).fitProbe("date")
+                // The weekday and years can make a date wider than there is
+                // room for (MEL-394): it shrinks rather than being cut.
+                Text(times.dateLabel).font(.caption).foregroundStyle(colors.secondary)
+                    .shrinkable("date", minimumScale: smallDateMinimumScale)
+                if let other = times.otherDate {
+                    Text(other).font(.caption).foregroundStyle(colors.secondary)
+                        .shrinkable("date.other", minimumScale: smallDateMinimumScale)
+                }
             }
         }
         .lineLimit(1)
@@ -594,6 +603,8 @@ private struct Header: View {
                     .monospacedDigit()
                     .foregroundStyle(colors.primary)
             }
+            // The countdown first: a long date gives way to it (MEL-394).
+            .layoutPriority(1)
             Spacer(minLength: 8)
             VStack(alignment: .trailing, spacing: 2) {
                 if settings.showLocation {
@@ -602,7 +613,13 @@ private struct Header: View {
                 }
                 if settings.showDate {
                     Text(times.dateLabel).font(.caption)
-                        .foregroundStyle(colors.secondary).fitProbe("date")
+                        .foregroundStyle(colors.secondary)
+                        .shrinkable("date", minimumScale: dateMinimumScale)
+                    if let other = times.otherDate {
+                        Text(other).font(.caption)
+                            .foregroundStyle(colors.secondary)
+                            .shrinkable("date.other", minimumScale: dateMinimumScale)
+                    }
                 }
             }
         }
@@ -696,8 +713,11 @@ private struct RectangularContent: View {
             Countdown(times: times, mode: settings.countdown)
                 .font(.title3.weight(.semibold))
                 .monospacedDigit()
-            if settings.showLocation {
-                Text(times.location).font(.caption).foregroundStyle(.secondary).fitProbe("location")
+            if let line = placeLine(times, settings) {
+                // "London · 30 Dhu al-Qaʿdah" is wider than the widget from
+                // the larger text sizes up, so it shrinks rather than end "Dhu al-…".
+                Text(line).font(.caption).foregroundStyle(.secondary)
+                    .shrinkable("location", minimumScale: 0.6)
             }
         }
         .lineLimit(1)
@@ -706,6 +726,7 @@ private struct RectangularContent: View {
 }
 
 private struct CircularContent: View {
+    @Environment(\.countdownFrozenAt) private var frozenAt
     let times: PrayerEntry.Times
     let settings: WidgetSettings
 
@@ -715,7 +736,7 @@ private struct CircularContent: View {
             Group {
                 switch settings.countdown {
                 case .seconds:
-                    Text(times.nextAt, style: .timer).multilineTextAlignment(.center)
+                    countdownText(to: times.nextAt, frozenAt: frozenAt).multilineTextAlignment(.center)
                 case .minutes:
                     Text(minutesText(times.minutesLeft))
                 case .time, .none:
@@ -732,17 +753,62 @@ private struct CircularContent: View {
 }
 
 private struct InlineContent: View {
+    @Environment(\.countdownFrozenAt) private var frozenAt
     let times: PrayerEntry.Times
     let settings: WidgetSettings
 
     var body: some View {
+        // "Fajr 6:32 · 22 Jumada II", when the Calendar shows the Hijri date.
+        let hijri = times.hijriLabel.map { " · \($0)" } ?? ""
         switch settings.countdown {
         case .seconds:
-            Text("\(times.nextName) in ") + Text(times.nextAt, style: .timer)
+            Text("\(times.nextName) in ") + countdownText(to: times.nextAt, frozenAt: frozenAt) + Text(hijri)
         case .minutes:
-            Text("\(times.nextName) in \(minutesText(times.minutesLeft))")
+            Text("\(times.nextName) in \(minutesText(times.minutesLeft))\(hijri)")
         case .time, .none:
-            Text("\(times.nextName) \(times.nextTime)")
+            Text("\(times.nextName) \(times.nextTime)\(hijri)")
         }
     }
+}
+
+/**
+ * How far a date may shrink to fit beside the rest, as Android's
+ * WidgetRenderer.fitDates lets it: only a weekday and years make one that
+ * long (MEL-394).
+ */
+private let dateMinimumScale: CGFloat = 0.6
+/** The small widget's, further: an SE's at its largest text needs it. */
+private let smallDateMinimumScale: CGFloat = 0.5
+
+private struct CountdownFrozenAtKey: EnvironmentKey {
+    static let defaultValue: Date? = nil
+}
+
+extension EnvironmentValues {
+    /**
+     * The moment the countdown is drawn as of, instead of the real clock.
+     * Nil on a home screen, where it ticks. Tests set it to the entry's own
+     * moment: a live timer reads the clock whenever it happens to be drawn,
+     * so a snapshot of it came out a second apart depending on how long the
+     * drawing took.
+     */
+    var countdownFrozenAt: Date? {
+        get { self[CountdownFrozenAtKey.self] }
+        set { self[CountdownFrozenAtKey.self] = newValue }
+    }
+}
+
+/**
+ * The ticking countdown to `target`, or, with `frozenAt`, the text it shows
+ * at that moment: "1:02:00", "4:05", truncated as the timer is. Outside
+ * WidgetKit a paused `Text(timerInterval:pauseTime:)` still follows the real
+ * clock, so the frozen form is a plain string.
+ */
+func countdownText(to target: Date, frozenAt: Date?) -> Text {
+    guard let frozenAt else { return Text(target, style: .timer) }
+    let total = max(0, Int(target.timeIntervalSince(frozenAt).rounded(.down)))
+    let (hours, minutes, seconds) = (total / 3600, total / 60 % 60, total % 60)
+    return Text(hours > 0
+        ? String(format: "%d:%02d:%02d", hours, minutes, seconds)
+        : String(format: "%d:%02d", minutes, seconds))
 }

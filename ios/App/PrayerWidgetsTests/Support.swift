@@ -18,8 +18,19 @@ enum Fixture {
     static let tomorrowTimes = ["06:19", "07:56", "12:15", "14:03", "16:26", "18:03"]
     /** The 15th's passed prayers, then the 16th's Fajr, as the night's row. */
     static let nightTimes = ["07:57", "12:15", "14:02", "16:24", "18:01", "06:19"]
-    static let date = "Thu 15 Jan"
-    static let tomorrowDate = "Fri 16 Jan"
+    /** The dates as a widget shows them by default: no weekday, no year. */
+    static let date = "15 Jan"
+    static let tomorrowDate = "16 Jan"
+    /** The payload's own date labels, which an older widget reads as they are. */
+    static let dateLabel = "Thu 15 Jan"
+    static let tomorrowDateLabel = "Fri 16 Jan"
+    /** The 15th's Hijri date, Umm al-Qura's, and the 27th from its Maghrib (MEL-394). */
+    static let hijri = "26 Rajab"
+    static let hijriAfterMaghrib = "27 Rajab"
+    /** The widest dates there are: the longest months on their 30th, the widest weekday. */
+    static let widestHijri = "30 Dhu al-Qaʿdah"
+    static let widestGregorian = "30 Sept"
+    static let widestWeekday = "Wed"
 
     static func json(_ name: String) -> String {
         let bundle = Bundle(for: BundleToken.self)
@@ -35,10 +46,33 @@ enum Fixture {
      * The payloads are written on Sea, the app's default theme. `painted`
      * reads one as the Sky theme writes it, for the painted sky's tests.
      */
-    static func payload(_ name: String = "london-2026-01-15", painted: Bool = false) -> WidgetPayload {
+    static func payload(
+        _ name: String = "london-2026-01-15",
+        painted: Bool = false,
+        appDates: DateOrder? = nil,
+        widestHijri: Bool = false
+    ) -> WidgetPayload {
         var text = json(name)
         if painted {
             text = text.replacingOccurrences(of: "\"skyStyle\": \"sea\"", with: "\"skyStyle\": \"sky\"")
+        }
+        // Settings' Show dates, as the app would have written it.
+        if let appDates {
+            text = text.replacingOccurrences(
+                of: "\"hijriDates\": \"gregorian-first\"", with: "\"hijriDates\": \"\(appDates.rawValue)\""
+            )
+        }
+        // Every date the widest there is, for the fit checks.
+        if widestHijri {
+            for (key, value) in [
+                ("hijri", Fixture.widestHijri),
+                ("gregorian", Fixture.widestGregorian),
+                ("weekday", Fixture.widestWeekday),
+            ] {
+                text = text.replacingOccurrences(
+                    of: "\"\(key)\": \"[^\"]*\"", with: "\"\(key)\": \"\(value)\"",
+                    options: .regularExpression)
+            }
         }
         guard let payload = WidgetPayload.parse(text) else {
             fatalError("\(name).json did not parse - has the payload version moved on?")
@@ -53,9 +87,9 @@ enum Fixture {
     }
 
     /**
-     * Half a second before the minute, as on Android: a timer truncates, and
-     * it reads the clock when drawn - aim at the second exactly and the text
-     * flickers between runs.
+     * Half a second before the minute, as on Android, where the fixture's
+     * moments come from. Here the countdown is held at the entry's moment
+     * (`countdownFrozenAt`), so the clock does not matter.
      */
     static let beforeFajr = on15th("06:05", seconds: -0.5) // Fajr's thread in its haze
     static let beforeSunrise = on15th("07:35", seconds: -0.5) // the dawn glow, no sun yet
@@ -73,10 +107,16 @@ enum Fixture {
         at now: Date = onePM,
         settings: WidgetSettings = WidgetSettings(),
         payload: String = "london-2026-01-15",
-        painted: Bool = false
+        painted: Bool = false,
+        appDates: DateOrder? = nil,
+        widestHijri: Bool = false
     ) -> PrayerEntry {
         PrayerTimeline.build(
-            payload: Fixture.payload(payload, painted: painted), now: now, settings: settings
+            payload: Fixture.payload(
+                payload, painted: painted, appDates: appDates, widestHijri: widestHijri
+            ),
+            now: now,
+            settings: settings
         ).entries[0]
     }
 }
@@ -148,6 +188,8 @@ struct WidgetFrame: View {
                 .frame(width: geometry.size.width, height: geometry.size.height)
         }
         .environment(\.fitProbing, probing)
+        // The countdown as of the entry's moment, not of whenever it is drawn.
+        .environment(\.countdownFrozenAt, entry.date)
         .environment(\.colorScheme, family.isAccessory ? .dark : scheme)
     }
 
@@ -169,31 +211,4 @@ struct WidgetFrame: View {
             }
         }
     }
-}
-
-/**
- * The entry with its countdown target moved to the same distance from the
- * real clock as from the entry's own moment. The timer text reads the real
- * clock when drawn, so without this a snapshot of 15 January would show a
- * countdown from today.
- */
-func rebasedToNow(_ entry: PrayerEntry) -> PrayerEntry {
-    guard case .times(let times) = entry.content else { return entry }
-    let now = Date()
-    let target = now.addingTimeInterval(times.nextAt.timeIntervalSince(entry.date))
-    return PrayerEntry(
-        date: now,
-        settings: entry.settings,
-        content: .times(PrayerEntry.Times(
-            location: times.location,
-            dateLabel: times.dateLabel,
-            prayers: times.prayers,
-            nextIndex: times.nextIndex,
-            nextName: times.nextName,
-            nextTime: times.nextTime,
-            nextAt: target,
-            minutesLeft: times.minutesLeft
-        )),
-        sky: entry.sky
-    )
 }

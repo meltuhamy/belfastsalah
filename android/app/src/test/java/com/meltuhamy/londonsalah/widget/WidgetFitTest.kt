@@ -85,6 +85,44 @@ class WidgetFitTest {
         assertTrue(report(problems), problems.isEmpty())
     }
 
+    /**
+     * The widest Hijri date there is, "30 Dhu al-Qaʿdah", in each order a
+     * widget can show it (MEL-394): under the Gregorian date, as the main
+     * date over "15 Jan", and alone.
+     */
+    @Test
+    fun `every widget fits the widest dates, with weekday and years, in each calendar`() {
+        val problems = mutableListOf<String>()
+        val choices = listOf(
+            WidgetCalendar.GREGORIAN to "gregorian-first",
+            WidgetCalendar.BOTH to "gregorian-first",
+            WidgetCalendar.BOTH to "hijri-first",
+            WidgetCalendar.HIJRI to "gregorian-first"
+        )
+
+        for ((kind, sizes) in WidgetHarness.SIZES) {
+            for (size in sizes) {
+                for ((now, clock) in worstCases) {
+                    for ((calendar, app) in choices) {
+                        // With the weekday and years, the longest each can be.
+                        val config = WidgetConfig(
+                            palette = WidgetPalette.LIGHT, calendar = calendar,
+                            showDay = true, showYear = true
+                        )
+                        val widget = draw(
+                            kind, size, config, now, PayloadFixture.forJan15Dates(app, widest = true)
+                        )
+                        TextFit.problems(widget.root).forEach {
+                            problems += "$kind at ${size.first}x${size.second}dp, $clock, $calendar/$app: $it"
+                        }
+                    }
+                }
+            }
+        }
+
+        assertTrue(report(problems), problems.isEmpty())
+    }
+
     @Test
     fun `every widget fits its text before the app has run`() {
         // "No times" and "Open the app" are not the lines the layouts were

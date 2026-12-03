@@ -40,6 +40,14 @@ struct WidgetDay: Codable, Equatable {
      * this after. Nil on calendar days.
      */
     var dateAfter: DateAfter? = nil
+    /**
+     * The row's dates in both calendars, as finished text in parts
+     * (MEL-394): the first from the row's start, each after it from its
+     * `from`. Empty in a payload written before them, which shows
+     * `dateLabel` as it is; without Hijri parts, from an engine that cannot
+     * count one, the widget shows the Gregorian date alone.
+     */
+    var dates: [WidgetDates] = []
 
     struct DateAfter: Codable, Equatable {
         let at: Int64
@@ -53,6 +61,85 @@ struct WidgetDay: Codable, Equatable {
         if let dateAfter, moment >= dateAfter.date { return dateAfter.label }
         return dateLabel
     }
+
+    /** The row's dates at this moment, or nil with none in the payload. */
+    func dates(at moment: Date) -> WidgetDates? {
+        dates.last { $0.from.map { $0 <= moment } ?? true } ?? dates.first
+    }
+
+    /**
+     * The date lines to show at this moment in `order`, with the weekday and
+     * years if asked for: the main one, and the other calendar's under it or
+     * nil. With no Hijri date, the Gregorian date alone, whatever was chosen.
+     */
+    func dateLines(
+        at moment: Date, _ order: DateOrder, showDay: Bool = false, showYear: Bool = false
+    ) -> (main: String, other: String?) {
+        guard let dates = dates(at: moment) else { return (dateLabel(at: moment), nil) }
+        return dates.lines(order, showDay: showDay, showYear: showYear)
+    }
+
+    /** The Hijri date alone, for the lock screen; nil unless `order` shows it. */
+    func hijriLabel(at moment: Date, _ order: DateOrder) -> String? {
+        order == .gregorian ? nil : dates(at: moment)?.hijri
+    }
+
+    /** Every moment on this row at which its date changes. */
+    var dateTurns: [Date] { [dateAfter?.date].compactMap { $0 } + dates.compactMap(\.from) }
+}
+
+/**
+ * One stretch of a row's dates, from `from` (nil for the row's first):
+ * WidgetDates in src/lib/widgetPayload.ts.
+ */
+struct WidgetDates: Codable, Equatable {
+    /** Epoch milliseconds, as the payload writes it. */
+    var fromMillis: Int64? = nil
+    /** "Tue" */
+    let weekday: String
+    /** "1 Dec" */
+    let gregorian: String
+    /** "2026" */
+    let gregorianYear: String
+    /** "22 Jumada II", or nil from an engine without Umm al-Qura. */
+    var hijri: String? = nil
+    /** "1448" */
+    var hijriYear: String? = nil
+
+    var from: Date? { fromMillis.map { Date(timeIntervalSince1970: TimeInterval($0) / 1000) } }
+
+    enum CodingKeys: String, CodingKey {
+        case fromMillis = "from", weekday, gregorian, gregorianYear, hijri, hijriYear
+    }
+
+    /**
+     * These dates as lines in `order`: the weekday, if shown, before the
+     * first line, whichever calendar it is in, and each calendar's year
+     * after its own date. Without a Hijri date, the Gregorian one alone.
+     */
+    func lines(_ order: DateOrder, showDay: Bool, showYear: Bool) -> (main: String, other: String?) {
+        let gregorian = showYear ? "\(gregorian) \(gregorianYear)" : gregorian
+        func first(_ line: String) -> String { showDay ? "\(weekday) \(line)" : line }
+        guard let hijri else { return (first(gregorian), nil) }
+        let hijriLine = showYear && hijriYear != nil ? "\(hijri) \(hijriYear!)" : hijri
+        switch order {
+        case .gregorian: return (first(gregorian), nil)
+        case .gregorianFirst: return (first(gregorian), hijriLine)
+        case .hijriFirst: return (first(hijriLine), gregorian)
+        case .hijri: return (first(hijriLine), nil)
+        }
+    }
+}
+
+/**
+ * Which dates a widget shows, and in which order: the app's Show dates, and
+ * the Hijri date alone, which the app has no setting for.
+ */
+enum DateOrder: String, Codable {
+    case gregorian
+    case gregorianFirst = "gregorian-first"
+    case hijriFirst = "hijri-first"
+    case hijri
 }
 
 extension WidgetDay {
@@ -63,6 +150,7 @@ extension WidgetDay {
         prayers = try c.decode([WidgetPrayer].self, forKey: .prayers)
         sky = try c.decodeIfPresent([Int64].self, forKey: .sky) ?? []
         dateAfter = try c.decodeIfPresent(DateAfter.self, forKey: .dateAfter)
+        dates = try c.decodeIfPresent([WidgetDates].self, forKey: .dates) ?? []
     }
 }
 
@@ -74,7 +162,14 @@ enum WidgetSkyStyle: String, Codable {
 
 struct WidgetPayload: Codable, Equatable {
     /** Must match WIDGET_PAYLOAD_VERSION in src/lib/widgetPayload.ts. */
-    static let supportedVersion = 5
+    static let supportedVersion = 6
+
+    /**
+     * The version before the Hijri date: the same shape without `dates` and
+     * `hijriDates`. Still read, as the Gregorian date alone, until the app is
+     * next opened.
+     */
+    static let seaVersion = 5
 
     /** The version before Sea: the painted sky, with no theme or place. */
     static let precedingVersion = 4
@@ -101,6 +196,14 @@ struct WidgetPayload: Codable, Equatable {
     let skyStyle: WidgetSkyStyle
     /** The timetable's reference point, where Sea's sky is seen from. */
     let place: Place?
+    /**
+     * Settings' Show dates, which "Match the app" follows (MEL-394);
+     * Gregorian first for a payload written before it.
+     */
+    var hijriDates: DateOrder = .gregorianFirst
+
+    /** Whether the payload has any Hijri date to show. */
+    var hasHijri: Bool { days.contains { $0.dates.contains { $0.hijri != nil } } }
 
     /**
      * Nil for anything unusable - absent, malformed, or written by a version
@@ -110,7 +213,8 @@ struct WidgetPayload: Codable, Equatable {
     static func parse(_ json: String?) -> WidgetPayload? {
         guard let data = json?.data(using: .utf8),
               let payload = try? JSONDecoder().decode(WidgetPayload.self, from: data),
-              payload.version == supportedVersion || payload.version == precedingVersion
+              payload.version == supportedVersion || payload.version == seaVersion
+                || payload.version == precedingVersion
                 || payload.version == skylessVersion
         else { return nil }
         // The sky needs a whole day of points and a colour for each; a payload
@@ -201,11 +305,19 @@ extension WidgetPayload {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         version = try c.decode(Int.self, forKey: .version)
         locationLabel = try c.decode(String.self, forKey: .locationLabel)
-        days = try c.decode([WidgetDay].self, forKey: .days)
+        // Before the Hijri date a payload had no dates to read (MEL-394).
+        let hasHijri = version >= WidgetPayload.supportedVersion
+        days = try c.decode([WidgetDay].self, forKey: .days).map { day in
+            var day = day
+            if !hasHijri { day.dates = [] }
+            return day
+        }
         upcoming = try c.decode([WidgetUpcoming].self, forKey: .upcoming)
         skyColours = try c.decodeIfPresent([SkyColours].self, forKey: .skyColours) ?? []
         skyStyle = (try? c.decode(WidgetSkyStyle.self, forKey: .skyStyle)) ?? .sky
         place = try c.decodeIfPresent(Place.self, forKey: .place)
+        hijriDates = (hasHijri ? try? c.decode(DateOrder.self, forKey: .hijriDates) : nil)
+            ?? .gregorianFirst
     }
 }
 

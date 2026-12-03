@@ -20,6 +20,32 @@ struct WidgetSettings: Equatable {
      */
     var showLocation = true
     var showDate = true
+    /** Which calendars the date is in (MEL-394). */
+    var calendar: DateCalendar = .hijri
+    /** The weekday before the date, and each calendar's year after it. */
+    var showDay = false
+    var showYear = false
+
+    /**
+     * Not Settings' three: the Hijri date alone has no app equivalent, and
+     * Both takes its order from the app - Gregorian first unless the app is
+     * Hijri first.
+     */
+    enum DateCalendar: String, CaseIterable {
+        /** Settings' Show dates, whatever it is at the time. */
+        case app
+        case gregorian, hijri, both
+
+        /** This choice made concrete, given Settings' Show dates. */
+        func order(app: DateOrder) -> DateOrder {
+            switch self {
+            case .app: return app
+            case .gregorian: return .gregorian
+            case .hijri: return .hijri
+            case .both: return app == .hijriFirst ? .hijriFirst : .gregorianFirst
+            }
+        }
+    }
 
     enum Palette: String, CaseIterable {
         case system, light, dark
