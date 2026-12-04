@@ -439,13 +439,16 @@ out the days and the dividers before a new month ("January 2027" when the
 year turns too), from the timetable's calendar date. The whole month is its
 own screen, `/month` (`MonthPage`), behind the card's Month button, with a
 48 x 48 round arrow either side of the month and year, the arrows crossing
-years. The same row repeats under the table, and stepping from there scrolls
-back to the top. The month and year are native `<select>`s laid invisibly
+years. That row is a second toolbar in the header (MEL-397), so it never
+scrolls away and the table's header row sticks right under it; there is no
+copy under the table any more. The month and year are native `<select>`s laid invisibly
 over their own words (`MonthPicker`), so the phone's own picker opens and the
 button is only as wide as its words; a wheel picker of our own came first and
 was laggy. A Today button in the toolbar returns to the current month,
 scrolls today's row into view and pulses it (`MonthPrayerTable__row--flash`).
-The toolbar is flat until the page scrolls, as on home.
+Opening the screen does the same, once the page has slid in
+(`useIonViewDidEnter`) - without resetting the month, so one chosen during
+the slide stays. The header is flat until the page scrolls, as on home.
 
 - **Matching cards.** Every card has the day card's 24px corners and 16px
   side margins. Today, in both tables, is a faint wash of the accent with no
@@ -457,13 +460,19 @@ The toolbar is flat until the page scrolls, as on home.
   block of six labelled times three across (two across if even that does not
   fit, as at 2x on 320pt): hidden probes hold the widest time and name in
   each layout's fonts, so the answer never depends on the layout chosen. The
-  month screen keeps its sideways scroll.
-- **The month screen's calendar is the "Show dates" setting** (MEL-392): a
-  Gregorian / Hijri pill at the top right writes `hijriDates` - Hijri is
-  `hijri-first`, Gregorian `gregorian-first` - so Home follows it. The design
-  kept the choice to this screen alone; that was changed on review. On an
-  engine without Umm al-Qura there is no pill, and no second date anywhere on
-  the screen.
+  month screen keeps its sideways scroll; its scroller stops the header row
+  sticking, so then `MonthPrayerTable` moves the header down with the page
+  itself, keeping it under the month controls.
+- **The month screen's calendar is its own** (MEL-397): a Gregorian / Hijri
+  pill at the top right, remembered under its own Preferences key,
+  `monthCalendar` (`src/lib/monthCalendar.ts`), and never written to
+  `hijriDates`, so Home does not follow it. Until it is first used the
+  screen opens on the calendar Show dates puts first. (MEL-392 made it the
+  setting; MEL-397 took that back.) Switching while today is on show opens
+  the other calendar on today's month and points at today, as the Today
+  button does; otherwise each calendar keeps its own place. On an engine
+  without Umm al-Qura there is no pill, and no second date anywhere on the
+  screen.
 - **A Hijri month is not a Gregorian one**, so `src/lib/monthView.ts` builds it
   from the timetable's own days: `hijriMonthSpan` in `hijri.ts` finds the
   Gregorian day its 1st falls on and how many days it has (29 or 30). It

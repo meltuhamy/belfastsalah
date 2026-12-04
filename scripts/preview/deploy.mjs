@@ -70,8 +70,10 @@ function main() {
     }
   }
 
+  // `||`, not `??`: on a push GitHub sets GITHUB_HEAD_REF, but empty - it
+  // names a pull request's branch - and that deployed with no branch at all.
   const branch =
-    option("branch") ?? process.env.GITHUB_HEAD_REF ?? process.env.GITHUB_REF_NAME ?? git("branch", "--show-current");
+    option("branch") || process.env.GITHUB_HEAD_REF || process.env.GITHUB_REF_NAME || git("branch", "--show-current");
   const sha = git("rev-parse", "HEAD");
   const dirty = git("status", "--porcelain").length > 0;
   const message = git("log", "-1", "--format=%s");
