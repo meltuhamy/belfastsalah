@@ -17,8 +17,6 @@ type Props = {
   /** The years offered, oldest first. */
   years: Array<number>;
   onChange: (value: ShownMonth) => void;
-  /** Suffixes the test ids, for the second copy at the foot of the screen. */
-  idSuffix?: string;
 };
 
 /**
@@ -78,7 +76,6 @@ const MonthPicker: React.FC<Props> = ({
   other,
   years,
   onChange,
-  idSuffix = "",
 }) => {
   const months = useMemo<Array<Option>>(() => {
     if (mode === "hijri") {
@@ -96,7 +93,7 @@ const MonthPicker: React.FC<Props> = ({
   return (
     <div
       className="MonthPicker"
-      data-testid={`month-picker${idSuffix}`}
+      data-testid="month-picker"
       // Chrome counts a tapped select as focus-visible, as it does a text
       // field, so the ring would stay after every tap. Ringed only when the
       // keyboard got there.
@@ -112,7 +109,7 @@ const MonthPicker: React.FC<Props> = ({
         {/* What is seen; the selects laid over it are what is tapped and read. */}
         <span
           className="MonthPicker__name"
-          data-testid={`month-title${idSuffix}`}
+          data-testid="month-title"
           aria-hidden="true"
         >
           <Shown text={labelOf(months, month)} />{" "}
@@ -124,22 +121,19 @@ const MonthPicker: React.FC<Props> = ({
             options={months}
             value={month}
             onChange={(value) => onChange({ year, month: value })}
-            testId={`month-select${idSuffix}`}
+            testId="month-select"
           />{" "}
           <Segment
             label="Year"
             options={yearOptions}
             value={year}
             onChange={(value) => onChange({ year: value, month })}
-            testId={`year-select${idSuffix}`}
+            testId="year-select"
           />
         </span>
       </span>
       {other != null && (
-        <span
-          className="MonthPicker__other"
-          data-testid={`month-other${idSuffix}`}
-        >
+        <span className="MonthPicker__other" data-testid="month-other">
           {other}
         </span>
       )}

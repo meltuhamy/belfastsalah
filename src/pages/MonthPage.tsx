@@ -7,6 +7,7 @@ import {
   IonIcon,
   IonPage,
   IonToolbar,
+  useIonViewDidEnter,
 } from "@ionic/react";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -22,6 +23,7 @@ import PageTitle from "../components/PageTitle";
 import { getZonedDateParts } from "../lib/timeZone";
 import { firstTimetableYear, timetableZoneFor } from "../lib/PrayerTimeData";
 import { useSettings } from "../lib/useSettings";
+import { setMonthCalendar, useMonthCalendar } from "../lib/monthCalendar";
 import { hijriCalendarFor, hijriDate, supportsHijri } from "../lib/hijri";
 import {
   MonthCalendarMode,
@@ -48,31 +50,22 @@ const EMPTY_HIJRI_MONTH: ShownMonth = { year: 1448, month: 7 };
  * The whole month, opened from the Month button on home (MEL-363), in either
  * calendar (MEL-392).
  *
- * It opens on the timetable's current month, with today highlighted. A small
- * toggle switches the whole screen to the Hijri month; it is the app's own
- * "Show dates" setting, so choosing Hijri here puts Hijri first everywhere.
- * The month and year are native selects in that calendar, and the arrows
- * step a month either way, across the turn of a year in either calendar -
- * at the top of the table and again at its foot. The Today button beside the
- * toggle brings back the current month and points at today.
+ * It opens on the timetable's current month and points at today (MEL-397).
+ * A small toggle switches the whole screen to the Hijri month; the choice is
+ * this screen's own (`monthCalendar.ts`), not the app's "Show dates". The
+ * month and year are native selects in that calendar, and the arrows step a
+ * month either way, across the turn of a year in either calendar. They sit
+ * under the toolbar, in the header, so they stay put as the table scrolls
+ * under them. The Today button beside the toggle brings back the current
+ * month and points at today.
  */
 const MonthPage: React.FC = () => {
-  const [appSettings, setAppSettings] = useSettings();
+  const [appSettings] = useSettings();
+  const chosenCalendar = useMonthCalendar();
+  // Until the screen's own toggle is used, the calendar Show dates puts first.
   const calendarMode: MonthCalendarMode =
-    appSettings?.hijriDates === "hijri-first" ? "hijri" : "gregorian";
-  const setCalendarMode = (value: MonthCalendarMode) => {
-    if (appSettings == null || value === calendarMode) return;
-    // Gregorian puts it back to Gregorian first; "Gregorian only" is never
-    // chosen from here, since Hijri was on show. Quiet: the screen changing
-    // says it worked, without the settings toast.
-    void setAppSettings(
-      {
-        ...appSettings,
-        hijriDates: value === "hijri" ? "hijri-first" : "gregorian-first",
-      },
-      { quiet: true }
-    );
-  };
+    chosenCalendar ??
+    (appSettings?.hijriDates === "hijri-first" ? "hijri" : "gregorian");
   // The timetable's calendar, so the page opens on the right month for
   // someone whose device is on a different date.
   const today = getZonedDateParts(
@@ -215,6 +208,17 @@ const MonthPage: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, firstYear, today.year, shownHijri.year, gregorian.year, hijriKey]);
 
+  const setCalendarMode = (value: MonthCalendarMode) => {
+    if (value === mode) return;
+    // Today on show: the other calendar opens on its month, pointing at it.
+    // Otherwise each calendar keeps its own place.
+    const todayShown = view.entries.some(
+      (entry) => entry.kind === "day" && entry.isToday
+    );
+    void setMonthCalendar(value);
+    if (todayShown) showToday();
+  };
+
   const choose = (value: ShownMonth) =>
     mode === "hijri"
       ? setHijriChosen(
@@ -225,17 +229,21 @@ const MonthPage: React.FC = () => {
   // Flat until the page scrolls, as on home: a shadow under the toolbar with
   // nothing beneath it to cast it on looked like the screen was cut off.
   const [scrolled, setScrolled] = useState(false);
-  const content = useRef<HTMLIonContentElement>(null);
   const page = useRef<HTMLElement>(null);
 
   // Today: the current month in both calendars, then today's row brought
   // into view and lit up for a moment. A count, so every tap goes again.
   const [pointAt, setPointAt] = useState(0);
-  const showToday = () => {
+  function showToday() {
     setGregorianChosen(null);
     setHijriChosen(null);
     setPointAt((n) => n + 1);
-  };
+  }
+  // Opened from home's Month button, the screen goes straight to today, once
+  // the page has slid in: scrolling during the transition went nowhere. It
+  // opens on today's month already, so nothing is reset - a month chosen
+  // while the page was still sliding in stays, with no today to point at.
+  useIonViewDidEnter(() => setPointAt((n) => n + 1));
   useEffect(() => {
     if (pointAt === 0) return;
     const row = page.current?.querySelector<HTMLElement>(
@@ -256,50 +264,38 @@ const MonthPage: React.FC = () => {
     return () => row.removeEventListener("animationend", done);
   }, [pointAt]);
 
-  /** The arrows and the month's selects; the same at the foot of the table. */
-  const nav = (foot: boolean) => {
-    const suffix = foot ? "-foot" : "";
-    // From the foot, the new month is read from its first day.
-    const go = (value: ShownMonth) => {
-      choose(value);
-      if (foot) void content.current?.scrollToTop(300);
-    };
-    return (
-      <nav
-        className={`MonthPage__nav${foot ? " MonthPage__nav--foot" : ""}`}
-        aria-label={foot ? "Months, again" : "Months"}
+  /** The arrows and the month's selects, under the toolbar. */
+  const nav = (
+    <nav className="MonthPage__nav" aria-label="Months">
+      <IonButton
+        fill="clear"
+        className="MonthPage__step"
+        data-testid="previous-month"
+        aria-label={`Previous month, ${prevTitle}`}
+        disabled={!canGoBack}
+        onClick={() => choose(prev)}
       >
-        <IonButton
-          fill="clear"
-          className="MonthPage__step"
-          data-testid={`previous-month${suffix}`}
-          aria-label={`Previous month, ${prevTitle}`}
-          disabled={!canGoBack}
-          onClick={() => go(prev)}
-        >
-          <IonIcon slot="icon-only" icon={chevronBack} aria-hidden="true" />
-        </IonButton>
-        <MonthPicker
-          mode={mode}
-          year={shown.year}
-          month={shown.month}
-          other={view.other}
-          years={years}
-          idSuffix={suffix}
-          onChange={go}
-        />
-        <IonButton
-          fill="clear"
-          className="MonthPage__step"
-          data-testid={`next-month${suffix}`}
-          aria-label={`Next month, ${nextTitle}`}
-          onClick={() => go(next)}
-        >
-          <IonIcon slot="icon-only" icon={chevronForward} aria-hidden="true" />
-        </IonButton>
-      </nav>
-    );
-  };
+        <IonIcon slot="icon-only" icon={chevronBack} aria-hidden="true" />
+      </IonButton>
+      <MonthPicker
+        mode={mode}
+        year={shown.year}
+        month={shown.month}
+        other={view.other}
+        years={years}
+        onChange={choose}
+      />
+      <IonButton
+        fill="clear"
+        className="MonthPage__step"
+        data-testid="next-month"
+        aria-label={`Next month, ${nextTitle}`}
+        onClick={() => choose(next)}
+      >
+        <IonIcon slot="icon-only" icon={chevronForward} aria-hidden="true" />
+      </IonButton>
+    </nav>
+  );
 
   return (
     <IonPage className="MonthPage" ref={page}>
@@ -345,18 +341,20 @@ const MonthPage: React.FC = () => {
             )}
           </IonButtons>
         </IonToolbar>
+        {/* A toolbar of its own, so it takes the header's colours in every
+            theme and the table's own header row sticks right under it. */}
+        <IonToolbar className="MonthPage__nav-bar">
+          <CenteredMaxWidthContainer>{nav}</CenteredMaxWidthContainer>
+        </IonToolbar>
       </IonHeader>
       <IonContent
-        ref={content}
         scrollEvents={true}
         onIonScroll={(event) => setScrolled(event.detail.scrollTop > 0)}
       >
         <CenteredMaxWidthContainer>
-          {nav(false)}
           <IonCard className="MonthPage__card">
             <MonthPrayerTable view={view} />
           </IonCard>
-          {nav(true)}
         </CenteredMaxWidthContainer>
       </IonContent>
     </IonPage>
