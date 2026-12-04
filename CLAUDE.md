@@ -460,7 +460,9 @@ the slide stays. The header is flat until the page scrolls, as on home.
   block of six labelled times three across (two across if even that does not
   fit, as at 2x on 320pt): hidden probes hold the widest time and name in
   each layout's fonts, so the answer never depends on the layout chosen. The
-  month screen keeps its sideways scroll.
+  month screen keeps its sideways scroll; its scroller stops the header row
+  sticking, so then `MonthPrayerTable` moves the header down with the page
+  itself, keeping it under the month controls.
 - **The month screen's calendar is its own** (MEL-397): a Gregorian / Hijri
   pill at the top right, remembered under its own Preferences key,
   `monthCalendar` (`src/lib/monthCalendar.ts`), and never written to

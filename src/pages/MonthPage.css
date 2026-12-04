@@ -1,6 +1,7 @@
 /*
   The Gregorian / Hijri toggle (MEL-392): two small segments in the toolbar,
-  the chosen one filled in the accent. It is the "Show dates" setting.
+  the chosen one filled in the accent. The screen's own choice
+  (monthCalendar.ts), not the "Show dates" setting (MEL-397).
 */
 .MonthPage__toggle {
   display: flex;

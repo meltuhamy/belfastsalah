@@ -153,8 +153,8 @@ const MonthPrayerTable: React.FC<Props> = ({ view }) => {
 
   // At a large system text size seven columns of times do not fit across the
   // phone (MEL-105): the table keeps a width its times fit in, set in em in
-  // the CSS, and scrolls sideways. Only then - a scrolling box would also stop
-  // the header sticking as the page scrolls, so it is not one by default.
+  // the CSS, and scrolls sideways. Only then - a scrolling box also stops the
+  // header sticking as the page scrolls, which is made up for below.
   const wrapperRef = useRef<HTMLDivElement>(null);
   const scrolls = useMeasured(wrapperRef, (wrapper) => {
     const table = wrapper.firstElementChild as HTMLElement | null;
@@ -163,6 +163,52 @@ const MonthPrayerTable: React.FC<Props> = ({ view }) => {
     const needs = parseFloat(getComputedStyle(table).minWidth);
     return needs > wrapper.clientWidth + 1;
   });
+
+  // Scrolling sideways, the scroller is what the header row sticks to, and it
+  // never scrolls down, so the header would go off the top with the rows -
+  // under the month controls, which no longer scroll away (MEL-397), and at
+  // once, since the screen opens scrolled to today. So the header is moved
+  // down with the page by hand: each cell, as the cells are what is layered
+  // over the rows' sticky day column. Set on the elements, not through React,
+  // so the once-a-second render leaves it be.
+  const headRef = useRef<HTMLTableSectionElement>(null);
+  useEffect(() => {
+    const wrapper = wrapperRef.current;
+    const head = headRef.current;
+    const content = wrapper?.closest("ion-content");
+    if (!scrolls || wrapper == null || head == null || content == null) {
+      return;
+    }
+    const cells = Array.from(head.querySelectorAll<HTMLElement>("th"));
+    let scroller: HTMLElement | null = null;
+    let cancelled = false;
+    const place = () => {
+      if (scroller == null) return;
+      // The scroller's box, which the header's own move does not change.
+      const box = wrapper.getBoundingClientRect();
+      const below = scroller.getBoundingClientRect().top - box.top;
+      const offset = Math.min(
+        Math.max(below, 0),
+        Math.max(box.height - head.offsetHeight, 0)
+      );
+      const transform = offset > 0 ? `translateY(${offset}px)` : "";
+      cells.forEach((cell) => (cell.style.transform = transform));
+    };
+    const resized = new ResizeObserver(place);
+    void content.getScrollElement().then((element) => {
+      if (cancelled) return;
+      scroller = element;
+      element.addEventListener("scroll", place, { passive: true });
+      resized.observe(wrapper);
+      place();
+    });
+    return () => {
+      cancelled = true;
+      scroller?.removeEventListener("scroll", place);
+      resized.disconnect();
+      cells.forEach((cell) => (cell.style.transform = ""));
+    };
+  }, [scrolls]);
 
   return (
     <div
@@ -173,7 +219,7 @@ const MonthPrayerTable: React.FC<Props> = ({ view }) => {
       data-testid="month-scroller"
     >
       <table className="MonthPrayerTable">
-        <thead>
+        <thead ref={headRef}>
           <tr>
             <th className="MonthPrayerTable__col MonthPrayerTable__col--day" />
             <th className="MonthPrayerTable__col">Fajr</th>
@@ -218,9 +264,7 @@ const MonthPrayerTable: React.FC<Props> = ({ view }) => {
                   <DayLabel day={row} hijriFirst={hijriFirst} />
                 </td>
                 {(() => {
-                  const day = times?.get(
-                    `${row.year}-${row.month}-${row.day}`
-                  );
+                  const day = times?.get(`${row.year}-${row.month}-${row.day}`);
                   if (day == null) {
                     return [0, 1, 2, 3, 4, 5].map((i) => (
                       <td className="MonthPrayerTable__col" key={i}>

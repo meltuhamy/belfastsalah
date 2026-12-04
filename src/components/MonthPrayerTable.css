@@ -63,6 +63,18 @@
   background: var(--ion-card-background, #fff);
 }
 
+/*
+  Over the header's other cells as they scroll sideways under it. Scrolling
+  sideways, the header is moved down the page in MonthPrayerTable.tsx, since
+  the scroller stops it sticking.
+*/
+.MonthPrayerTable__scroller--scrolls
+  .MonthPrayerTable
+  thead
+  th.MonthPrayerTable__col--day {
+  z-index: 3;
+}
+
 .MonthPrayerTable thead tr:nth-child(1) th {
   /* The table sits in a card, and this header sticks over its own rows, so it
      has to be opaque in whichever palette is active. One variable rather than
@@ -205,8 +217,7 @@
 .MonthPrayerTable__scroller--scrolls
   .MonthPrayerTable__row--selected
   .MonthPrayerTable__col--day {
-  background:
-    linear-gradient(var(--mpt-today-bg), var(--mpt-today-bg)),
+  background: linear-gradient(var(--mpt-today-bg), var(--mpt-today-bg)),
     var(--ion-card-background, #fff);
 }
 

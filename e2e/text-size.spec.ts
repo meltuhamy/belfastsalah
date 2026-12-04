@@ -321,6 +321,55 @@ test.describe("at twice the text size", () => {
     expect(Math.max(...lines)).toBeLessThan(2);
   });
 
+  test("keeps the month table's header row under the month controls", async ({
+    page,
+  }) => {
+    // Scrolling sideways, the table's scroller would stop the header sticking
+    // (MEL-397), and the screen opens scrolled down to today.
+    await openMonth(page);
+    await expect(
+      page.locator(".MonthPrayerTable__scroller--scrolls")
+    ).toHaveCount(1);
+    const today = page.locator(".MonthPrayerTable__row[aria-current='date']");
+    await expect(today).not.toHaveClass(/MonthPrayerTable__row--flash/, {
+      timeout: 5000,
+    });
+    const content = page.locator("ion-content", {
+      has: page.getByTestId("month-scroller"),
+    });
+    const gap = () =>
+      content.evaluate(async (el) => {
+        const scroller = await (el as HTMLIonContentElement).getScrollElement();
+        const th = el.querySelector(".MonthPrayerTable thead th:nth-child(2)")!;
+        return (
+          th.getBoundingClientRect().top - scroller.getBoundingClientRect().top
+        );
+      });
+    expect(
+      await content.evaluate(
+        async (el) =>
+          (
+            await (el as HTMLIonContentElement).getScrollElement()
+          ).scrollTop
+      )
+    ).toBeGreaterThan(0);
+    await expect.poll(gap).toBeCloseTo(0, 0);
+    await expect(
+      page.locator(".MonthPrayerTable thead th").nth(1)
+    ).toBeInViewport();
+
+    await content.evaluate((el) =>
+      (el as HTMLIonContentElement).scrollToPoint(0, 100000)
+    );
+    await expect.poll(gap).toBeCloseTo(0, 0);
+
+    // At the top it is back in its own place, in the card.
+    await content.evaluate((el) =>
+      (el as HTMLIonContentElement).scrollToPoint(0, 0)
+    );
+    await expect.poll(gap).toBeGreaterThan(0);
+  });
+
   test("wraps settings' labels rather than cutting them off", async ({
     page,
   }) => {
