@@ -370,6 +370,55 @@ test.describe("at twice the text size", () => {
     await expect.poll(gap).toBeGreaterThan(0);
   });
 
+  test("pulses today's pinned date without letting the times show through", async ({
+    page,
+  }) => {
+    await openMonth(page);
+    const scroller = page.locator(".MonthPrayerTable__scroller--scrolls");
+    await expect(scroller).toHaveCount(1);
+    const today = page.locator(".MonthPrayerTable__row[aria-current='date']");
+    await expect(today).not.toHaveClass(/MonthPrayerTable__row--flash/, {
+      timeout: 5000,
+    });
+    // Scrolled sideways, the times pass under the pinned date cell.
+    await scroller.evaluate((el) => (el.scrollLeft = 200));
+    await page.getByTestId("show-today").click();
+    // Every frame of the pulse: the cell's own colour stays opaque, and the
+    // pulse is still seen, in the shadow laid over it.
+    const frames = await today.locator(".MonthPrayerTable__col--day").evaluate(
+      (cell) =>
+        new Promise<Array<{ background: number; shadow: number }>>(
+          (resolve) => {
+            const alpha = (colour: string) => {
+              const parts = colour.match(/rgba?\(([^)]*)\)/)?.[1].split(",");
+              return parts == null || parts.length < 4
+                ? 1
+                : parseFloat(parts[3]);
+            };
+            const seen: Array<{ background: number; shadow: number }> = [];
+            const start = performance.now();
+            const sample = () => {
+              const style = getComputedStyle(cell);
+              seen.push({
+                background: alpha(style.backgroundColor),
+                shadow: style.boxShadow === "none" ? 0 : alpha(style.boxShadow),
+              });
+              if (performance.now() - start < 1800) {
+                requestAnimationFrame(sample);
+              } else {
+                resolve(seen);
+              }
+            };
+            sample();
+          }
+        )
+    );
+    expect(Math.min(...frames.map((frame) => frame.background))).toBe(1);
+    expect(Math.max(...frames.map((frame) => frame.shadow))).toBeGreaterThan(
+      0.2
+    );
+  });
+
   test("wraps settings' labels rather than cutting them off", async ({
     page,
   }) => {

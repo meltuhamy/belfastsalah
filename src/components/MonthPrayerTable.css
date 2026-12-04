@@ -250,6 +250,28 @@
   animation: MonthPrayerTable-flash 0.7s ease-in-out 0.25s 2;
 }
 
+/*
+  Pinned while scrolling sideways, the date cell keeps its opaque background
+  and is lit by an inset shadow over it instead: animating its
+  background-color left it see-through, the times scrolled under it showing
+  through for the length of the pulse.
+*/
+@keyframes MonthPrayerTable-flash-pinned {
+  0%,
+  100% {
+    box-shadow: inset 0 0 0 100vmax rgba(var(--ion-color-primary-rgb), 0);
+  }
+  35% {
+    box-shadow: inset 0 0 0 100vmax rgba(var(--ion-color-primary-rgb), 0.3);
+  }
+}
+
+.MonthPrayerTable__scroller--scrolls
+  .MonthPrayerTable__row--flash
+  .MonthPrayerTable__col--day {
+  animation-name: MonthPrayerTable-flash-pinned;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .MonthPrayerTable__row--flash .MonthPrayerTable__col {
     animation-delay: 0s;
