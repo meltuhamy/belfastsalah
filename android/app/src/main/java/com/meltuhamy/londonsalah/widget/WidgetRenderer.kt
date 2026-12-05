@@ -169,7 +169,10 @@ object WidgetRenderer {
         // For Sea this is the painted sky's tone, sampled by the painter: the
         // text and the highlight are judged against what is actually drawn.
         val skyTone =
-            paintSky(context, views, kind, config, sky, sea, boxDp, pictures, extraDateLine)
+            paintSky(
+                context, views, kind, config, sky, sea, boxDp, pictures, extraDateLine,
+                sunScale = payload?.sunScaleAt(nowMillis) ?: 1.0
+            )
 
         // The font scale, as far as this kind has room for (WidgetTextScale),
         // and then as far as the launcher's box is bigger than the one the
@@ -379,7 +382,8 @@ object WidgetRenderer {
         sea: SeaScene?,
         boxDp: Pair<Int, Int>?,
         pictures: Int,
-        extraDateLine: Boolean
+        extraDateLine: Boolean,
+        sunScale: Double = 1.0
     ): SkyState? {
         if (sea == null && sky == null) {
             views.setViewVisibility(R.id.sky_background, View.GONE)
@@ -388,7 +392,10 @@ object WidgetRenderer {
         val (widthDp, heightDp) = boxDp ?: usualBoxDp(kind)
         val narrow = kind == WidgetKind.COMPACT || kind == WidgetKind.COLUMN
         val density = context.resources.displayMetrics.density
-        val sunDp = sunDiameterDp(widthDp, heightDp, narrow)
+        // The sun size prototype (MEL-405) scales the painted sky's bloom;
+        // Sea's disc has its own radius (SkyMoment.sunRadius).
+        val sunDp = sunDiameterDp(widthDp, heightDp, narrow) *
+            (if (sea == null) sunScale.toFloat() else 1f)
         val maxPixels = SkyPainter.MAX_PIXELS / pictures.coerceAtLeast(1)
         val (bitmap, tone) = if (sea != null) {
             // Sea is drawn by the card's own shader, and by the CPU painter
@@ -412,7 +419,7 @@ object WidgetRenderer {
             val (sunX, sunY) = SeaPainter.sunOnPicture(sea, drawn.width, drawn.height, horizon)
             SkyPainter.stillFlare(
                 drawn, sunX, sunY, widthDp, heightDp,
-                RealSky.discShowing(sea.moment.sun.discEl)
+                RealSky.discShowing(sea.moment.sun.discEl, sea.moment.sunRadius)
             )
             val (settled, judgement) = SeaText.settle(drawn, horizon)
             settled to SeaPainter.toneOfBitmap(settled).copy(

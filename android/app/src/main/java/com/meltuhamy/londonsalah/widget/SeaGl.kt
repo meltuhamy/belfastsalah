@@ -192,7 +192,7 @@ object SeaGl {
             f("uDegPx", RealSky.degreesPerPixel(width.toDouble(), height - horizon).toFloat())
             f("uHorizon", horizon.toFloat())
             f("uExposure", moment.exposure.toFloat())
-            f("uSunR", RealSky.SUN_RADIUS.toFloat())
+            f("uSunR", moment.sunRadius.toFloat())
             f("uHaze", RealSky.HAZE.toFloat())
             f("uBloom", RealSky.BLOOM.toFloat())
             f("uGive", 0f)

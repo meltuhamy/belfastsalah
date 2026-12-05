@@ -135,3 +135,33 @@
   font-size: calc(12px * var(--text-scale, 1));
   font-variant-numeric: tabular-nums;
 }
+
+/* The sun size prototype (MEL-405): a slider for each prayer the sun is up for. */
+.DayCardPreview__sun-sizes {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.DayCardPreview__sun-size {
+  display: grid;
+  grid-template-columns: minmax(5em, auto) 1fr;
+  gap: 12px;
+  align-items: center;
+}
+
+.DayCardPreview__sun-size span {
+  display: flex;
+  flex-direction: column;
+  font-weight: 500;
+}
+
+.DayCardPreview__sun-size small {
+  color: var(--ion-color-medium, #666);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.DayCardPreview button:disabled {
+  cursor: default;
+}

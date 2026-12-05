@@ -108,7 +108,7 @@ object SeaPainter {
         drawStars(canvas, width, height, height * horizonPx / lowH, moment.stars, scale)
 
         val sun = moment.sun
-        val showing = RealSky.discShowing(sun.discEl)
+        val showing = RealSky.discShowing(sun.discEl, moment.sunRadius)
         if (showing > 0) {
             // On the full-size picture, where the horizon is further down in
             // pixels than on the small one the atmosphere was drawn on.
@@ -118,7 +118,8 @@ object SeaPainter {
                 width.toDouble(), RealSky.degreesPerPixel(width.toDouble(), horizon), horizon
             )
             bloom(canvas, paint, x.toFloat(), y.toFloat(),
-                sunDp / 40f * scale, sun.el, showing)
+                sunDp / 40f * scale * (moment.sunRadius / RealSky.SUN_RADIUS).toFloat(),
+                sun.el, showing)
         }
 
         val tone = toneOf(pixels, lowW, lowH, horizonPx, moment.stars)
@@ -497,13 +498,13 @@ object SeaPainter {
         // The shader's asin(uDisc.y) is the disc's height itself.
         val seed = sun.discEl.coerceIn(-90.0, 90.0)
         val covering = RealSky.clamp(
-            (seed + RealSky.SUN_RADIUS) / (2 * RealSky.SUN_RADIUS), 0.0, 1.0
+            (seed + moment.sunRadius) / (2 * moment.sunRadius), 0.0, 1.0
         )
         val trans = doubleArrayOf(
             transIn[0] * covering, transIn[1] * covering, transIn[2] * covering
         )
         if (trans[0] + trans[1] + trans[2] > 0) {
-            val sr = RealSky.SUN_RADIUS * PI / 180
+            val sr = moment.sunRadius * PI / 180
             val h = normalize(doubleArrayOf(
                 discDir[0] - rd[0], discDir[1] - rd[1], discDir[2] - rd[2]
             ))

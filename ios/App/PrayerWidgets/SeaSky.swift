@@ -59,6 +59,12 @@ struct SkyMoment: Equatable {
     let fajrAge: Double
     let dusk: Double
     let stars: Double
+    /**
+     * The disc's angular radius: `RealSky.sunRadius` unless the sun size
+     * prototype (MEL-405, WidgetSunSize) says otherwise. Not in realSky.ts's
+     * moment: the card works it out each frame.
+     */
+    var sunRadius: Double = RealSky.sunRadius
 }
 
 /** The moment Sea draws, and where it is seen from. */
@@ -467,7 +473,7 @@ enum SeaPainter {
             x: Double(size.width) / 2 + da / degPt,
             y: horizonTop - sun.discEl / degPt
         )
-        let showing = RealSky.discShowing(sun.discEl)
+        let showing = RealSky.discShowing(sun.discEl, radius: moment.sunRadius)
 
         var pixels = [UInt8](repeating: 0, count: width * height * 4)
         let drawn = pixels.withUnsafeMutableBytes { buffer -> Bool in
@@ -496,7 +502,8 @@ enum SeaPainter {
             if showing > 0 {
                 let sunDp = min(max(0.12 * Double(min(size.width, size.height)), 26), 40)
                 bloom(cg, x: Double(sunPoint.x), y: Double(sunPoint.y),
-                      k: sunDp / 40, el: sun.el, strength: showing)
+                      k: sunDp / 40 * moment.sunRadius / RealSky.sunRadius,
+                      el: sun.el, strength: showing)
             }
             return true
         }
@@ -790,11 +797,11 @@ enum SeaPainter {
         // The shader's asin(uDisc.y) is the disc's height itself.
         let seed = RealSky.clamp(moment.sun.discEl, -90, 90)
         let covering = RealSky.clamp(
-            (seed + RealSky.sunRadius) / (2 * RealSky.sunRadius), 0, 1
+            (seed + moment.sunRadius) / (2 * moment.sunRadius), 0, 1
         )
         let trans = transIn.map { $0 * covering }
         if trans[0] + trans[1] + trans[2] > 0 {
-            let sr = RealSky.sunRadius * Double.pi / 180
+            let sr = moment.sunRadius * Double.pi / 180
             let h = normalize([discDir[0] - rd[0], discDir[1] - rd[1], discDir[2] - rd[2]])
             let dvx = -h[0] / h[1] - slopeX
             let dvz = -h[2] / h[1] - slopeZ

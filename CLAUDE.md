@@ -751,6 +751,18 @@ was built from - `__APP_COMMIT__`, defined in `vite.config.ts` from
   seconds per second).
 - e2e: `e2e/debug-mode.spec.ts`. Ionic keeps the home page, and its card,
   in the DOM behind the preview, so the spec tells the two cards apart.
+- **Sun size** (MEL-405, a prototype): the preview's last controls, presets
+  and a slider for each of Shuruq, Duhr, Asr and Maghrib. Unlike the rest of
+  the screen it is saved, as `settings.sunSize`, so Home and the widgets draw
+  it too; `?sun=<preset>` on a link shows a preset on the preview alone.
+  `src/lib/sunSize.ts` eases between the prayers (`sunScaleAt`). The Sky
+  card scales its bloom and rays (`--sun-size`); Sea scales the disc's
+  angular radius about its centre (`sunRadiusFor`), so at Maghrib a big sun
+  sits half set on the sea, and the shader's glare and glint follow the
+  radius. The payload carries `sunSize` only when it is not 1 everywhere,
+  and the widgets port the easing (`WidgetSunSize` on both phones):
+  `SkyState.sunScale` / `sunDp` for the painted sky, `SkyMoment.sunRadius`
+  for Sea. `e2e/sun-size.spec.ts`.
 
 ## Prayer reminders
 

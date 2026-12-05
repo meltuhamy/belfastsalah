@@ -105,7 +105,7 @@ export const DebugSection: React.FC = () => {
         <IonIcon icon={sunnyOutline} slot="start" />
         <IonLabel>
           <h3>Day card preview</h3>
-          <p>Any place, theme and moment, on a clock of its own</p>
+          <p>Any place, theme and moment, on a clock of its own, and the sun's size</p>
         </IonLabel>
       </IonItem>
       <IonItem button detail={false} onClick={() => void setDebugMode(false)} data-testid="debug-off">

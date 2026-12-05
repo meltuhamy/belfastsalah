@@ -33,6 +33,16 @@ import {
   prayerJumps,
   withSpeed,
 } from "../lib/previewClock";
+import {
+  SUN_SCALE_MAX,
+  SUN_SCALE_MIN,
+  SUN_SIZE_PRAYERS,
+  SUN_SIZE_PRESETS,
+  SunSize,
+  presetById,
+  presetFor,
+  sanitizeSunSize,
+} from "../lib/sunSize";
 import "./DayCardPreviewPage.css";
 
 const LOCATIONS = [PrayerLocation.London, PrayerLocation.Belfast, PrayerLocation.Istanbul];
@@ -114,6 +124,72 @@ function usePreviewTimes(location: PrayerLocation, asr: AsrMethod, now: number):
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
+const SUN_PRAYER_LABELS: Record<(typeof SUN_SIZE_PRAYERS)[number], string> = {
+  shuruq: "Shuruq",
+  duhr: "Duhr",
+  asr: "Asr",
+  maghrib: "Maghrib",
+};
+
+/**
+ * The sun size prototype's controls (MEL-405): a preset, or a size for each
+ * of the four prayers the sun is up for. Unlike the rest of this screen it is
+ * saved - Home and the widgets draw it too - each time a preset is chosen or
+ * a slider let go. While a slider is held the card follows `draft` alone.
+ */
+const SunSizeControls: React.FC<{
+  size: SunSize;
+  onDraft: (size: SunSize) => void;
+  onSave: (size: SunSize) => void;
+}> = ({ size, onDraft, onSave }) => {
+  const preset = presetFor(size);
+  return (
+    <>
+      <fieldset className="DayCardPreview__chips" data-testid="sun-size">
+        <legend>Sun size</legend>
+        {SUN_SIZE_PRESETS.map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            aria-pressed={preset?.id === p.id}
+            data-testid={`sun-size-${p.id}`}
+            onClick={() => onSave(p.size)}
+          >
+            {p.label}
+          </button>
+        ))}
+        {preset == null && (
+          <button type="button" aria-pressed={true} disabled data-testid="sun-size-custom">
+            Custom
+          </button>
+        )}
+      </fieldset>
+      <div className="DayCardPreview__sun-sizes">
+        {SUN_SIZE_PRAYERS.map((prayer) => (
+          <label key={prayer} className="DayCardPreview__sun-size">
+            <span>
+              {SUN_PRAYER_LABELS[prayer]}
+              <small data-testid={`sun-size-${prayer}-value`}>×{size[prayer].toFixed(1)}</small>
+            </span>
+            <input
+              type="range"
+              min={SUN_SCALE_MIN}
+              max={SUN_SCALE_MAX}
+              step={0.1}
+              value={size[prayer]}
+              data-testid={`sun-size-${prayer}`}
+              onChange={(e) => onDraft({ ...size, [prayer]: Number(e.target.value) })}
+              onPointerUp={() => onSave(size)}
+              onKeyUp={() => onSave(size)}
+              onBlur={() => onSave(size)}
+            />
+          </label>
+        ))}
+      </div>
+    </>
+  );
+};
+
 /**
  * How many frames a second the card's water is being drawn, read off its
  * canvas at each render (the page re-renders at least once a second).
@@ -142,7 +218,19 @@ function waterFps(theme: Theme): string {
  * /settings/debug/day-card?location=istanbul&theme=skyV2&at=2026-11-27T17:44
  */
 const DayCardPreviewPage: React.FC = () => {
-  const [settings] = useSettings();
+  const [settings, saveSettings] = useSettings();
+  // The sun size being tried: a link's `?sun=` preset shows on this card
+  // alone until something is chosen here; else the saved one.
+  const [sunDraft, setSunDraft] = useState<SunSize | null>(
+    () => presetById(new URLSearchParams(window.location.search).get("sun"))?.size ?? null
+  );
+  const sunSize = sunDraft ?? sanitizeSunSize(settings?.sunSize);
+  const saveSunSize = (size: SunSize) => {
+    setSunDraft(size);
+    if (settings == null) return;
+    const same = SUN_SIZE_PRAYERS.every((p) => settings.sunSize?.[p] === size[p]);
+    if (!same) void saveSettings({ ...settings, sunSize: size }, { quiet: true });
+  };
   const [location, setLocation] = useState<PrayerLocation>(() =>
     remembered("location", LOCATIONS, PrayerLocation.Istanbul)
   );
@@ -175,8 +263,8 @@ const DayCardPreviewPage: React.FC = () => {
   const times = usePreviewTimes(location, asr, nowMs);
 
   const override = useMemo(
-    () => ({ ...(settings ?? getDefaultSettings()), location, theme, asrMethod: asr }),
-    [settings, location, theme, asr]
+    () => ({ ...(settings ?? getDefaultSettings()), location, theme, asrMethod: asr, sunSize }),
+    [settings, location, theme, asr, sunSize]
   );
 
   usePublishThemePreview({
@@ -351,9 +439,12 @@ const DayCardPreviewPage: React.FC = () => {
               ))}
             </fieldset>
 
+            <SunSizeControls size={sunSize} onDraft={setSunDraft} onSave={saveSunSize} />
+
             <p className="DayCardPreview__note">
               Only this screen sees this clock, place and theme. Your settings,
-              reminders and widgets carry on as they are.
+              reminders and widgets carry on as they are. The sun size is the
+              exception: it is saved, and Home and the widgets draw it too.
             </p>
           </div>
         </CenteredMaxWidthContainer>

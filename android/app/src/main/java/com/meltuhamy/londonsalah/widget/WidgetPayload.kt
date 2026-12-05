@@ -156,7 +156,9 @@ data class WidgetPayload(
     /** The timetable's reference point, where Sea's sky is seen from. */
     val place: Place? = null,
     /** Settings' Show dates, which "Match the app" follows (MEL-394). */
-    val appDates: DateOrder = DateOrder.GREGORIAN_FIRST
+    val appDates: DateOrder = DateOrder.GREGORIAN_FIRST,
+    /** The sun size prototype (MEL-405); null for the usual size. */
+    val sunSize: WidgetSunSize? = null
 ) {
     /** Whether the payload has any Hijri date to show. */
     val hasHijri: Boolean get() = days.any { day -> day.dates.any { it.hijri != null } }
@@ -177,19 +179,42 @@ data class WidgetPayload(
      */
     fun seaAt(nowMillis: Long): SeaScene? {
         if (skyStyle != WidgetSkyStyle.SEA || place == null || days.isEmpty()) return null
+        val sky = skyTimesAt(nowMillis) ?: return null
+        val columns = RealSky.layoutColumns()
+        val now = nowMillis.toDouble()
+        val usual = RealSky.skyMoment(now, sky, place, columns)
+        // The sun size prototype (MEL-405): a bigger or smaller disc about
+        // the same centre (realSky.ts sunRadiusFor); the sky's light is the
+        // usual sun's.
+        val moment = sunSize?.let { size ->
+            usual.copy(sunRadius = RealSky.SUN_RADIUS * size.scaleAt(now, sky))
+        } ?: usual
+        return SeaScene(
+            at = nowMillis,
+            moment = moment,
+            times = sky,
+            place = place
+        )
+    }
+
+    /**
+     * The sun size prototype's scale at this instant (MEL-405): 1 with none,
+     * or with no day to read the prayers' times from.
+     */
+    fun sunScaleAt(nowMillis: Long): Double {
+        val size = sunSize ?: return 1.0
+        val sky = skyTimesAt(nowMillis) ?: return 1.0
+        return size.scaleAt(nowMillis.toDouble(), sky)
+    }
+
+    /** The real sky's plan for the calendar day this instant is in. */
+    private fun skyTimesAt(nowMillis: Long): SkyTimes? {
         val times = calendarSky(days.map { it.sky })
         var index = 0
         for (i in times.indices) {
             if (times[i].isNotEmpty() && times[i][0] <= nowMillis) index = i
         }
-        val sky = RealSky.skyTimesFor(times, index) ?: return null
-        val columns = RealSky.layoutColumns()
-        return SeaScene(
-            at = nowMillis,
-            moment = RealSky.skyMoment(nowMillis.toDouble(), sky, place, columns),
-            times = sky,
-            place = place
-        )
+        return RealSky.skyTimesFor(times, index)
     }
 
     /**
@@ -344,7 +369,8 @@ data class WidgetPayload(
                     place = place,
                     appDates = DateOrder.fromApp(
                         if (hasHijri) root.optString("hijriDates") else null
-                    )
+                    ),
+                    sunSize = WidgetSunSize.parse(root.optJSONObject("sunSize"))
                 )
             } catch (e: JSONException) {
                 null

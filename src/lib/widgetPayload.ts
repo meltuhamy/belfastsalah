@@ -13,6 +13,7 @@
  * side never does date arithmetic.
  */
 
+import { SunSize, isDefaultSunSize } from "./sunSize";
 import {
   createPrayerTimes,
   Prayer,
@@ -164,6 +165,13 @@ export type WidgetPayload = {
   upcoming: Array<WidgetUpcoming>;
   /** Each sky point's colours, in the same order as every day's `sky`. */
   skyColours: Array<SkyColours>;
+  /**
+   * The sun size prototype (MEL-405, sunSize.ts): the sun's scale at Shuruq,
+   * Duhr, Asr and Maghrib, eased between them by each day's own times. Only
+   * written when it is not 1 at all four, so the shape is otherwise
+   * unchanged and an older widget reads it as it always did.
+   */
+  sunSize?: SunSize;
 };
 
 /**
@@ -481,5 +489,6 @@ export async function buildWidgetPayload(
     days,
     upcoming,
     skyColours: skyColourTable(),
+    ...(isDefaultSunSize(settings.sunSize) ? {} : { sunSize: settings.sunSize }),
   };
 }

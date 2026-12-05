@@ -35,6 +35,7 @@ import {
   skyClock,
   skyMoment,
   stripColumns,
+  sunRadiusFor,
   tintFor,
   viewBearing,
 } from "../lib/realSky";
@@ -42,6 +43,7 @@ import { RealSkyRenderer } from "../lib/realSkyRenderer";
 import StarField from "./StarField";
 import LensFlare from "./LensFlare";
 import { RAY_LAYERS } from "../lib/sunRays";
+import { SunSize, sunScaleAt } from "../lib/sunSize";
 import "./RealSky.css";
 
 type Box = { left: number; top: number; right: number; bottom: number };
@@ -186,6 +188,8 @@ type Props = {
   contentKey: string;
   /** The rays' strength at Duhr's or Asr's adhan, from sunRays.ts. */
   rays: number;
+  /** The sun size prototype (MEL-405): the disc's scale at each prayer. */
+  sunSize?: SunSize;
   /** Called once the sky has faded in: until then the card shows the Sky theme's. */
   onReady: () => void;
   /** Called once if the sky cannot be drawn here: no WebGL 2, or the shader will not build. */
@@ -197,6 +201,7 @@ type Inputs = {
   place: Place;
   columns: number[];
   clock: () => number;
+  sunSize?: SunSize;
 };
 
 /**
@@ -231,6 +236,7 @@ const RealSky: React.FC<Props> = ({
   racing = false,
   contentKey,
   rays,
+  sunSize,
   onReady,
   onFail,
 }) => {
@@ -378,7 +384,7 @@ const RealSky: React.FC<Props> = ({
     if (r == null || el == null || card == null) return;
     const box = measure(card);
     if (box == null) return;
-    inputs.current = { times, place, columns: box.columns, clock };
+    inputs.current = { times, place, columns: box.columns, clock, sunSize };
     r.setQuality(racing ? 0.25 : 0.5, racing ? 0 : 2000);
     const moment = skyMoment(lit, times, place, box.columns);
     r.setScene({
@@ -394,7 +400,8 @@ const RealSky: React.FC<Props> = ({
 
     // The times too: the last day's stand while the next day's load
     // (useSkyTimes), and a judging on them is done again once they arrive.
-    const key = `${lit}|${times.fajr}|${layoutVersion}|${contentKey}|${box.width}x${box.height}|${box.horizon}|${racing}`;
+    // And the disc's size, a tenth at a time: a larger sun can need other words.
+    const key = `${lit}|${times.fajr}|${layoutVersion}|${contentKey}|${box.width}x${box.height}|${box.horizon}|${racing}|${view.sunR.toFixed(1)}`;
     const due =
       !racing || performance.now() - judged.current.at >= RACING_JUDGE_MS;
     if (key !== judged.current.key && due) {
@@ -414,7 +421,8 @@ const RealSky: React.FC<Props> = ({
       const at = onCard(view.discEl, view.az, view.bearing, box);
       style.setProperty("--sun-left", `${at.x.toFixed(1)}px`);
       style.setProperty("--sun-top", `${at.y.toFixed(1)}px`);
-      style.setProperty("--sky-sun-on", discShowing(view.discEl).toFixed(3));
+      style.setProperty("--sky-sun-on", discShowing(view.discEl, view.sunR).toFixed(3));
+      style.setProperty("--sun-size", (view.sunR / SKY_LOOK.sunRadius).toFixed(3));
       style.setProperty("--real-sky-stars", moment.stars.toFixed(3));
       style.setProperty("--real-sky-horizon", `${box.horizon.toFixed(1)}px`);
     }
@@ -632,14 +640,17 @@ const RealSky: React.FC<Props> = ({
 };
 
 /** Where the disc is and the card faces, at the clock's time to the millisecond. */
-function viewAt({ times, place, columns, clock }: Inputs) {
+function viewAt({ times, place, columns, clock, sunSize }: Inputs) {
   const t = clock();
   const sun = shownSun(t, times, place);
+  // The sun size prototype (MEL-405), eased between the day's prayers.
+  const sunR = sunRadiusFor(sunScaleAt(t, times, sunSize));
   return {
-    // shownSun lifts the disc at Shuruq.
+    // shownSun lifts the disc at Shuruq. A larger disc grows about it.
     discEl: sun.discEl,
     az: sun.az,
     bearing: viewBearing(t, times, place, columns),
+    sunR,
   };
 }
 

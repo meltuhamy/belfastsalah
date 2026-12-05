@@ -45,7 +45,13 @@ data class SkyMoment(
     val exposure: Double,
     val fajrAge: Double,
     val dusk: Double,
-    val stars: Double
+    val stars: Double,
+    /**
+     * The disc's angular radius: [RealSky.SUN_RADIUS] unless the sun size
+     * prototype (MEL-405, WidgetSunSize) says otherwise. Not in realSky.ts's
+     * moment: the card works it out each frame.
+     */
+    val sunRadius: Double = RealSky.SUN_RADIUS
 )
 
 /**

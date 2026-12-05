@@ -44,8 +44,11 @@ export type SkyScene = {
   horizon: number;
 };
 
-/** Where the card faces and where the disc is, this frame. */
-export type SkyView = { discEl: number; az: number; bearing: number };
+/**
+ * Where the card faces and where the disc is, this frame, and the disc's
+ * angular radius (the sun size prototype, MEL-405; SKY_LOOK's when absent).
+ */
+export type SkyView = { discEl: number; az: number; bearing: number; sunR?: number };
 
 function direction(el: number, az: number, out: Vector3): Vector3 {
   const e = el * RAD;
@@ -367,6 +370,7 @@ export class RealSkyRenderer {
     u.uSkyFade.value = this.fadeMs > 0 ? ease((now - this.skyFadeFrom) / this.fadeMs) : 1;
     u.uAzC.value = view.bearing;
     direction(view.discEl, view.az, u.uDisc.value);
+    u.uSunR.value = view.sunR ?? SKY_LOOK.sunRadius;
     u.uExposure.value = scene.exposure;
     u.uMask.value = this.mask;
     u.uMaskPrev.value = this.maskPrev;

@@ -212,6 +212,17 @@ export function shuruqLift(minutes: number, radius: number = SKY_LOOK.sunRadius)
   return lift * Math.max(0, 1 - (minutes - 1) / 60);
 }
 
+/**
+ * The disc's angular radius at a sun size scale (sunSize.ts, MEL-405). The
+ * disc grows about its centre, which stays where `discEl` puts it: so at
+ * Maghrib, where the usual disc's upper edge meets the horizon, a larger one
+ * sits on the sea with more of itself showing - which is the point of it.
+ * The sky stays lit from the usual sun.
+ */
+export function sunRadiusFor(scale: number): number {
+  return SKY_LOOK.sunRadius * scale;
+}
+
 // ---------------------------------------------------------------------------
 // Which way the card looks.
 

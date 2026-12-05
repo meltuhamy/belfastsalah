@@ -201,6 +201,8 @@ struct WidgetPayload: Codable, Equatable {
      * Gregorian first for a payload written before it.
      */
     var hijriDates: DateOrder = .gregorianFirst
+    /** The sun size prototype (MEL-405); nil for the usual size. */
+    var sunSize: WidgetSunSize? = nil
 
     /** Whether the payload has any Hijri date to show. */
     var hasHijri: Bool { days.contains { $0.dates.contains { $0.hijri != nil } } }
@@ -268,12 +270,30 @@ struct WidgetPayload: Codable, Equatable {
         }
         guard let sky = RealSky.skyTimesFor(times, index: index) else { return nil }
         let at = Int64((now.timeIntervalSince1970 * 1000).rounded(.down))
-        return SeaScene(
-            at: at,
-            moment: RealSky.skyMoment(Double(at), sky, place, RealSky.layoutColumns()),
-            times: sky,
-            place: place
-        )
+        var moment = RealSky.skyMoment(Double(at), sky, place, RealSky.layoutColumns())
+        // The sun size prototype (MEL-405): a bigger or smaller disc about
+        // the same centre (realSky.ts sunRadiusFor); the sky's light is the
+        // usual sun's.
+        if let sunSize {
+            moment.sunRadius = RealSky.sunRadius * sunSize.scaleAt(Double(at), sky)
+        }
+        return SeaScene(at: at, moment: moment, times: sky, place: place)
+    }
+
+    /**
+     * The sun size prototype's scale at this moment (MEL-405): 1 with none,
+     * or with no day to read the prayers' times from.
+     */
+    func sunScaleAt(_ now: Date) -> Double {
+        guard let sunSize, !days.isEmpty else { return 1 }
+        let times = WidgetPayload.calendarSky(days.map(\.sky))
+        let at = Int64((now.timeIntervalSince1970 * 1000).rounded(.down))
+        var index = 0
+        for i in times.indices where !times[i].isEmpty && times[i][0] <= at {
+            index = i
+        }
+        guard let sky = RealSky.skyTimesFor(times, index: index) else { return 1 }
+        return sunSize.scaleAt(Double(at), sky)
     }
 
     /**
@@ -283,11 +303,13 @@ struct WidgetPayload: Codable, Equatable {
      */
     func skyAt(_ now: Date) -> SkyState? {
         guard !days.isEmpty, !skyColours.isEmpty else { return nil }
-        return WidgetSky.at(
+        var sky = WidgetSky.at(
             Int64((now.timeIntervalSince1970 * 1000).rounded(.down)),
             days: days.map(\.sky),
             colours: skyColours
         )
+        if sunSize != nil { sky.sunScale = sunScaleAt(now) }
+        return sky
     }
 
     /** The first prayer still ahead, or nil once the written window runs out. */
@@ -318,6 +340,46 @@ extension WidgetPayload {
         place = try c.decodeIfPresent(Place.self, forKey: .place)
         hijriDates = (hasHijri ? try? c.decode(DateOrder.self, forKey: .hijriDates) : nil)
             ?? .gregorianFirst
+        sunSize = (try? c.decodeIfPresent(WidgetSunSize.self, forKey: .sunSize))?.clamped
+    }
+}
+
+/**
+ * The sun size prototype (MEL-405), from the payload's `sunSize`: the sun's
+ * scale at Shuruq, Duhr, Asr and Maghrib, 1 being its usual size. A port of
+ * `sunScaleAt` in src/lib/sunSize.ts: each prayer's own at its time, eased
+ * (smoothstep) between neighbours, and held before Shuruq and after Maghrib.
+ * Android's `WidgetSunSize`.
+ *
+ * The painted sky scales its bloom by it (`SkyState.sunScale`); Sea scales
+ * the disc's angular radius, and so its glare and its glint
+ * (`SkyMoment.sunRadius`).
+ */
+struct WidgetSunSize: Codable, Equatable {
+    var shuruq: Double = 1
+    var duhr: Double = 1
+    var asr: Double = 1
+    var maghrib: Double = 1
+
+    /** Each scale kept to the app's own range, 0.5 to 4. */
+    var clamped: WidgetSunSize {
+        func one(_ v: Double) -> Double { v.isFinite ? min(4, max(0.5, v)) : 1 }
+        return WidgetSunSize(
+            shuruq: one(shuruq), duhr: one(duhr), asr: one(asr), maghrib: one(maghrib)
+        )
+    }
+
+    func scaleAt(_ now: Double, _ times: SkyTimes) -> Double {
+        let at = [Double(times.shuruq), Double(times.duhr), Double(times.asr), Double(times.maghrib)]
+        let scale = [shuruq, duhr, asr, maghrib]
+        if !(now > at[0]) { return scale[0] }
+        for i in 0..<3 where now <= at[i + 1] {
+            let span = at[i + 1] - at[i]
+            let u = span > 0 ? (now - at[i]) / span : 1
+            let s = u * u * (3 - 2 * u)
+            return scale[i] + (scale[i + 1] - scale[i]) * s
+        }
+        return scale[3]
     }
 }
 
@@ -354,6 +416,8 @@ struct SkyState: Equatable {
      * on Sea only as far as the words can spare (SeaText.dimFor).
      */
     var stripFade: Double = SkyState.stripFade
+    /** The sun size prototype's scale for the painted sun's bloom (MEL-405). */
+    var sunScale: Double = 1
 
     /** The card fades every strip cell but the next to this (PrayerDayCard.css). */
     static let stripFade = 0.6

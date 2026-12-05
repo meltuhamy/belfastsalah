@@ -53,6 +53,15 @@ describe("buildWidgetPayload", () => {
     ]);
   });
 
+  it("Should carry the sun size only when it is not the usual one (MEL-405)", async () => {
+    const usual = (await buildWidgetPayload(settingsWith(), MORNING))!;
+    expect("sunSize" in usual).toBe(false);
+
+    const sunSize = { shuruq: 2.5, duhr: 1, asr: 1.4, maghrib: 2.5 };
+    const larger = (await buildWidgetPayload(settingsWith({ sunSize }), MORNING))!;
+    expect(larger.sunSize).toEqual(sunSize);
+  });
+
   it("Should carry the sky the theme asks for, and where it is seen from", async () => {
     // Sea is a new install's default: the widgets draw the real atmosphere.
     const sea = (await buildWidgetPayload(settingsWith(), MORNING))!;
