@@ -271,11 +271,25 @@ struct WidgetPayload: Codable, Equatable {
         guard let sky = RealSky.skyTimesFor(times, index: index) else { return nil }
         let at = Int64((now.timeIntervalSince1970 * 1000).rounded(.down))
         var moment = RealSky.skyMoment(Double(at), sky, place, RealSky.layoutColumns())
-        // The sun size prototype (MEL-405): a bigger or smaller disc about
-        // the same centre (realSky.ts sunRadiusFor); the sky's light is the
-        // usual sun's.
+        // The sun size prototype (MEL-405): a bigger or smaller disc, placed
+        // so it breaks the horizon at Shuruq and has set at Maghrib; the
+        // sky's light is the usual sun's.
         if let sunSize {
-            moment.sunRadius = RealSky.sunRadius * sunSize.scaleAt(Double(at), sky)
+            let radius = RealSky.sunRadius * sunSize.scaleAt(Double(at), sky)
+            moment = SkyMoment(
+                sun: ShownSun(
+                    el: moment.sun.el,
+                    discEl: RealSky.discElFor(Double(at), sky, el: moment.sun.el, radius: radius),
+                    az: moment.sun.az,
+                    trueEl: moment.sun.trueEl
+                ),
+                bearing: moment.bearing,
+                exposure: moment.exposure,
+                fajrAge: moment.fajrAge,
+                dusk: moment.dusk,
+                stars: moment.stars,
+                sunRadius: radius
+            )
         }
         return SeaScene(at: at, moment: moment, times: sky, place: place)
     }

@@ -12,7 +12,7 @@ import org.robolectric.annotation.Config
 /**
  * The sun size prototype (MEL-405): the payload's `sunSize`, eased between
  * the day's prayers as src/lib/sunSize.ts eases it, and Sea's disc drawn at
- * that size about the same centre.
+ * that size, breaking the horizon at Shuruq and gone at Maghrib.
  */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [35])
@@ -59,8 +59,11 @@ class WidgetSunSizeTest {
         val big = larger.seaAt(noon)!!.moment
         assertEquals(RealSky.SUN_RADIUS, plain.sunRadius, 1e-9)
         assertEquals(RealSky.SUN_RADIUS * 2.5, big.sunRadius, 1e-9)
-        // The same sun, grown about its centre.
-        assertEquals(plain.sun, big.sun)
+        // The sky is lit from the same sun; the disc sits lower by the
+        // difference in radius, so its upper edge still meets the horizon
+        // at Shuruq and Maghrib.
+        assertEquals(plain.sun.el, big.sun.el, 1e-9)
+        assertEquals(plain.sun.discEl - 1.5 * RealSky.SUN_RADIUS, big.sun.discEl, 1e-9)
         assertEquals(2.5, larger.sunScaleAt(noon), 1e-9)
         assertEquals(1.0, usual.sunScaleAt(noon), 1e-9)
     }

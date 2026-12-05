@@ -151,6 +151,15 @@ enum RealSky {
         )
     }
 
+    /**
+     * Where a disc of `radius` is drawn (MEL-405, realSky.ts `discElFor`):
+     * its upper edge breaks the horizon at Shuruq and has gone under it at
+     * Maghrib whatever its size. The sky stays lit from `el`, the usual sun's.
+     */
+    static func discElFor(_ now: Double, _ times: SkyTimes, el: Double, radius: Double) -> Double {
+        el + sunRadius - radius + shuruqLift((now - Double(times.shuruq)) / minute, radius: radius)
+    }
+
     static func shuruqLift(_ minutes: Double, radius: Double = sunRadius) -> Double {
         let lift = 2 * radius + 1
         if !(minutes > 0) { return 0 }

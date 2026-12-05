@@ -212,15 +212,20 @@ export function shuruqLift(minutes: number, radius: number = SKY_LOOK.sunRadius)
   return lift * Math.max(0, 1 - (minutes - 1) / 60);
 }
 
-/**
- * The disc's angular radius at a sun size scale (sunSize.ts, MEL-405). The
- * disc grows about its centre, which stays where `discEl` puts it: so at
- * Maghrib, where the usual disc's upper edge meets the horizon, a larger one
- * sits on the sea with more of itself showing - which is the point of it.
- * The sky stays lit from the usual sun.
- */
+/** The disc's angular radius at a sun size scale (sunSize.ts, MEL-405). */
 export function sunRadiusFor(scale: number): number {
   return SKY_LOOK.sunRadius * scale;
+}
+
+/**
+ * Where a disc of `radius` is drawn (MEL-405): as `discEl` places the usual
+ * one, its upper edge breaks the horizon the second Shuruq comes in and has
+ * gone under it the second Maghrib does, whatever its size - so a larger disc
+ * sits that much lower all day. The sky stays lit from `el`, the usual sun's,
+ * so a size changes nothing but the disc, its glare and its glint.
+ */
+export function discElFor(now: number, times: SkyTimes, el: number, radius: number): number {
+  return el + SKY_LOOK.sunRadius - radius + shuruqLift((now - times.shuruq) / MINUTE, radius);
 }
 
 // ---------------------------------------------------------------------------

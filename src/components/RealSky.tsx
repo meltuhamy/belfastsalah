@@ -24,6 +24,7 @@ import {
   contrastFor,
   contrastOn,
   dimFor,
+  discElFor,
   discShowing,
   giveWayMask,
   haloFor,
@@ -646,8 +647,9 @@ function viewAt({ times, place, columns, clock, sunSize }: Inputs) {
   // The sun size prototype (MEL-405), eased between the day's prayers.
   const sunR = sunRadiusFor(sunScaleAt(t, times, sunSize));
   return {
-    // shownSun lifts the disc at Shuruq. A larger disc grows about it.
-    discEl: sun.discEl,
+    // Lifted at Shuruq as shownSun's own disc is, and placed for its size:
+    // breaking the horizon at Shuruq, gone under it at Maghrib.
+    discEl: discElFor(t, times, sun.el, sunR),
     az: sun.az,
     bearing: viewBearing(t, times, place, columns),
     sunR,

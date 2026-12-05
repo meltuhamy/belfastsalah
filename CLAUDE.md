@@ -757,9 +757,12 @@ was built from - `__APP_COMMIT__`, defined in `vite.config.ts` from
   it too; `?sun=<preset>` on a link shows a preset on the preview alone.
   `src/lib/sunSize.ts` eases between the prayers (`sunScaleAt`). The Sky
   card scales its bloom and rays (`--sun-size`); Sea scales the disc's
-  angular radius about its centre (`sunRadiusFor`), so at Maghrib a big sun
-  sits half set on the sea, and the shader's glare and glint follow the
-  radius. The payload carries `sunSize` only when it is not 1 everywhere,
+  angular radius (`sunRadiusFor`) and places it (`discElFor`) so that at
+  every size its upper edge breaks the horizon the second Shuruq comes in
+  and has gone the second Maghrib does - a big sun just rises and sets more
+  slowly. The shader's glint and glare follow the radius, and the glare
+  only shows as far as the disc is up, so nothing of the sun is left in the
+  sky after Maghrib. The payload carries `sunSize` only when it is not 1 everywhere,
   and the widgets port the easing (`WidgetSunSize` on both phones):
   `SkyState.sunScale` / `sunDp` for the painted sky, `SkyMoment.sunRadius`
   for Sea. `e2e/sun-size.spec.ts`.

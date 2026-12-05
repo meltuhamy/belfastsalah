@@ -106,7 +106,10 @@ vec3 sunLight(vec3 rd, vec3 trans) {
   float edge = (uDegPx * PI / 180.0) / sr;
   float limb = 1.0 - 0.6 * (1.0 - sqrt(max(0.0, 1.0 - r * r)));
   float disc = (1.0 - smoothstep(1.0 - edge, 1.0 + edge, r)) * limb;
-  return trans * SUN_I * (2.0 * disc + uBloom * (0.06 * exp(-pow(ang / (sr * 2.2), 2.0)) + 0.006 * exp(-ang / (sr * 7.0))));
+  /* The glare goes with the disc: as much of it as the share of the disc above the horizon, so the sky has no sun in
+     it once the disc has set at Maghrib, nor before it breaks the horizon at Shuruq (MEL-405). */
+  float up = clamp((asin(clamp(uDisc.y, -1.0, 1.0)) * 180.0 / PI + uSunR) / (2.0 * uSunR), 0.0, 1.0);
+  return trans * SUN_I * (2.0 * disc + up * uBloom * (0.06 * exp(-pow(ang / (sr * 2.2), 2.0)) + 0.006 * exp(-ang / (sr * 7.0))));
 }
 
 /* 8-bit RGBM: exposure-scaled radiance up to 8. */

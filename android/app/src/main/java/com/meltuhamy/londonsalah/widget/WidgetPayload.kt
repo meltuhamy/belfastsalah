@@ -183,11 +183,15 @@ data class WidgetPayload(
         val columns = RealSky.layoutColumns()
         val now = nowMillis.toDouble()
         val usual = RealSky.skyMoment(now, sky, place, columns)
-        // The sun size prototype (MEL-405): a bigger or smaller disc about
-        // the same centre (realSky.ts sunRadiusFor); the sky's light is the
-        // usual sun's.
+        // The sun size prototype (MEL-405): a bigger or smaller disc, placed
+        // so it breaks the horizon at Shuruq and has set at Maghrib; the
+        // sky's light is the usual sun's.
         val moment = sunSize?.let { size ->
-            usual.copy(sunRadius = RealSky.SUN_RADIUS * size.scaleAt(now, sky))
+            val radius = RealSky.SUN_RADIUS * size.scaleAt(now, sky)
+            usual.copy(
+                sun = usual.sun.copy(discEl = RealSky.discElFor(now, sky, usual.sun.el, radius)),
+                sunRadius = radius
+            )
         } ?: usual
         return SeaScene(
             at = nowMillis,

@@ -141,6 +141,14 @@ object RealSky {
     }
 
     /**
+     * Where a disc of `radius` is drawn (MEL-405, realSky.ts `discElFor`):
+     * its upper edge breaks the horizon at Shuruq and has gone under it at
+     * Maghrib whatever its size. The sky stays lit from `el`, the usual sun's.
+     */
+    fun discElFor(now: Double, times: SkyTimes, el: Double, radius: Double): Double =
+        el + SUN_RADIUS - radius + shuruqLift((now - times.shuruq) / MINUTE, radius)
+
+    /**
      * How far the disc is lifted in the hour after Shuruq, so it clears the
      * horizon line rather than sitting in it.
      */

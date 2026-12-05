@@ -8,7 +8,19 @@ import {
   sanitizeSunSize,
   sunScaleAt,
 } from "./sunSize";
-import { discShowing, SKY_LOOK, sunRadiusFor } from "./realSky";
+import {
+  SKY_LOOK,
+  SKY_PLACES,
+  SkyTimes,
+  discElFor,
+  discShowing,
+  shownSun,
+  skyTimesFor,
+  sunRadiusFor,
+} from "./realSky";
+import { AsrMethod, PrayerDayTimes, PrayerLocation, createPrayerTimes } from "./PrayerTimes";
+import { timetableZoneFor } from "./PrayerTimeData";
+import { shiftZonedDay } from "./timeZone";
 import { migrateSettings } from "./settings";
 
 const HOUR = 3_600_000;
@@ -67,11 +79,47 @@ describe("sun size settings", () => {
 });
 
 describe("Sea's disc at another size", () => {
-  it("grows about its centre, so more of it shows at Maghrib", () => {
-    // At Maghrib the usual disc's upper edge is on the horizon.
-    const discEl = -SKY_LOOK.sunRadius;
-    expect(discShowing(discEl, sunRadiusFor(1))).toBeCloseTo(0);
-    expect(discShowing(discEl, sunRadiusFor(2))).toBeCloseTo(0.25);
-    expect(discShowing(discEl, sunRadiusFor(4))).toBeCloseTo(0.375);
+  const MINUTE = 60_000;
+
+  async function londonTimes(iso: string): Promise<SkyTimes> {
+    const prayerTimes = createPrayerTimes(PrayerLocation.London, AsrMethod.Shafi);
+    const zone = timetableZoneFor(PrayerLocation.London);
+    const midday = new Date(`${iso}T12:00:00Z`);
+    const [y, t, n] = await Promise.all([
+      prayerTimes.getDay(shiftZonedDay(midday, zone, -1)),
+      prayerTimes.getDay(midday),
+      prayerTimes.getDay(shiftZonedDay(midday, zone, 1)),
+    ]);
+    return skyTimesFor(y as PrayerDayTimes, t, n);
+  }
+
+  const showing = (at: number, day: SkyTimes, scale: number) => {
+    const radius = sunRadiusFor(scale);
+    const sun = shownSun(at, day, SKY_PLACES[PrayerLocation.London]);
+    return discShowing(discElFor(at, day, sun.el, radius), radius);
+  };
+
+  it("is where it always was at the usual size", async () => {
+    const day = await londonTimes("2026-02-15");
+    for (const at of [day.shuruq + 30 * MINUTE, day.duhr, day.maghrib - 5 * MINUTE]) {
+      const sun = shownSun(at, day, SKY_PLACES[PrayerLocation.London]);
+      expect(discElFor(at, day, sun.el, SKY_LOOK.sunRadius)).toBeCloseTo(sun.discEl, 9);
+    }
   });
+
+  for (const iso of ["2026-02-15", "2026-06-21", "2026-12-21"]) {
+    it(`breaks the horizon at Shuruq and has gone at Maghrib, at every size (${iso})`, async () => {
+      const day = await londonTimes(iso);
+      for (const scale of [0.5, 1, 2.5, 4]) {
+        // Not a sliver of it before Shuruq, nor after Maghrib.
+        expect(showing(day.shuruq - 1000, day, scale)).toBe(0);
+        expect(showing(day.shuruq, day, scale)).toBeCloseTo(0, 6);
+        expect(showing(day.maghrib, day, scale)).toBeCloseTo(0, 6);
+        expect(showing(day.maghrib + 1000, day, scale)).toBe(0);
+        // Some of it just after Shuruq and just before Maghrib.
+        expect(showing(day.shuruq + 20_000, day, scale)).toBeGreaterThan(0);
+        expect(showing(day.maghrib - 60_000, day, scale)).toBeGreaterThan(0);
+      }
+    });
+  }
 });
