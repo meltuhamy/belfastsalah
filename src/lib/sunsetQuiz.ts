@@ -78,6 +78,11 @@ export type QuizRun = {
   queue: string[];
   index: number;
   answers: Record<string, boolean>;
+  /**
+   * Side by side: how many play at once, from `index`; missing is one at a
+   * time. A card left unanswered when its screen is done is a no.
+   */
+  per?: number;
 };
 
 export type QuizState = { phase: "setup" } | QuizRun;
@@ -85,6 +90,41 @@ export type QuizState = { phase: "setup" } | QuizRun;
 export function startQuiz(ids: ReadonlyArray<string>, round: number, seed: number): QuizState {
   if (ids.length === 0) return { phase: "setup" };
   return { phase: "playing", round, queue: shuffled(ids, seed), index: 0, answers: {} };
+}
+
+/** At most this many skies side by side: each is a WebGL context of its own. */
+export const MAX_SIDE_BY_SIDE = 8;
+
+/** As many screens as `max` needs, shared out evenly: 20 is 7, 7 and 6. */
+export function perScreen(count: number, max = MAX_SIDE_BY_SIDE): number {
+  return Math.ceil(count / Math.max(1, Math.ceil(count / max)));
+}
+
+/** Every option side by side, a screen of them at a time. */
+export function startSideBySide(ids: ReadonlyArray<string>, round: number, seed: number): QuizState {
+  const quiz = startQuiz(ids, round, seed);
+  return quiz.phase === "setup" ? quiz : { ...quiz, per: perScreen(ids.length) };
+}
+
+/** The options on screen: one, or a screen of them side by side. */
+export function onScreen(state: QuizState): string[] {
+  if (state.phase !== "playing") return [];
+  return state.queue.slice(state.index, state.index + (state.per ?? 1));
+}
+
+/** Side by side: keep one or drop it, before moving on. */
+export function mark(state: QuizState, id: string, yes: boolean): QuizState {
+  if (state.phase !== "playing" || !onScreen(state).includes(id)) return state;
+  return { ...state, answers: { ...state.answers, [id]: yes } };
+}
+
+/** Side by side: the next screen, the unanswered on this one a no. */
+export function nextScreen(state: QuizState): QuizState {
+  if (state.phase !== "playing") return state;
+  const answers = { ...state.answers };
+  for (const id of onScreen(state)) answers[id] = answers[id] === true;
+  const index = Math.min(state.queue.length, state.index + (state.per ?? 1));
+  return { ...state, answers, index, phase: index >= state.queue.length ? "results" : "playing" };
 }
 
 export function answer(state: QuizState, yes: boolean): QuizState {
@@ -98,7 +138,7 @@ export function answer(state: QuizState, yes: boolean): QuizState {
 /** Back to the option before, its answer kept until it is answered again. */
 export function back(state: QuizState): QuizState {
   if (state.phase === "setup" || state.index === 0) return state;
-  return { ...state, phase: "playing", index: state.index - 1 };
+  return { ...state, phase: "playing", index: Math.max(0, state.index - (state.per ?? 1)) };
 }
 
 /** The yeses, in the order they were shown. */
@@ -141,7 +181,15 @@ export function sanitizeQuiz(raw: unknown): QuizState {
     return { phase: "setup" };
   }
   const phase = s.index >= s.queue.length ? "results" : s.phase;
-  return { phase, round: typeof s.round === "number" ? s.round : 1, queue: s.queue, index: s.index, answers: s.answers };
+  const per = typeof s.per === "number" && s.per >= 1 ? Math.min(MAX_SIDE_BY_SIDE, Math.floor(s.per)) : undefined;
+  return {
+    phase,
+    round: typeof s.round === "number" ? s.round : 1,
+    queue: s.queue,
+    index: s.index,
+    answers: s.answers,
+    ...(per == null ? {} : { per }),
+  };
 }
 
 /** Where a clip starts and ends about Maghrib: ten seconds before the sink, twenty after. */

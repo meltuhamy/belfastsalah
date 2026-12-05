@@ -777,8 +777,12 @@ was built from - `__APP_COMMIT__`, defined in `vite.config.ts` from
 - **Sunset quiz** (`/settings/debug/sunset-quiz`, `SunsetQuizPage`,
   logic in `src/lib/sunsetQuiz.ts`): every Maghrib size crossed with every
   way of sinking, each over 5 minutes, played unnamed and shuffled on the day
-  card on a Ramadan evening (25 February 2027), answered yes or no. The
-  yeses are a shortlist that can be quizzed again; "Use this" saves the pick.
+  card on a Ramadan evening (25 February 2027). Side by side by default:
+  every card on one clock, lettered, a tap keeping one, at most
+  `MAX_SIDE_BY_SIDE` (8) a screen since each Sea sky is a WebGL context of its
+  own (a phone shows them two across, zoomed to half). Or one at a time,
+  answered yes or no. What is kept is a shortlist that can be quizzed again;
+  "Use this" saves the pick.
   The quiz is kept in localStorage (`sunsetQuiz.state`), so a reload carries
   on. `usePreviewTimes` (src/lib) is shared with the day card preview.
   `e2e/sunset-quiz.spec.ts`.

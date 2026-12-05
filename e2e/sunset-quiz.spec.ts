@@ -17,6 +17,7 @@ test.beforeEach(async ({ page }) => {
 
 test("plays each sunset, keeps the yeses and uses the pick", async ({ page }) => {
   await expect(page.getByTestId("sunset-quiz-setup")).toBeVisible();
+  await page.getByTestId("sunset-quiz-mode-one").click();
   // Two sunsets: Huge, sinking steadily or plunging.
   for (const size of ["normal", "large", "larger", "rising-setting"]) {
     await page.getByTestId(`sunset-quiz-size-${size}`).click();
@@ -54,6 +55,7 @@ test("plays each sunset, keeps the yeses and uses the pick", async ({ page }) =>
 });
 
 test("a reload carries on, and the shortlist can be quizzed again", async ({ page }) => {
+  await page.getByTestId("sunset-quiz-mode-one").click();
   await page.getByTestId("sunset-quiz-start").click();
   await expect(page.getByTestId("sunset-quiz-progress")).toHaveText("Sunset 1 of 20");
   for (let i = 0; i < 3; i++) await page.getByTestId("sunset-quiz-yes").click();
@@ -67,4 +69,32 @@ test("a reload carries on, and the shortlist can be quizzed again", async ({ pag
 
   await page.getByTestId("sunset-quiz-again").click();
   await expect(page.getByTestId("sunset-quiz-progress")).toHaveText("Round 2 · Sunset 1 of 3");
+});
+
+test("side by side, a screen at a time on one clock, keeps the cards tapped", async ({ page }) => {
+  // Twenty sunsets: three screens of seven, seven and six.
+  await expect(page.getByTestId("sunset-quiz-mode-grid")).toHaveAttribute("aria-pressed", "true");
+  await page.getByTestId("sunset-quiz-start").click();
+  await expect(page.getByTestId("sunset-quiz-progress")).toContainText("Sunsets 1–7 of 20");
+  const cards = page.getByTestId("sunset-quiz-grid").locator(".PrayerDayCard");
+  await expect(cards).toHaveCount(7);
+  await expect(page.getByTestId("sunset-quiz-clock")).toHaveText(/^−[45]:\d\d$/);
+
+  const kept = await page.getByTestId("sunset-quiz-cell-3").getAttribute("data-option");
+  await page.getByTestId("sunset-quiz-cell-3").click();
+  await expect(page.getByTestId("sunset-quiz-cell-3")).toHaveAttribute("aria-pressed", "true");
+  // A second tap drops it, a third keeps it again.
+  await page.getByTestId("sunset-quiz-cell-3").click();
+  await expect(page.getByTestId("sunset-quiz-next")).toHaveText("Next screen (0 kept)");
+  await page.getByTestId("sunset-quiz-cell-3").click();
+  await expect(page.getByTestId("sunset-quiz-next")).toHaveText("Next screen (1 kept)");
+  await page.getByTestId("sunset-quiz-next").click();
+  await expect(page.getByTestId("sunset-quiz-progress")).toContainText("Sunsets 8–14 of 20");
+  await page.getByTestId("sunset-quiz-next").click();
+  await expect(cards).toHaveCount(6);
+  await expect(page.getByTestId("sunset-quiz-next")).toHaveText("See the shortlist (0 kept)");
+  await page.getByTestId("sunset-quiz-next").click();
+
+  await expect(page.getByTestId("sunset-quiz-results")).toContainText("Your pick");
+  await expect(page.getByTestId(`sunset-quiz-pick-${kept}`)).toBeVisible();
 });

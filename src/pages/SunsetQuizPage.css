@@ -117,3 +117,72 @@
 .SunsetQuiz[data-testid="sunset-quiz-results"] {
   margin-top: 16px;
 }
+
+/*
+  Side by side: as many cards across as fit at the card's own width, or on a
+  phone two across, each card zoomed to half: its percentages resolve in the
+  column's own pixels, so it is laid out at twice the column's width - the
+  card a phone shows, only smaller.
+*/
+.SunsetQuiz__wide {
+  max-width: 1600px;
+  margin: 0 auto;
+}
+
+.SunsetQuiz__wide > .DayCardPreview {
+  max-width: 640px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.SunsetQuiz__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(390px, 1fr));
+  gap: 12px 0;
+  margin: 8px 0 12px;
+}
+
+.SunsetQuiz__cell {
+  display: block;
+  min-width: 0;
+  padding: 0 0 6px;
+  border: 0;
+  border-radius: 28px;
+  outline: 3px solid transparent;
+  outline-offset: -3px;
+  background: transparent;
+  color: var(--ion-text-color, #000);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.SunsetQuiz__cell--kept {
+  outline-color: var(--ion-color-primary);
+}
+
+.SunsetQuiz__letter {
+  display: block;
+  text-align: center;
+  font-size: calc(20px * var(--text-scale, 1));
+  font-weight: 600;
+}
+
+.SunsetQuiz__cell--kept .SunsetQuiz__letter {
+  color: var(--ion-color-primary);
+}
+
+.SunsetQuiz__key {
+  margin: 6px 0 0;
+  padding-left: 1.2em;
+}
+
+@media (max-width: 719px) {
+  .SunsetQuiz__grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .SunsetQuiz__cell-card {
+    zoom: 0.5;
+  }
+}

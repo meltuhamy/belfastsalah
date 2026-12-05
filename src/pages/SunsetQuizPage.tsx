@@ -13,21 +13,27 @@ import CenteredMaxWidthContainer from "../components/CenteredMaxWidthContainer";
 import { AsrMethod, Prayer, PrayerLocation, createPrayerTimes } from "../lib/PrayerTimes";
 import { locationNames, timetableZoneFor } from "../lib/PrayerTimeData";
 import { SettingsOverride, useSettings } from "../lib/useSettings";
-import { getDefaultSettings } from "../lib/settings";
+import { AppSettings, getDefaultSettings } from "../lib/settings";
 import { usePublishThemePreview } from "../lib/themePreview";
 import { zonedTime } from "../lib/timeZone";
 import { PreviewClock, clockNow, frameMs, jumpedTo, withSpeed } from "../lib/previewClock";
-import { usePreviewTimes } from "../lib/usePreviewTimes";
+import { PreviewTimes, usePreviewTimes } from "../lib/usePreviewTimes";
 import { sameSunSize } from "../lib/sunSize";
 import { SUN_SINK_EASES, SunSinkEase, sanitizeSunSink } from "../lib/sunSink";
 import {
   CLIP_LEAD_MS,
   CLIP_TAIL_MS,
+  MAX_SIDE_BY_SIDE,
   QUIZ_SIZES,
   QuizOption,
   QuizState,
   answer,
   back,
+  mark,
+  nextScreen,
+  onScreen,
+  perScreen,
+  startSideBySide,
   quizOption,
   quizOptions,
   quizSizeLabel,
@@ -50,13 +56,20 @@ const LOCATIONS = [PrayerLocation.London, PrayerLocation.Belfast, PrayerLocation
 const RAMADAN_DAY = { year: 2027, month: 2, day: 25 };
 const QUIZ_SPEEDS = [1, 2, 5, 10];
 
-type Setup = { sizes: string[]; eases: SunSinkEase[]; location: PrayerLocation; speed: number };
+type Setup = {
+  sizes: string[];
+  eases: SunSinkEase[];
+  location: PrayerLocation;
+  speed: number;
+  sideBySide: boolean;
+};
 
 const DEFAULT_SETUP: Setup = {
   sizes: [...QUIZ_SIZES],
   eases: SUN_SINK_EASES.map((e) => e.id),
   location: PrayerLocation.London,
   speed: 5,
+  sideBySide: true,
 };
 
 function load<T>(key: string, fallback: T, make: (raw: unknown) => T): T {
@@ -89,6 +102,7 @@ function sanitizeSetup(raw: unknown): Setup {
       ? (s.location as PrayerLocation)
       : DEFAULT_SETUP.location,
     speed: QUIZ_SPEEDS.includes(s.speed as number) ? (s.speed as number) : DEFAULT_SETUP.speed,
+    sideBySide: typeof s.sideBySide === "boolean" ? s.sideBySide : DEFAULT_SETUP.sideBySide,
   };
 }
 
@@ -175,26 +189,22 @@ const Chips = <T extends string | number>({
 const toggled = <T,>(list: ReadonlyArray<T>, id: T): T[] =>
   list.includes(id) ? list.filter((x) => x !== id) : [...list, id];
 
-/** One option, playing on the card. */
-const QuizPlayer: React.FC<{
-  option: QuizOption;
-  location: PrayerLocation;
-  maghrib: number;
-  speed: number;
-  onSpeed: (speed: number) => void;
-}> = ({ option, location, maghrib, speed, onSpeed }) => {
-  const [settings] = useSettings();
+/**
+ * The clip's clock, shared by every card on screen: from ten seconds before
+ * the sink to twenty after Maghrib, holding on its last moment once played.
+ * A new clip (`clip`) starts from the beginning.
+ */
+function useClipClock(maghrib: number, speed: number, clip: string) {
   const start = maghrib - CLIP_LEAD_MS;
   const end = maghrib + CLIP_TAIL_MS;
   const [clock, setClock] = useState<PreviewClock>(() => ({ at: start, from: performance.now(), speed }));
   const [, redraw] = useReducer((n: number) => n + 1, 0);
 
-  // A new option, or a new place, starts its clip from the beginning.
   useEffect(() => {
     setClock({ at: start, from: performance.now(), speed });
     // Only on a new clip: a change of speed carries on from where it is.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [option.id, start]);
+  }, [clip, start]);
 
   useEffect(() => {
     setClock((c) => withSpeed(c, speed, performance.now()));
@@ -207,7 +217,6 @@ const QuizPlayer: React.FC<{
     return () => window.clearInterval(timer);
   }, [clock.speed]);
 
-  // The clip holds on its last moment once it has played.
   const clockRef = useRef(clock);
   clockRef.current = clock;
   const endRef = useRef(end);
@@ -217,21 +226,31 @@ const QuizPlayer: React.FC<{
     []
   );
   const nowMs = Math.min(end, clockNow(clock, performance.now()));
+  return {
+    start,
+    nowMs,
+    readClock,
+    jumpTo: (at: number) => setClock((c) => jumpedTo(c, at, performance.now())),
+  };
+}
+
+/** The clips being played, one or side by side, on one clock. */
+const QuizPlayer: React.FC<{
+  options: QuizOption[];
+  location: PrayerLocation;
+  maghrib: number;
+  speed: number;
+  onSpeed: (speed: number) => void;
+  /** Side by side: a tap on a card keeps it, or drops it again. */
+  marks?: { kept: (id: string) => boolean | undefined; onMark: (id: string, yes: boolean) => void };
+}> = ({ options, location, maghrib, speed, onSpeed, marks }) => {
+  const [settings] = useSettings();
+  const clip = options.map((o) => o.id).join(",");
+  const { start, nowMs, readClock, jumpTo } = useClipClock(maghrib, speed, clip);
   const now = new Date(Math.floor(nowMs));
   const times = usePreviewTimes(location, AsrMethod.Shafi, nowMs);
   const zone = timetableZoneFor(location);
-
-  const override = useMemo(
-    () => ({
-      ...(settings ?? getDefaultSettings()),
-      location,
-      theme: "skyV2" as const,
-      asrMethod: AsrMethod.Shafi,
-      sunSize: option.size.size,
-      sunSink: option.sink,
-    }),
-    [settings, location, option]
-  );
+  const base = settings ?? getDefaultSettings();
 
   usePublishThemePreview({
     theme: "skyV2",
@@ -241,22 +260,44 @@ const QuizPlayer: React.FC<{
     now,
   });
 
-  const jumpTo = (at: number) => setClock((c) => jumpedTo(c, at, performance.now()));
+  const card = (option: QuizOption) => (
+    <QuizCard
+      key={`${location}-${option.id}`}
+      option={option}
+      base={base}
+      location={location}
+      times={times}
+      now={now}
+      clock={readClock}
+    />
+  );
 
   return (
     <>
-      <div data-testid="sunset-quiz-card">
-        <SettingsOverride.Provider value={override}>
-          <PrayerDayCard
-            key={`${location}-${option.id}`}
-            today={times?.today ?? null}
-            prev={times?.prev ?? null}
-            next={times?.next ?? null}
-            now={now}
-            clock={readClock}
-          />
-        </SettingsOverride.Provider>
-      </div>
+      {marks == null ? (
+        <div data-testid="sunset-quiz-card">{options.map(card)}</div>
+      ) : (
+        <div className="SunsetQuiz__grid" data-testid="sunset-quiz-grid">
+          {options.map((o, i) => {
+            const kept = marks.kept(o.id);
+            return (
+              <button
+                type="button"
+                key={o.id}
+                className={`SunsetQuiz__cell${kept ? " SunsetQuiz__cell--kept" : ""}`}
+                aria-pressed={kept === true}
+                aria-label={`Sunset ${String.fromCharCode(65 + i)}${kept ? ", kept" : ""}`}
+                data-testid={`sunset-quiz-cell-${i}`}
+                data-option={o.id}
+                onClick={() => marks.onMark(o.id, !kept)}
+              >
+                <div className="SunsetQuiz__cell-card">{card(o)}</div>
+                <span className="SunsetQuiz__letter">{String.fromCharCode(65 + i)}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
       <div className="SunsetQuiz__clip">
         <span className="SunsetQuiz__to-maghrib" data-testid="sunset-quiz-clock">
           {toMaghrib(nowMs, maghrib)}
@@ -279,6 +320,39 @@ const QuizPlayer: React.FC<{
         onToggle={onSpeed}
       />
     </>
+  );
+};
+
+/** One option's day card, on the clip's clock. */
+const QuizCard: React.FC<{
+  option: QuizOption;
+  base: AppSettings;
+  location: PrayerLocation;
+  times: PreviewTimes | null;
+  now: Date;
+  clock: () => number;
+}> = ({ option, base, location, times, now, clock }) => {
+  const override = useMemo(
+    () => ({
+      ...base,
+      location,
+      theme: "skyV2" as const,
+      asrMethod: AsrMethod.Shafi,
+      sunSize: option.size.size,
+      sunSink: option.sink,
+    }),
+    [base, location, option]
+  );
+  return (
+    <SettingsOverride.Provider value={override}>
+      <PrayerDayCard
+        today={times?.today ?? null}
+        prev={times?.prev ?? null}
+        next={times?.next ?? null}
+        now={now}
+        clock={clock}
+      />
+    </SettingsOverride.Provider>
   );
 };
 
@@ -308,7 +382,15 @@ const SunsetQuizPage: React.FC = () => {
   };
 
   const options = quizOptions(setup.sizes, setup.eases);
-  const current = quiz.phase === "playing" ? quizOption(quiz.queue[quiz.index]) : null;
+  const sideBySide = quiz.phase === "playing" && quiz.per != null;
+  const current = quiz.phase === "playing" && !sideBySide ? quizOption(quiz.queue[quiz.index]) : null;
+  const screen = sideBySide
+    ? onScreen(quiz)
+        .map(quizOption)
+        .filter((o): o is QuizOption => o != null)
+    : [];
+  const begin = (ids: ReadonlyArray<string>, round: number) =>
+    setQuiz((setup.sideBySide ? startSideBySide : startQuiz)(ids, round, Date.now()));
   const picked = shortlist(quiz).map(quizOption).filter((o): o is QuizOption => o != null);
   const counts = tally(quiz);
 
@@ -323,15 +405,73 @@ const SunsetQuizPage: React.FC = () => {
         </IonToolbar>
       </IonHeader>
       <IonContent>
+        {quiz.phase === "playing" && sideBySide && (
+          <div data-testid="sunset-quiz-playing" className="SunsetQuiz__wide">
+            <p className="SunsetQuiz__progress" data-testid="sunset-quiz-progress">
+              {quiz.round > 1 ? `Round ${quiz.round} · ` : ""}
+              {screen.length === quiz.queue.length
+                ? `All ${quiz.queue.length} sunsets`
+                : `Sunsets ${quiz.index + 1}–${quiz.index + screen.length} of ${quiz.queue.length}`}
+              {" · "}tap a card to keep it
+            </p>
+            {maghrib != null && (
+              <QuizPlayer
+                options={screen}
+                location={setup.location}
+                maghrib={maghrib}
+                speed={setup.speed}
+                onSpeed={(speed) => setSetup({ ...setup, speed })}
+                marks={{
+                  kept: (id) => quiz.answers[id],
+                  onMark: (id, yes) => setQuiz(mark(quiz, id, yes)),
+                }}
+              />
+            )}
+            <div className="DayCardPreview SunsetQuiz">
+              <button
+                type="button"
+                className="SunsetQuiz__primary"
+                data-testid="sunset-quiz-next"
+                onClick={() => setQuiz(nextScreen(quiz))}
+              >
+                {quiz.index + screen.length >= quiz.queue.length ? "See the shortlist" : "Next screen"} (
+                {screen.filter((o) => quiz.answers[o.id] === true).length} kept)
+              </button>
+              <button type="button" disabled={quiz.index === 0} onClick={() => setQuiz(back(quiz))}>
+                Back a screen
+              </button>
+              <details className="DayCardPreview__note">
+                <summary>Which is which?</summary>
+                <ul className="SunsetQuiz__key" data-testid="sunset-quiz-key">
+                  {screen.map((o, i) => (
+                    <li key={o.id}>
+                      {String.fromCharCode(65 + i)}: {o.label}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            </div>
+          </div>
+        )}
         <CenteredMaxWidthContainer>
           {quiz.phase === "setup" && (
             <div className="DayCardPreview SunsetQuiz" data-testid="sunset-quiz-setup">
               <p>
-                Each way the sun could set on Sea plays on the day card, one at a time, over the
-                five minutes before Maghrib, on a Ramadan evening. They come in a shuffled order
-                without their names. Answer yes to keep one on your shortlist, then quiz the
-                shortlist again until one is left.
+                Each way the sun could set on Sea plays on the day card over the five minutes
+                before Maghrib, on a Ramadan evening: side by side on one clock, or one at a time.
+                They come in a shuffled order without their names. Answer yes to keep one on your
+                shortlist, then quiz the shortlist again until one is left.
               </p>
+              <Chips
+                legend="Show them"
+                testid="sunset-quiz-mode"
+                items={[
+                  { id: "grid", label: "Side by side" },
+                  { id: "one", label: "One at a time" },
+                ]}
+                chosen={(id) => (id === "grid") === setup.sideBySide}
+                onToggle={(id) => setSetup({ ...setup, sideBySide: id === "grid" })}
+              />
               <Chips
                 legend="Sun sizes"
                 testid="sunset-quiz-size"
@@ -353,12 +493,19 @@ const SunsetQuizPage: React.FC = () => {
                 chosen={(l) => l === setup.location}
                 onToggle={(l) => setSetup({ ...setup, location: l })}
               />
+              {setup.sideBySide && options.length > MAX_SIDE_BY_SIDE && (
+                <p className="DayCardPreview__note">
+                  At most {MAX_SIDE_BY_SIDE} play at once, each sky being drawn on its own, so these
+                  come in {Math.ceil(options.length / perScreen(options.length))} screens of{" "}
+                  {perScreen(options.length)} or fewer.
+                </p>
+              )}
               <button
                 type="button"
                 className="SunsetQuiz__primary"
                 disabled={options.length === 0}
                 data-testid="sunset-quiz-start"
-                onClick={() => setQuiz(startQuiz(options, 1, Date.now()))}
+                onClick={() => begin(options, 1)}
               >
                 Start: {options.length} sunsets
               </button>
@@ -373,7 +520,7 @@ const SunsetQuizPage: React.FC = () => {
               </p>
               {maghrib != null && (
                 <QuizPlayer
-                  option={current}
+                  options={[current]}
                   location={setup.location}
                   maghrib={maghrib}
                   speed={setup.speed}
@@ -480,7 +627,7 @@ const SunsetQuizPage: React.FC = () => {
                   type="button"
                   className="SunsetQuiz__primary"
                   data-testid="sunset-quiz-again"
-                  onClick={() => setQuiz(startQuiz(shortlist(quiz), quiz.round + 1, Date.now()))}
+                  onClick={() => begin(shortlist(quiz), quiz.round + 1)}
                 >
                   Quiz these {picked.length} again
                 </button>

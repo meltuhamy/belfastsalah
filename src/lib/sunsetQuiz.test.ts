@@ -10,6 +10,11 @@ import {
   shuffled,
   startQuiz,
   tally,
+  perScreen,
+  startSideBySide,
+  onScreen,
+  mark,
+  nextScreen,
 } from "./sunsetQuiz";
 
 describe("the sunset quiz", () => {
@@ -77,5 +82,34 @@ describe("the sunset quiz", () => {
     const quiz = answer(startQuiz(["huge-plunge", "large-steady"], 1, 1), true);
     expect(sanitizeQuiz(JSON.parse(JSON.stringify(quiz)))).toEqual(quiz);
     expect(sanitizeQuiz({ ...quiz, index: 2 }).phase).toBe("results");
+  });
+});
+
+describe("side by side", () => {
+  it("shares the options out over as few screens of at most eight as it can", () => {
+    expect(perScreen(20)).toBe(7);
+    expect(perScreen(8)).toBe(8);
+    expect(perScreen(9)).toBe(5);
+    expect(perScreen(3)).toBe(3);
+  });
+
+  it("keeps the marked ones, a screen at a time, the rest a no", () => {
+    let quiz = startSideBySide(quizOptions(), 1, 5);
+    if (quiz.phase === "setup") throw new Error("not started");
+    expect(onScreen(quiz)).toHaveLength(7);
+    const [a, b] = onScreen(quiz);
+    quiz = mark(quiz, a, true);
+    quiz = mark(quiz, b, true);
+    quiz = mark(quiz, b, false);
+    quiz = nextScreen(quiz);
+    expect(quiz.phase === "playing" && quiz.index).toBe(7);
+    expect(mark(quiz, a, false)).toBe(quiz);
+    quiz = back(quiz);
+    expect(onScreen(quiz)[0]).toBe(a);
+    quiz = nextScreen(nextScreen(nextScreen(quiz)));
+    expect(quiz.phase).toBe("results");
+    expect(shortlist(quiz)).toEqual([a]);
+    expect(tally(quiz).sizes.reduce((n, r) => n + r.of, 0)).toBe(20);
+    expect(sanitizeQuiz(JSON.parse(JSON.stringify(quiz)))).toEqual(quiz);
   });
 });
