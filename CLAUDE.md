@@ -766,6 +766,14 @@ was built from - `__APP_COMMIT__`, defined in `vite.config.ts` from
   and the widgets port the easing (`WidgetSunSize` on both phones):
   `SkyState.sunScale` / `sunDp` for the painted sky, `SkyMoment.sunRadius`
   for Sea. `e2e/sun-size.spec.ts`.
+- **Sunset on Sea** (MEL-405, a prototype, `src/lib/sunSink.ts`): under the
+  sun size, how the disc sets - kept wholly above the sea through the
+  afternoon (`maghribLift`, growing as the square of the time from Duhr so
+  the disc never goes back up), then sinking over the last 10 s to 5 min
+  (default 1 min), smooth, steady, plunge or linger, gone the second Maghrib
+  comes in. Saved as `settings.sunSink`; `?sink=60&ease=plunge` (or
+  `sink=off`) on a link. The card only: a widget cannot animate, and keeps
+  the timetable path.
 
 ## Prayer reminders
 

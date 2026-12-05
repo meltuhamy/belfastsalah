@@ -45,6 +45,7 @@ import StarField from "./StarField";
 import LensFlare from "./LensFlare";
 import { RAY_LAYERS } from "../lib/sunRays";
 import { SunSize, sunScaleAt } from "../lib/sunSize";
+import { SunSink, sanitizeSunSink } from "../lib/sunSink";
 import "./RealSky.css";
 
 type Box = { left: number; top: number; right: number; bottom: number };
@@ -191,6 +192,8 @@ type Props = {
   rays: number;
   /** The sun size prototype (MEL-405): the disc's scale at each prayer. */
   sunSize?: SunSize;
+  /** How the sun sets before Maghrib (sunSink.ts); the default when absent. */
+  sunSink?: SunSink;
   /** Called once the sky has faded in: until then the card shows the Sky theme's. */
   onReady: () => void;
   /** Called once if the sky cannot be drawn here: no WebGL 2, or the shader will not build. */
@@ -203,6 +206,7 @@ type Inputs = {
   columns: number[];
   clock: () => number;
   sunSize?: SunSize;
+  sunSink: SunSink;
 };
 
 /**
@@ -238,6 +242,7 @@ const RealSky: React.FC<Props> = ({
   contentKey,
   rays,
   sunSize,
+  sunSink,
   onReady,
   onFail,
 }) => {
@@ -385,7 +390,14 @@ const RealSky: React.FC<Props> = ({
     if (r == null || el == null || card == null) return;
     const box = measure(card);
     if (box == null) return;
-    inputs.current = { times, place, columns: box.columns, clock, sunSize };
+    inputs.current = {
+      times,
+      place,
+      columns: box.columns,
+      clock,
+      sunSize,
+      sunSink: sanitizeSunSink(sunSink),
+    };
     r.setQuality(racing ? 0.25 : 0.5, racing ? 0 : 2000);
     const moment = skyMoment(lit, times, place, box.columns);
     r.setScene({
@@ -641,7 +653,7 @@ const RealSky: React.FC<Props> = ({
 };
 
 /** Where the disc is and the card faces, at the clock's time to the millisecond. */
-function viewAt({ times, place, columns, clock, sunSize }: Inputs) {
+function viewAt({ times, place, columns, clock, sunSize, sunSink }: Inputs) {
   const t = clock();
   const sun = shownSun(t, times, place);
   // The sun size prototype (MEL-405), eased between the day's prayers.
@@ -649,7 +661,8 @@ function viewAt({ times, place, columns, clock, sunSize }: Inputs) {
   return {
     // Lifted at Shuruq as shownSun's own disc is, and placed for its size:
     // breaking the horizon at Shuruq, gone under it at Maghrib.
-    discEl: discElFor(t, times, sun.el, sunR),
+    // Kept above the sea until the sink before Maghrib (sunSink.ts).
+    discEl: discElFor(t, times, sun.el, sunR, sunSink),
     az: sun.az,
     bearing: viewBearing(t, times, place, columns),
     sunR,

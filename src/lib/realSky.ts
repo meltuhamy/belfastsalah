@@ -14,6 +14,7 @@
  * ports will have them. Azimuths run clockwise from north, 0 to 360.
  */
 
+import { SunSink, sinkEase } from "./sunSink";
 import { Prayer, PrayerDayTimes, PrayerLocation } from "./PrayerTimes";
 import { fromOklab, toOklab } from "./sky";
 
@@ -224,8 +225,39 @@ export function sunRadiusFor(scale: number): number {
  * sits that much lower all day. The sky stays lit from `el`, the usual sun's,
  * so a size changes nothing but the disc, its glare and its glint.
  */
-export function discElFor(now: number, times: SkyTimes, el: number, radius: number): number {
-  return el + SKY_LOOK.sunRadius - radius + shuruqLift((now - times.shuruq) / MINUTE, radius);
+export function discElFor(
+  now: number,
+  times: SkyTimes,
+  el: number,
+  radius: number,
+  sink?: SunSink
+): number {
+  return (
+    el +
+    SKY_LOOK.sunRadius -
+    radius +
+    shuruqLift((now - times.shuruq) / MINUTE, radius) +
+    (sink == null ? 0 : maghribLift(now, times, radius, sink))
+  );
+}
+
+/**
+ * How far the disc is lifted before Maghrib (sunSink.ts, MEL-405): enough to
+ * keep it wholly above the sea - its lower edge a degree clear, as Shuruq's
+ * lift leaves it - until the sink starts, `sink.seconds` before Maghrib, then
+ * eased away to nothing at Maghrib itself, where the disc has just gone.
+ * Before the sink the lift grows from nothing at Duhr, as the square of the
+ * time gone, so it is slowest by noon, where the sun itself hardly moves,
+ * and never quicker than the sun is sinking: the disc never goes back up. Nothing after
+ * Maghrib, and nothing with the sink off.
+ */
+export function maghribLift(now: number, times: SkyTimes, radius: number, sink: SunSink): number {
+  if (!(sink.seconds > 0) || now >= times.maghrib || now <= times.duhr) return 0;
+  const lift = 2 * radius + 1;
+  const start = times.maghrib - sink.seconds * 1000;
+  if (now >= start) return lift * sinkEase((times.maghrib - now) / (sink.seconds * 1000), sink.ease);
+  const u = Math.max(0, (now - times.duhr) / Math.max(1, start - times.duhr));
+  return lift * u * u;
 }
 
 // ---------------------------------------------------------------------------

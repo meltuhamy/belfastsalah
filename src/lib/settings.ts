@@ -5,6 +5,7 @@ import { TimeFormat } from "./timeFormat";
 import { HijriCalendar, HijriDates, HijriDayStart } from "./hijri";
 import { migrateReminders, PrayerReminders, defaultReminders } from "./prayerReminders";
 import { DEFAULT_SUN_SIZE, SunSize, sanitizeSunSize } from "./sunSize";
+import { SunSink } from "./sunSink";
 
 import debounce from "./debounce";
 
@@ -52,6 +53,10 @@ export type AppSettings = {
   // its usual size: a prototype, set from the day card preview (MEL-405).
   // Missing in older settings, which reads as 1 everywhere.
   sunSize: SunSize;
+  // How Sea's sun sets: kept above the sea, then sinking over the last
+  // `seconds` before Maghrib (sunSink.ts, MEL-405). A prototype; missing
+  // reads as DEFAULT_SUN_SINK.
+  sunSink?: SunSink;
 };
 
 export function getDefaultSettings(): AppSettings {

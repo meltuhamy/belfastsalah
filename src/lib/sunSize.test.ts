@@ -20,6 +20,14 @@ import {
 } from "./realSky";
 import { AsrMethod, PrayerDayTimes, PrayerLocation, createPrayerTimes } from "./PrayerTimes";
 import { timetableZoneFor } from "./PrayerTimeData";
+import {
+  DEFAULT_SUN_SINK,
+  SUN_SINK_EASES,
+  SunSink,
+  sanitizeSunSink,
+  sinkEase,
+  sinkFromParams,
+} from "./sunSink";
 import { shiftZonedDay } from "./timeZone";
 import { migrateSettings } from "./settings";
 
@@ -122,4 +130,87 @@ describe("Sea's disc at another size", () => {
       }
     });
   }
+});
+
+describe("the sunset before Maghrib (sunSink.ts)", () => {
+  const SECOND = 1000;
+
+  async function londonTimes(iso: string): Promise<SkyTimes> {
+    const prayerTimes = createPrayerTimes(PrayerLocation.London, AsrMethod.Shafi);
+    const zone = timetableZoneFor(PrayerLocation.London);
+    const midday = new Date(`${iso}T12:00:00Z`);
+    const [y, t, n] = await Promise.all([
+      prayerTimes.getDay(shiftZonedDay(midday, zone, -1)),
+      prayerTimes.getDay(midday),
+      prayerTimes.getDay(shiftZonedDay(midday, zone, 1)),
+    ]);
+    return skyTimesFor(y as PrayerDayTimes, t, n);
+  }
+
+  const showing = (at: number, day: SkyTimes, scale: number, sink: SunSink) => {
+    const radius = sunRadiusFor(scale);
+    const sun = shownSun(at, day, SKY_PLACES[PrayerLocation.London]);
+    return discShowing(discElFor(at, day, sun.el, radius, sink), radius);
+  };
+
+  for (const iso of ["2026-02-15", "2026-06-21", "2026-12-21"]) {
+    it(`keeps the disc above the sea until the sink, and gone at Maghrib (${iso})`, async () => {
+      const day = await londonTimes(iso);
+      for (const scale of [0.5, 1, 2.5, 4]) {
+        for (const seconds of [10, 60, 300]) {
+          for (const { id: ease } of SUN_SINK_EASES) {
+            const sink = { seconds, ease };
+            const start = day.maghrib - seconds * SECOND;
+            // Whole from the Asr to the sink's start...
+            for (const at of [day.asr, start - 30 * 60 * SECOND, start]) {
+              expect(showing(at, day, scale, sink)).toBe(1);
+            }
+            // ...going under through it, and gone at Maghrib and after.
+            const late = showing(start + (seconds * SECOND * 3) / 4, day, scale, sink);
+            expect(late).toBeGreaterThan(0);
+            expect(late).toBeLessThan(1);
+            expect(showing(day.maghrib, day, scale, sink)).toBeCloseTo(0, 6);
+            expect(showing(day.maghrib + SECOND, day, scale, sink)).toBe(0);
+          }
+        }
+      }
+    });
+  }
+
+  for (const iso of ["2026-02-15", "2026-06-21", "2026-12-21"]) {
+    it(`never moves the disc upwards in the afternoon (${iso})`, async () => {
+      const day = await londonTimes(iso);
+      for (const scale of [1, 4]) {
+        let last = Infinity;
+        // From a little after Duhr, which is a little after the sun is highest.
+        for (let at = day.duhr + 10 * 60 * SECOND; at <= day.maghrib; at += 10 * SECOND) {
+          const sun = shownSun(at, day, SKY_PLACES[PrayerLocation.London]);
+          const el = discElFor(at, day, sun.el, sunRadiusFor(scale), { seconds: 300, ease: "linger" });
+          expect(el).toBeLessThanOrEqual(last + 1e-9);
+          last = el;
+        }
+      }
+    });
+  }
+
+  it("reads a link's sink, and keeps a stored one safe", () => {
+    expect(sinkFromParams(new URLSearchParams("sink=30&ease=plunge"))).toEqual({
+      seconds: 30,
+      ease: "plunge",
+    });
+    expect(sinkFromParams(new URLSearchParams("sink=off"))).toEqual({ seconds: 0, ease: "smooth" });
+    expect(sinkFromParams(new URLSearchParams("at=1"))).toBeNull();
+    expect(sanitizeSunSink(undefined)).toEqual(DEFAULT_SUN_SINK);
+    expect(sanitizeSunSink({ seconds: -5, ease: "bounce" })).toEqual({ seconds: 0, ease: "smooth" });
+  });
+
+  it("eases each way from all of the lift to none", () => {
+    for (const { id } of SUN_SINK_EASES) {
+      expect(sinkEase(1, id)).toBeCloseTo(1);
+      expect(sinkEase(0, id)).toBeCloseTo(0);
+    }
+    // Plunge leaves the top slowly; linger leaves it quickly.
+    expect(sinkEase(0.9, "plunge")).toBeGreaterThan(0.9);
+    expect(sinkEase(0.9, "linger")).toBeLessThan(0.9);
+  });
 });

@@ -43,6 +43,13 @@ import {
   presetFor,
   sanitizeSunSize,
 } from "../lib/sunSize";
+import {
+  SUN_SINK_EASES,
+  SUN_SINK_SECONDS,
+  SunSink,
+  sanitizeSunSink,
+  sinkFromParams,
+} from "../lib/sunSink";
 import "./DayCardPreviewPage.css";
 
 const LOCATIONS = [PrayerLocation.London, PrayerLocation.Belfast, PrayerLocation.Istanbul];
@@ -217,6 +224,47 @@ function waterFps(theme: Theme): string {
  * Opened from settings in debug mode, or by a link such as
  * /settings/debug/day-card?location=istanbul&theme=skyV2&at=2026-11-27T17:44
  */
+/**
+ * How Sea's sun sets (MEL-405, sunSink.ts): how long it takes to sink under
+ * the sea before Maghrib, and how it moves. Saved, as the sun size is.
+ */
+const SunSinkControls: React.FC<{ sink: SunSink; onSave: (sink: SunSink) => void }> = ({
+  sink,
+  onSave,
+}) => (
+  <>
+    <fieldset className="DayCardPreview__chips" data-testid="sun-sink">
+      <legend>Sunset on Sea: sinks over the last</legend>
+      {SUN_SINK_SECONDS.map((s) => (
+        <button
+          key={s.seconds}
+          type="button"
+          aria-pressed={sink.seconds === s.seconds}
+          data-testid={`sun-sink-${s.seconds}`}
+          onClick={() => onSave({ ...sink, seconds: s.seconds })}
+        >
+          {s.label}
+        </button>
+      ))}
+    </fieldset>
+    <fieldset className="DayCardPreview__chips" data-testid="sun-sink-ease">
+      <legend>…moving</legend>
+      {SUN_SINK_EASES.map((e) => (
+        <button
+          key={e.id}
+          type="button"
+          aria-pressed={sink.ease === e.id}
+          disabled={sink.seconds === 0}
+          data-testid={`sun-sink-ease-${e.id}`}
+          onClick={() => onSave({ ...sink, ease: e.id })}
+        >
+          {e.label}
+        </button>
+      ))}
+    </fieldset>
+  </>
+);
+
 const DayCardPreviewPage: React.FC = () => {
   const [settings, saveSettings] = useSettings();
   // The sun size being tried: a link's `?sun=` preset shows on this card
@@ -224,7 +272,19 @@ const DayCardPreviewPage: React.FC = () => {
   const [sunDraft, setSunDraft] = useState<SunSize | null>(
     () => presetById(new URLSearchParams(window.location.search).get("sun"))?.size ?? null
   );
-  const sunSize = sunDraft ?? sanitizeSunSize(settings?.sunSize);
+  // Memoised so the card's settings stand still between renders.
+  const storedSize = settings?.sunSize;
+  const sunSize = useMemo(() => sunDraft ?? sanitizeSunSize(storedSize), [sunDraft, storedSize]);
+  // The same for how the sun sets: a link's `?sink=60&ease=plunge` first.
+  const [sinkDraft, setSinkDraft] = useState<SunSink | null>(() =>
+    sinkFromParams(new URLSearchParams(window.location.search))
+  );
+  const storedSink = settings?.sunSink;
+  const sunSink = useMemo(() => sinkDraft ?? sanitizeSunSink(storedSink), [sinkDraft, storedSink]);
+  const saveSunSink = (sink: SunSink) => {
+    setSinkDraft(sink);
+    if (settings != null) void saveSettings({ ...settings, sunSink: sink }, { quiet: true });
+  };
   const saveSunSize = (size: SunSize) => {
     setSunDraft(size);
     if (settings == null) return;
@@ -263,8 +323,15 @@ const DayCardPreviewPage: React.FC = () => {
   const times = usePreviewTimes(location, asr, nowMs);
 
   const override = useMemo(
-    () => ({ ...(settings ?? getDefaultSettings()), location, theme, asrMethod: asr, sunSize }),
-    [settings, location, theme, asr, sunSize]
+    () => ({
+      ...(settings ?? getDefaultSettings()),
+      location,
+      theme,
+      asrMethod: asr,
+      sunSize,
+      sunSink,
+    }),
+    [settings, location, theme, asr, sunSize, sunSink]
   );
 
   usePublishThemePreview({
@@ -440,11 +507,13 @@ const DayCardPreviewPage: React.FC = () => {
             </fieldset>
 
             <SunSizeControls size={sunSize} onDraft={setSunDraft} onSave={saveSunSize} />
+            <SunSinkControls sink={sunSink} onSave={saveSunSink} />
 
             <p className="DayCardPreview__note">
               Only this screen sees this clock, place and theme. Your settings,
               reminders and widgets carry on as they are. The sun size is the
-              exception: it is saved, and Home and the widgets draw it too.
+              exception: it is saved, and Home and the widgets draw it too, as
+              is the sunset (on the card only: a widget cannot animate).
             </p>
           </div>
         </CenteredMaxWidthContainer>
