@@ -83,6 +83,7 @@ import { refreshWidgets } from "./lib/widgets";
 import { useThemePreview } from "./lib/themePreview";
 import { setupFromLink } from "./lib/scenarioLink";
 import DayCardPreviewPage from "./pages/DayCardPreviewPage";
+import SunsetQuizPage from "./pages/SunsetQuizPage";
 import FullPageSpinner from "./components/FullPageSpinner";
 import SetupPage from "./pages/SetupPage";
 
@@ -419,6 +420,11 @@ const App: React.FC = () => {
           <Route
             path="/settings/debug/day-card"
             component={DayCardPreviewPage}
+            exact={true}
+          />
+          <Route
+            path="/settings/debug/sunset-quiz"
+            component={SunsetQuizPage}
             exact={true}
           />
           <Route

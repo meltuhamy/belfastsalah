@@ -774,6 +774,14 @@ was built from - `__APP_COMMIT__`, defined in `vite.config.ts` from
   comes in. Saved as `settings.sunSink`; `?sink=60&ease=plunge` (or
   `sink=off`) on a link. The card only: a widget cannot animate, and keeps
   the timetable path.
+- **Sunset quiz** (`/settings/debug/sunset-quiz`, `SunsetQuizPage`,
+  logic in `src/lib/sunsetQuiz.ts`): every Maghrib size crossed with every
+  way of sinking, each over 5 minutes, played unnamed and shuffled on the day
+  card on a Ramadan evening (25 February 2027), answered yes or no. The
+  yeses are a shortlist that can be quizzed again; "Use this" saves the pick.
+  The quiz is kept in localStorage (`sunsetQuiz.state`), so a reload carries
+  on. `usePreviewTimes` (src/lib) is shared with the day card preview.
+  `e2e/sunset-quiz.spec.ts`.
 
 ## Prayer reminders
 
