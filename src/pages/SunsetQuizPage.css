@@ -157,6 +157,14 @@
   cursor: pointer;
 }
 
+/*
+  The cards are there for their skies, so their words are smaller: the
+  card's sizes all follow --text-scale, which is the reader's own scale here.
+*/
+.SunsetQuiz__cell-card {
+  --text-scale: 0.6;
+}
+
 .SunsetQuiz__cell--kept {
   outline-color: var(--ion-color-primary);
 }
@@ -184,5 +192,6 @@
 
   .SunsetQuiz__cell-card {
     zoom: 0.5;
+    --text-scale: 0.8;
   }
 }
