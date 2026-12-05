@@ -72,26 +72,33 @@ test("a reload carries on, and the shortlist can be quizzed again", async ({ pag
 });
 
 test("side by side, a screen at a time on one clock, keeps the cards tapped", async ({ page }) => {
-  // Twenty sunsets: three screens of seven, seven and six.
+  // Every card is a WebGL sky, drawn in software on CI: nine sunsets, which
+  // come as two screens, five and four, at real time.
+  test.setTimeout(90_000);
   await expect(page.getByTestId("sunset-quiz-mode-grid")).toHaveAttribute("aria-pressed", "true");
+  for (const size of ["large", "rising-setting"]) await page.getByTestId(`sunset-quiz-size-${size}`).click();
+  await page.getByTestId("sunset-quiz-ease-linger").click();
   await page.getByTestId("sunset-quiz-start").click();
-  await expect(page.getByTestId("sunset-quiz-progress")).toContainText("Sunsets 1–7 of 20");
+  await page.getByTestId("sunset-quiz-speed-1").click();
+  await expect(page.getByTestId("sunset-quiz-progress")).toContainText("Sunsets 1–5 of 9");
   const cards = page.getByTestId("sunset-quiz-grid").locator(".PrayerDayCard");
-  await expect(cards).toHaveCount(7);
-  await expect(page.getByTestId("sunset-quiz-clock")).toHaveText(/^−[45]:\d\d$/);
+  await expect(cards).toHaveCount(5);
+  // The clip starts ten seconds before the five-minute sink.
+  await page.getByTestId("sunset-quiz-replay").click();
+  await expect(page.getByTestId("sunset-quiz-clock")).toHaveText(/^−5:[01]\d$/);
 
-  const kept = await page.getByTestId("sunset-quiz-cell-3").getAttribute("data-option");
-  await page.getByTestId("sunset-quiz-cell-3").click();
-  await expect(page.getByTestId("sunset-quiz-cell-3")).toHaveAttribute("aria-pressed", "true");
+  const cell = page.getByTestId("sunset-quiz-cell-3");
+  const kept = await cell.getAttribute("data-option");
+  await cell.click();
+  await expect(cell).toHaveAttribute("aria-pressed", "true");
   // A second tap drops it, a third keeps it again.
-  await page.getByTestId("sunset-quiz-cell-3").click();
+  await cell.click();
   await expect(page.getByTestId("sunset-quiz-next")).toHaveText("Next screen (0 kept)");
-  await page.getByTestId("sunset-quiz-cell-3").click();
+  await cell.click();
   await expect(page.getByTestId("sunset-quiz-next")).toHaveText("Next screen (1 kept)");
   await page.getByTestId("sunset-quiz-next").click();
-  await expect(page.getByTestId("sunset-quiz-progress")).toContainText("Sunsets 8–14 of 20");
-  await page.getByTestId("sunset-quiz-next").click();
-  await expect(cards).toHaveCount(6);
+  await expect(page.getByTestId("sunset-quiz-progress")).toContainText("Sunsets 6–9 of 9");
+  await expect(cards).toHaveCount(4);
   await expect(page.getByTestId("sunset-quiz-next")).toHaveText("See the shortlist (0 kept)");
   await page.getByTestId("sunset-quiz-next").click();
 
