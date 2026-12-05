@@ -414,6 +414,9 @@ const SunsetQuizPage: React.FC = () => {
                 : `Sunsets ${quiz.index + 1}–${quiz.index + screen.length} of ${quiz.queue.length}`}
               {" · "}tap a card to keep it
             </p>
+            <p className="SunsetQuiz__progress SunsetQuiz__desktop-only">
+              Side by side is made for a desktop: each card is a phone&apos;s width, as on Home.
+            </p>
             {maghrib != null && (
               <QuizPlayer
                 options={screen}
@@ -495,7 +498,8 @@ const SunsetQuizPage: React.FC = () => {
               />
               {setup.sideBySide && options.length > MAX_SIDE_BY_SIDE && (
                 <p className="DayCardPreview__note">
-                  At most {MAX_SIDE_BY_SIDE} play at once, each sky being drawn on its own, so these
+                  Side by side is made for a desktop, each card a phone&apos;s width. At most{" "}
+                {MAX_SIDE_BY_SIDE} play at once, each sky being drawn on its own, so these
                   come in {Math.ceil(options.length / perScreen(options.length))} screens of{" "}
                   {perScreen(options.length)} or fewer.
                 </p>

@@ -780,7 +780,10 @@ was built from - `__APP_COMMIT__`, defined in `vite.config.ts` from
   card on a Ramadan evening (25 February 2027). Side by side by default:
   every card on one clock, lettered, a tap keeping one, at most
   `MAX_SIDE_BY_SIDE` (8) a screen since each Sea sky is a WebGL context of its
-  own (a phone shows them two across, zoomed to half). Or one at a time,
+  own. It is made for a desktop: each card is a 390px column, laid out as
+  on a phone, never zoomed or scaled - the card measures itself partly with
+  `getBoundingClientRect`, and under a zoom its horizon and sun landed in
+  the wrong places. Or one at a time,
   answered yes or no. What is kept is a shortlist that can be quizzed again;
   "Use this" saves the pick.
   The quiz is kept in localStorage (`sunsetQuiz.state`), so a reload carries

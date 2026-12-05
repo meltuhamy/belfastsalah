@@ -119,14 +119,26 @@
 }
 
 /*
-  Side by side: as many cards across as fit at the card's own width, or on a
-  phone two across, each card zoomed to half: its percentages resolve in the
-  column's own pixels, so it is laid out at twice the column's width - the
-  card a phone shows, only smaller.
+  Side by side, for a desktop: every card in a column exactly as wide as a
+  phone, so it is laid out - text, strip, horizon and sun - just as Home lays
+  it out on one. Nothing is zoomed or scaled: the card measures itself, partly
+  through getBoundingClientRect, which a zoom or transform would put out of
+  step with its other measurements, and its sun and horizon would land in
+  the wrong places.
 */
 .SunsetQuiz__wide {
   max-width: 1600px;
   margin: 0 auto;
+}
+
+.SunsetQuiz__desktop-only {
+  display: none;
+}
+
+@media (max-width: 799px) {
+  .SunsetQuiz__desktop-only {
+    display: block;
+  }
 }
 
 .SunsetQuiz__wide > .DayCardPreview {
@@ -137,7 +149,8 @@
 
 .SunsetQuiz__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(390px, 1fr));
+  grid-template-columns: repeat(auto-fill, 390px);
+  justify-content: center;
   gap: 12px 0;
   margin: 8px 0 12px;
 }
@@ -155,14 +168,6 @@
   font: inherit;
   text-align: start;
   cursor: pointer;
-}
-
-/*
-  The cards are there for their skies, so their words are smaller: the
-  card's sizes all follow --text-scale, which is the reader's own scale here.
-*/
-.SunsetQuiz__cell-card {
-  --text-scale: 0.6;
 }
 
 .SunsetQuiz__cell--kept {
@@ -185,13 +190,3 @@
   padding-left: 1.2em;
 }
 
-@media (max-width: 719px) {
-  .SunsetQuiz__grid {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .SunsetQuiz__cell-card {
-    zoom: 0.5;
-    --text-scale: 0.8;
-  }
-}
