@@ -795,6 +795,15 @@ was built from - `__APP_COMMIT__`, defined in `vite.config.ts` from
   atmosphere still redraws once a minute): the sun moved down whole turned
   the morning sky to sunset, and left alone the glow was a second sun
   behind the words. The widgets set `uGlow` to the sun.
+  The ceiling is never read straight off the words, which change width
+  with every digit of the countdown and at every prayer's headline: it is
+  sampled across the card (`ceilingProfile`) and eased towards each new
+  measure over `CEILING_EASE_MS` of real time (`aimCeiling`,
+  `settleCeiling`), and the countdown counts as wide as the card's probe
+  makes it. Followed directly, the disc jumped up to two degrees whenever
+  the text changed. The canvas writes the disc's height to `data-disc`
+  every frame; `sun-glide.spec.ts` (real clock: a pinned one stops the frame loop) plays Duhr at ten minutes a second and
+  fails on a step.
 - **Sunset quiz** (`/settings/debug/sunset-quiz`, `SunsetQuizPage`,
   logic in `src/lib/sunsetQuiz.ts`): every Maghrib size crossed with every
   way of sinking, each over 5 minutes, played unnamed and shuffled on the day

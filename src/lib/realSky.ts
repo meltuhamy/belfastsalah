@@ -296,6 +296,55 @@ export function ceilingAt(
 }
 
 /**
+ * `ceilingAt` across the card, sampled at `CEILING_SAMPLES` places, eased
+ * towards each new measure of the words rather than following it (MEL-405).
+ * The words change width all the time - the countdown with each digit, the
+ * headline at every prayer - and a ceiling that moved with them made the
+ * disc jump, by up to two degrees, every time they did.
+ */
+export type EasedCeiling = { shown: number[]; target: number[]; at: number };
+
+export const CEILING_SAMPLES = 33;
+/** How long the disc's ceiling takes to settle towards the words' new places: most of the way in a second. */
+export const CEILING_EASE_MS = 400;
+
+export function ceilingProfile(
+  width: number,
+  radiusPx: number,
+  words: ReadonlyArray<WordBox>,
+  top: number,
+  feather: number
+): number[] {
+  return Array.from({ length: CEILING_SAMPLES }, (_, i) =>
+    ceilingAt((i / (CEILING_SAMPLES - 1)) * width, radiusPx, words, top, feather)
+  );
+}
+
+/** A new measure of the words: the ceiling now eases towards it, or starts on it. */
+export function aimCeiling(eased: EasedCeiling | null, target: number[], now: number): EasedCeiling {
+  if (eased == null || eased.shown.length !== target.length) return { shown: target, target, at: now };
+  return { shown: settleCeiling(eased, now).shown, target, at: now };
+}
+
+/** The ceiling eased on to `now` (real time, never the preview's clock). */
+export function settleCeiling(eased: EasedCeiling, now: number): EasedCeiling {
+  const dt = Math.max(0, now - eased.at);
+  if (dt === 0 || eased.shown === eased.target) return eased;
+  const k = 1 - Math.exp(-dt / CEILING_EASE_MS);
+  const shown = eased.shown.map((c, i) => c + (eased.target[i] - c) * k);
+  eased.shown = shown;
+  eased.at = now;
+  return eased;
+}
+
+/** The eased ceiling at `x` px across a card `width` wide. */
+export function ceilingOn(shown: ReadonlyArray<number>, x: number, width: number): number {
+  const at = Math.min(1, Math.max(0, x / width)) * (shown.length - 1);
+  const i = Math.min(shown.length - 2, Math.floor(at));
+  return shown[i] + (shown[i + 1] - shown[i]) * (at - i);
+}
+
+/**
  * The disc's arc squeezed under the card's words and on the card (MEL-405),
  * as the Sky theme squeezes its sun into the open band: up to a couple of
  * degrees over a radius it is where it always was, so Shuruq and Maghrib

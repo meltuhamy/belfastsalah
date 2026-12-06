@@ -26,7 +26,11 @@ import {
   dimFor,
   discElFor,
   underWords,
-  ceilingAt,
+  ceilingProfile,
+  aimCeiling,
+  settleCeiling,
+  ceilingOn,
+  EasedCeiling,
   WordBox,
   discShowing,
   giveWayMask,
@@ -176,11 +180,17 @@ function measure(card: HTMLElement): {
 function wordBoxes(card: HTMLElement, box: { width: number; height: number; horizon: number }): WordBox[] {
   const horizonY = box.height - box.horizon;
   const perPx = SKY_LOOK.fieldOfView / box.width;
+  // The countdown as wide as it gets, from the card's own probe: its width
+  // changes with every digit, and the disc's ceiling with it.
+  const widest =
+    card.querySelector(".PrayerDayCard__fit-probe .PrayerDayCard__remaining")?.getBoundingClientRect().width ?? 0;
   return wordsOn(card)
     .filter((word) => groupOf(word) === "sky" && word.box.bottom < horizonY)
     .map((word) => ({
       left: word.box.left,
-      right: word.box.right,
+      right: word.role.startsWith("remaining")
+        ? Math.max(word.box.right, word.box.left + widest)
+        : word.box.right,
       bottom: (horizonY - word.box.bottom) * perPx,
     }));
 }
@@ -226,8 +236,8 @@ type Inputs = {
   clock: () => number;
   sunSize?: SunSize;
   sunSink: SunSink;
-  /** The words over the sky and the card's box, which the disc stays under (`ceilingAt`). */
-  words: WordBox[];
+  /** The card's box, and how high the disc may reach across the card, eased towards the words' latest places. */
+  ceiling: EasedCeiling;
   box: { width: number; height: number; horizon: number };
 };
 
@@ -370,7 +380,11 @@ const RealSky: React.FC<Props> = ({
         }
         last = t;
         const at = inputs.current;
-        if (at != null) r.setView(viewAt(at));
+        if (at != null) {
+          const v = viewAt(at);
+          r.setView(v);
+          el.dataset.disc = v.discEl.toFixed(3);
+        }
         r.draw(waterTime.current, SKY_LOOK.give);
       }
       if (water || r.settling()) frame = requestAnimationFrame(tick);
@@ -412,6 +426,10 @@ const RealSky: React.FC<Props> = ({
     if (r == null || el == null || card == null) return;
     const box = measure(card);
     if (box == null) return;
+    const words = wordBoxes(card, box);
+    const perPx = SKY_LOOK.fieldOfView / box.width;
+    // The disc's radius now, for how far clear of a word it must keep.
+    const sunR = sunRadiusFor(sunScaleAt(clock(), times, sunSize));
     inputs.current = {
       times,
       place,
@@ -419,8 +437,12 @@ const RealSky: React.FC<Props> = ({
       clock,
       sunSize,
       sunSink: sanitizeSunSink(sunSink),
-      words: wordBoxes(card, box),
       box,
+      ceiling: aimCeiling(
+        inputs.current?.ceiling ?? null,
+        ceilingProfile(box.width, sunR / perPx, words, (box.height - box.horizon) * perPx, box.width / 4),
+        performance.now()
+      ),
     };
     r.setQuality(racing ? 0.25 : 0.5, racing ? 0 : 2000);
     const moment = skyMoment(lit, times, place, box.columns);
@@ -683,7 +705,7 @@ const RealSky: React.FC<Props> = ({
 };
 
 /** Where the disc is and the card faces, at the clock's time to the millisecond. */
-function viewAt({ times, place, columns, clock, sunSize, sunSink, words, box }: Inputs) {
+function viewAt({ times, place, columns, clock, sunSize, sunSink, ceiling, box }: Inputs) {
   const t = clock();
   const sun = shownSun(t, times, place);
   // The sun size prototype (MEL-405), eased between the day's prayers.
@@ -695,11 +717,9 @@ function viewAt({ times, place, columns, clock, sunSize, sunSink, words, box }: 
   const discEl = discElFor(t, times, sun.el, sunR, sunSink);
   // Its arc squeezed under the words, where the sky gives way to them, and
   // on the card; the sky's glow is moved by as much (`squeeze`).
-  const perPx = SKY_LOOK.fieldOfView / box.width;
   const x = onCard(discEl, sun.az, bearing, box).x;
-  const top = (box.height - box.horizon) * perPx;
-  const ceiling = ceilingAt(x, sunR / perPx, words, top, box.width / 4);
-  const shown = underWords(discEl, sunR, ceiling);
+  const limit = ceilingOn(settleCeiling(ceiling, performance.now()).shown, x, box.width);
+  const shown = underWords(discEl, sunR, limit);
   return {
     discEl: shown,
     az: sun.az,

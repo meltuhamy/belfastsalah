@@ -21,6 +21,11 @@ import {
   sunRadiusFor,
   underWords,
   ceilingAt,
+  ceilingProfile,
+  aimCeiling,
+  settleCeiling,
+  ceilingOn,
+  CEILING_SAMPLES,
 } from "./realSky";
 import { AsrMethod, PrayerDayTimes, PrayerLocation, createPrayerTimes } from "./PrayerTimes";
 import { timetableZoneFor } from "./PrayerTimeData";
@@ -254,6 +259,25 @@ describe("the sunset before Maghrib (sunSink.ts)", () => {
     }
     // The lowest word it is beside wins.
     expect(ceilingAt(100, 15, [...words, { left: 90, right: 120, bottom: 10 }], top, feather)).toBe(10);
+  });
+
+  it("eases the disc's ceiling towards new words rather than jumping to them", () => {
+    const top = 55;
+    const a = ceilingProfile(390, 15, [{ left: 20, right: 180, bottom: 18 }], top, 97);
+    const b = ceilingProfile(390, 15, [{ left: 20, right: 200, bottom: 18 }], top, 97);
+    expect(a).toHaveLength(CEILING_SAMPLES);
+    const first = aimCeiling(null, a, 1000);
+    expect(first.shown).toEqual(a);
+    const moved = aimCeiling(first, b, 1000);
+    // At once, still where it was; a little later, part of the way; then there.
+    expect(ceilingOn(moved.shown, 220, 390)).toBeCloseTo(ceilingOn(a, 220, 390));
+    const later = ceilingOn(settleCeiling(moved, 1100).shown, 220, 390);
+    expect(later).toBeLessThan(ceilingOn(a, 220, 390));
+    expect(later).toBeGreaterThan(ceilingOn(b, 220, 390));
+    expect(ceilingOn(settleCeiling(moved, 6000).shown, 220, 390)).toBeCloseTo(ceilingOn(b, 220, 390), 3);
+    // Read across the card, between its samples, it is the measure itself.
+    expect(ceilingOn(a, 0, 390)).toBe(a[0]);
+    expect(ceilingOn(a, 390, 390)).toBe(a[CEILING_SAMPLES - 1]);
   });
 
   it("squeezes the disc's arc under the words, and low down leaves it be", () => {
