@@ -26,10 +26,9 @@ import {
   dimFor,
   discElFor,
   underWords,
-  ceilingProfile,
+  ceilingFor,
   aimCeiling,
   settleCeiling,
-  ceilingOn,
   EasedCeiling,
   WordBox,
   discShowing,
@@ -430,8 +429,6 @@ const RealSky: React.FC<Props> = ({
     if (box == null) return;
     const words = wordBoxes(card, box);
     const perPx = SKY_LOOK.fieldOfView / box.width;
-    // The disc's radius now, for how far clear of a word it must keep.
-    const sunR = sunRadiusFor(sunScaleAt(clock(), times, sunSize));
     inputs.current = {
       times,
       place,
@@ -443,7 +440,7 @@ const RealSky: React.FC<Props> = ({
       squeeze: new URLSearchParams(window.location.search).get("squeeze") !== "off",
       ceiling: aimCeiling(
         inputs.current?.ceiling ?? null,
-        ceilingProfile(box.width, sunR / perPx, words, (box.height - box.horizon) * perPx, box.width / 4),
+        ceilingFor(words, (box.height - box.horizon) * perPx),
         performance.now()
       ),
     };
@@ -708,7 +705,7 @@ const RealSky: React.FC<Props> = ({
 };
 
 /** Where the disc is and the card faces, at the clock's time to the millisecond. */
-function viewAt({ times, place, columns, clock, sunSize, sunSink, ceiling, squeeze, box }: Inputs) {
+function viewAt({ times, place, columns, clock, sunSize, sunSink, ceiling, squeeze }: Inputs) {
   const t = clock();
   const sun = shownSun(t, times, place);
   // The sun size prototype (MEL-405), eased between the day's prayers.
@@ -718,10 +715,9 @@ function viewAt({ times, place, columns, clock, sunSize, sunSink, ceiling, squee
   // breaking the horizon at Shuruq, gone under it at Maghrib.
   // Kept above the sea until the sink before Maghrib (sunSink.ts).
   const discEl = discElFor(t, times, sun.el, sunR, sunSink);
-  // Its arc squeezed under the words, where the sky gives way to them, and
-  // on the card; the sky's glow is moved by as much (`squeeze`).
-  const x = onCard(discEl, sun.az, bearing, box).x;
-  const limit = squeeze ? ceilingOn(settleCeiling(ceiling, performance.now()).shown, x, box.width) : null;
+  // Its arc squeezed under the words, where the sky gives way to them; the
+  // sky's glow is moved by as much (`squeeze`).
+  const limit = squeeze ? settleCeiling(ceiling, performance.now()) : null;
   const shown = underWords(discEl, sunR, limit);
   return {
     discEl: shown,

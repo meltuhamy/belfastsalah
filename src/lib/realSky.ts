@@ -272,76 +272,40 @@ export function shuruqRise(now: number, times: SkyTimes, radius: number, sink: S
 export type WordBox = { left: number; right: number; bottom: number };
 
 /**
- * How high the disc may reach at `x` px across the card (MEL-405), in
- * degrees above the horizon: the card's top, `top`, and beside a word that
- * word's foot, the word letting it up again gradually - over `feather` px -
- * as the disc moves clear across. Wide, so the limit drifts as the sun
- * crosses the card: a narrow one held the disc flat under the words, then
- * let it shoot up as it passed their end.
+ * How high the disc may reach (MEL-405), in degrees above the horizon: the
+ * foot of the lowest of the card's words over the sky, or the card's top if
+ * none, the same all the way across. A ceiling that rose clear of the words
+ * let the sun climb to the top of a wide card, too high, and changed as the
+ * sun crossed.
  */
-export function ceilingAt(
-  x: number,
-  radiusPx: number,
-  words: ReadonlyArray<WordBox>,
-  top: number,
-  feather: number
-): number {
-  let ceiling = top;
-  for (const w of words) {
-    const gap = Math.max(w.left - x, x - w.right) - radiusPx;
-    const clear = smoothstep(0, Math.max(1, feather), gap);
-    ceiling = Math.min(ceiling, w.bottom + clear * Math.max(0, top - w.bottom));
-  }
-  return ceiling;
+export function ceilingFor(words: ReadonlyArray<WordBox>, top: number): number {
+  return words.reduce((low, w) => Math.min(low, w.bottom), top);
 }
 
 /**
- * `ceilingAt` across the card, sampled at `CEILING_SAMPLES` places, eased
- * towards each new measure of the words rather than following it (MEL-405).
- * The words change width all the time - the countdown with each digit, the
- * headline at every prayer - and a ceiling that moved with them made the
- * disc jump, by up to two degrees, every time they did.
+ * The ceiling eased towards each new measure of the words rather than
+ * following it: a headline that changes at a prayer moves the words' foot,
+ * and a ceiling that moved with it made the disc jump.
  */
-export type EasedCeiling = { shown: number[]; target: number[]; at: number };
+export type EasedCeiling = { shown: number; target: number; at: number };
 
-export const CEILING_SAMPLES = 33;
-/** How long the disc's ceiling takes to settle towards the words' new places: most of the way in a second. */
+/** How long the ceiling takes to settle on the words' new foot: most of the way in a second. */
 export const CEILING_EASE_MS = 400;
 
-export function ceilingProfile(
-  width: number,
-  radiusPx: number,
-  words: ReadonlyArray<WordBox>,
-  top: number,
-  feather: number
-): number[] {
-  return Array.from({ length: CEILING_SAMPLES }, (_, i) =>
-    ceilingAt((i / (CEILING_SAMPLES - 1)) * width, radiusPx, words, top, feather)
-  );
-}
-
 /** A new measure of the words: the ceiling now eases towards it, or starts on it. */
-export function aimCeiling(eased: EasedCeiling | null, target: number[], now: number): EasedCeiling {
-  if (eased == null || eased.shown.length !== target.length) return { shown: target, target, at: now };
-  return { shown: settleCeiling(eased, now).shown, target, at: now };
+export function aimCeiling(eased: EasedCeiling | null, target: number, now: number): EasedCeiling {
+  if (eased == null || !Number.isFinite(eased.shown)) return { shown: target, target, at: now };
+  return { shown: settleCeiling(eased, now), target, at: now };
 }
 
 /** The ceiling eased on to `now` (real time, never the preview's clock). */
-export function settleCeiling(eased: EasedCeiling, now: number): EasedCeiling {
+export function settleCeiling(eased: EasedCeiling, now: number): number {
   const dt = Math.max(0, now - eased.at);
-  if (dt === 0 || eased.shown === eased.target) return eased;
-  const k = 1 - Math.exp(-dt / CEILING_EASE_MS);
-  const shown = eased.shown.map((c, i) => c + (eased.target[i] - c) * k);
-  eased.shown = shown;
-  eased.at = now;
-  return eased;
-}
-
-/** The eased ceiling at `x` px across a card `width` wide. */
-export function ceilingOn(shown: ReadonlyArray<number>, x: number, width: number): number {
-  const at = Math.min(1, Math.max(0, x / width)) * (shown.length - 1);
-  const i = Math.min(shown.length - 2, Math.floor(at));
-  return shown[i] + (shown[i + 1] - shown[i]) * (at - i);
+  if (dt > 0 && eased.shown !== eased.target) {
+    eased.shown += (eased.target - eased.shown) * (1 - Math.exp(-dt / CEILING_EASE_MS));
+    eased.at = now;
+  }
+  return eased.shown;
 }
 
 /**
@@ -350,7 +314,7 @@ export function ceilingOn(shown: ReadonlyArray<number>, x: number, width: number
  * degrees over a radius it is where it always was, so Shuruq and Maghrib
  * do not move, and above that the higher it climbs the more it is
  * compressed, approaching - never reaching - a degree under `ceiling`
- * (`ceilingAt`). So it keeps a sun's arc, slowing towards noon, rather than
+ * (`ceilingFor`). So it keeps a sun's arc, slowing towards noon, rather than
  * running flat under the words and pinned to the top. Late in the morning
  * the real sun climbs behind the countdown, where the sky gives way to the
  * words, and the disc vanished. Where the band is too narrow for the disc,

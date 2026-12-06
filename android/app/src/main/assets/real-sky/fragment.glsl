@@ -75,8 +75,12 @@ vec3 sky(vec3 rd) {
 }
 
 /* The disc, limb-darkened, and a camera's glare around it. */
-vec3 sunLight(vec3 rd, vec3 trans) {
-  float ang = acos(clamp(dot(rd, uDisc), -1.0, 1.0));
+vec3 sunLight(float el, float az, vec3 trans) {
+  /* Measured on the card, which lays degrees straight by pixels, not in the sky: a circle in the sky is drawn
+     1/cos(height) wider than tall, and a disc high up came out squashed flat (MEL-405). */
+  float dAz = mod(az - atan(uDisc.x, -uDisc.z) + PI, 2.0 * PI) - PI;
+  float dEl = el - asin(clamp(uDisc.y, -1.0, 1.0));
+  float ang = sqrt(dAz * dAz + dEl * dEl);
   float sr = uSunR * PI / 180.0;
   float r = ang / sr;
   float edge = (uDegPx * PI / 180.0) / sr;
@@ -187,7 +191,7 @@ void main() {
   vec3 sT = sunTrans();
   if (el >= 0.0) {
     col = skyOnCard(f);
-    col += sunLight(dirOf(el, az), sT) * smoothstep(-0.5, 0.5, el * 180.0 / PI / uDegPx) * uExposure;
+    col += sunLight(el, az, sT) * smoothstep(-0.5, 0.5, el * 180.0 / PI / uDegPx) * uExposure;
   } else {
     /* The sea: five trains of wind waves, 20 m down to about 1 m, each a soft field of noise drifting at its own
        deep-water speed. A train is drawn as real slopes only where a wave of it spans several px; finer than that it

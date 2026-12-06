@@ -20,12 +20,9 @@ import {
   skyTimesFor,
   sunRadiusFor,
   underWords,
-  ceilingAt,
-  ceilingProfile,
   aimCeiling,
+  ceilingFor,
   settleCeiling,
-  ceilingOn,
-  CEILING_SAMPLES,
 } from "./realSky";
 import { AsrMethod, PrayerDayTimes, PrayerLocation, createPrayerTimes } from "./PrayerTimes";
 import { timetableZoneFor } from "./PrayerTimeData";
@@ -242,42 +239,23 @@ describe("the sunset before Maghrib (sunSink.ts)", () => {
     });
   }
 
-  it("lets the disc up again clear of the words, easing as it moves across", () => {
-    const words = [{ left: 20, right: 180, bottom: 18 }];
+  it("holds the disc under the lowest word's foot, all the way across", () => {
     const top = 55;
-    const feather = 90;
-    // Under a word: its foot. Clear of every word: the card's top.
-    expect(ceilingAt(100, 15, words, top, feather)).toBe(18);
-    expect(ceilingAt(400, 15, words, top, feather)).toBe(top);
-    expect(ceilingAt(100, 15, [], top, feather)).toBe(top);
-    // In between, rising steadily as the disc moves away.
-    let last = -Infinity;
-    for (let x = 150; x <= 320; x += 1) {
-      const c = ceilingAt(x, 15, words, top, feather);
-      expect(c).toBeGreaterThanOrEqual(last);
-      last = c;
-    }
-    // The lowest word it is beside wins.
-    expect(ceilingAt(100, 15, [...words, { left: 90, right: 120, bottom: 10 }], top, feather)).toBe(10);
+    expect(ceilingFor([], top)).toBe(top);
+    expect(ceilingFor([{ left: 20, right: 180, bottom: 18 }, { left: 250, right: 370, bottom: 12 }], top)).toBe(12);
+    expect(ceilingFor([{ left: 20, right: 180, bottom: 80 }], top)).toBe(top);
   });
 
-  it("eases the disc's ceiling towards new words rather than jumping to them", () => {
-    const top = 55;
-    const a = ceilingProfile(390, 15, [{ left: 20, right: 180, bottom: 18 }], top, 97);
-    const b = ceilingProfile(390, 15, [{ left: 20, right: 200, bottom: 18 }], top, 97);
-    expect(a).toHaveLength(CEILING_SAMPLES);
-    const first = aimCeiling(null, a, 1000);
-    expect(first.shown).toEqual(a);
-    const moved = aimCeiling(first, b, 1000);
+  it("eases the disc's ceiling towards the words' new foot rather than jumping to it", () => {
+    const first = aimCeiling(null, 18, 1000);
+    expect(first.shown).toBe(18);
+    const moved = aimCeiling(first, 12, 1000);
     // At once, still where it was; a little later, part of the way; then there.
-    expect(ceilingOn(moved.shown, 220, 390)).toBeCloseTo(ceilingOn(a, 220, 390));
-    const later = ceilingOn(settleCeiling(moved, 1100).shown, 220, 390);
-    expect(later).toBeLessThan(ceilingOn(a, 220, 390));
-    expect(later).toBeGreaterThan(ceilingOn(b, 220, 390));
-    expect(ceilingOn(settleCeiling(moved, 6000).shown, 220, 390)).toBeCloseTo(ceilingOn(b, 220, 390), 3);
-    // Read across the card, between its samples, it is the measure itself.
-    expect(ceilingOn(a, 0, 390)).toBe(a[0]);
-    expect(ceilingOn(a, 390, 390)).toBe(a[CEILING_SAMPLES - 1]);
+    expect(settleCeiling(moved, 1000)).toBe(18);
+    const later = settleCeiling(moved, 1100);
+    expect(later).toBeLessThan(18);
+    expect(later).toBeGreaterThan(12);
+    expect(settleCeiling(moved, 6000)).toBeCloseTo(12, 3);
   });
 
   it("squeezes the disc's arc under the words, and low down leaves it be", () => {

@@ -779,31 +779,32 @@ was built from - `__APP_COMMIT__`, defined in `vite.config.ts` from
   its lift until Duhr - given back any sooner it outpaced the sun near noon
   and a big disc crept back down. The card only: a widget cannot animate, and
   keeps the timetable path.
-- **The disc's arc is squeezed under the card's words** (`ceilingAt`,
+- **The disc's arc is squeezed under the card's words** (`ceilingFor`,
   `underWords`, every size): late in the morning the real sun climbs behind
   the countdown, where the sky gives way to the words, and the disc vanished.
   RealSky measures the words over the sky (`wordBoxes`, their feet in the
-  shader's degrees). Beside a word the disc's ceiling is a degree under its
-  foot, clear of the words the card's top, eased over a quarter of the
-  card's width so it drifts as the sun crosses. Below a knee a couple of
+  shader's degrees), and the disc's ceiling is the lowest foot, the same all
+  the way across - one that rose clear of the words let it climb to the top
+  of a wide card, and changed as it crossed. Below a knee a couple of
   degrees over its radius the disc is where it always was, so Shuruq and
   Maghrib do not move; above it the arc is compressed towards the ceiling,
   never reaching it. A hard cap was tried first: the disc ran flat under
-  the words, shot up past their end and sat pinned at the top. The sky is
-  lit from the real sun, but its glow is centred on the squeezed disc
-  (`glowEl`, the shader's `uGlow`, worked out at the sky's minute so the
-  atmosphere still redraws once a minute): the sun moved down whole turned
-  the morning sky to sunset, and left alone the glow was a second sun
-  behind the words. The widgets set `uGlow` to the sun.
-  The ceiling is never read straight off the words, which change width
-  with every digit of the countdown and at every prayer's headline: it is
-  sampled across the card (`ceilingProfile`) and eased towards each new
-  measure over `CEILING_EASE_MS` of real time (`aimCeiling`,
-  `settleCeiling`), and the countdown counts as wide as the card's probe
-  makes it. Followed directly, the disc jumped up to two degrees whenever
-  the text changed. The canvas writes the disc's height to `data-disc`
-  every frame; `sun-glide.spec.ts` (real clock: a pinned one stops the frame loop) plays Duhr at ten minutes a second and
-  fails on a step.
+  the words, then sat pinned. The ceiling eases towards each new foot over
+  `CEILING_EASE_MS` of real time (`aimCeiling`, `settleCeiling`): a headline
+  that changes at a prayer moves the foot, and followed directly the disc
+  jumped. The sky is lit from the real sun, but its glow is centred on the
+  squeezed disc (`glowEl`, the shader's `uGlow`, worked out at the sky's
+  minute so the atmosphere still redraws once a minute): the sun moved down
+  whole turned the morning sky to sunset, and left alone the glow was a
+  second sun behind the words. The widgets set `uGlow` to the sun.
+  `?squeeze=off` on a link draws the true arc, to compare. The canvas writes
+  the disc's height to `data-disc` every frame; `sun-glide.spec.ts` (real
+  clock: a pinned one stops the frame loop) plays Duhr at ten minutes a
+  second and fails on a step.
+- **The disc is round on the card** (`sunLight` in the shader): its edge and
+  glare are measured in the card's own degrees, laid straight by pixels, not
+  as an angle in the sky, which the card draws 1/cos(height) wider than tall
+  - a high disc came out squashed flat.
 - **Sunset quiz** (`/settings/debug/sunset-quiz`, `SunsetQuizPage`,
   logic in `src/lib/sunsetQuiz.ts`): every Maghrib size crossed with every
   way of sinking, each over 5 minutes, played unnamed and shuffled on the day
