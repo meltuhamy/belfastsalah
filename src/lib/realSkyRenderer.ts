@@ -36,6 +36,8 @@ export const MASK_FADE_MS = 500;
 /** The atmosphere's inputs: what pass 0 is drawn from, about once a minute. */
 export type SkyScene = {
   sun: ShownSun;
+  /** The height the sun's glow is centred at, if not the sun's: the disc's, squeezed under the words (MEL-405). */
+  glowEl?: number;
   bearing: number;
   exposure: number;
   fajrAge: number;
@@ -125,6 +127,7 @@ export class RealSkyRenderer {
     uRes: { value: new Vector2() },
     uSkyScale: { value: SKY_SCALE },
     uSun: { value: new Vector3() },
+    uGlow: { value: new Vector3() },
     uDisc: { value: new Vector3() },
     uAzC: { value: 0 },
     uDegPx: { value: 1 },
@@ -313,7 +316,7 @@ export class RealSkyRenderer {
     const u = this.uniforms;
     const horizon = scene.horizon * scale;
     const key = [
-      scene.sun.el, scene.sun.az, scene.bearing, scene.exposure, horizon, w, h,
+      scene.sun.el, scene.glowEl, scene.sun.az, scene.bearing, scene.exposure, horizon, w, h,
       scene.fajrAge.toFixed(2), scene.dusk.toFixed(4), this.skyScale,
     ].join("|");
     if (key === this.skyKey) return;
@@ -334,6 +337,7 @@ export class RealSkyRenderer {
     this.sized(w, h, scale);
     u.uSkyScale.value = this.skyScale;
     direction(scene.sun.el, scene.sun.az, u.uSun.value);
+    direction(scene.glowEl ?? scene.sun.el, scene.sun.az, u.uGlow.value);
     u.uAzC.value = scene.bearing;
     u.uExposure.value = scene.exposure;
     u.uFajrAge.value = scene.fajrAge;

@@ -240,22 +240,23 @@ describe("the sunset before Maghrib (sunSink.ts)", () => {
   it("lets the disc up again clear of the words, easing as it moves across", () => {
     const words = [{ left: 20, right: 180, bottom: 18 }];
     const top = 55;
+    const feather = 90;
     // Under a word: its foot. Clear of every word: the card's top.
-    expect(ceilingAt(100, 15, words, top)).toBe(18);
-    expect(ceilingAt(300, 15, words, top)).toBe(top);
-    expect(ceilingAt(100, 15, [], top)).toBe(top);
+    expect(ceilingAt(100, 15, words, top, feather)).toBe(18);
+    expect(ceilingAt(400, 15, words, top, feather)).toBe(top);
+    expect(ceilingAt(100, 15, [], top, feather)).toBe(top);
     // In between, rising steadily as the disc moves away.
     let last = -Infinity;
-    for (let x = 150; x <= 260; x += 1) {
-      const c = ceilingAt(x, 15, words, top);
+    for (let x = 150; x <= 320; x += 1) {
+      const c = ceilingAt(x, 15, words, top, feather);
       expect(c).toBeGreaterThanOrEqual(last);
       last = c;
     }
     // The lowest word it is beside wins.
-    expect(ceilingAt(100, 15, [...words, { left: 90, right: 120, bottom: 10 }], top)).toBe(10);
+    expect(ceilingAt(100, 15, [...words, { left: 90, right: 120, bottom: 10 }], top, feather)).toBe(10);
   });
 
-  it("keeps the disc under the words, easing to a stop, and below them leaves it be", () => {
+  it("squeezes the disc's arc under the words, and low down leaves it be", () => {
     const r = sunRadiusFor(3);
     const ceiling = 18;
     const limit = ceiling - 1 - r;
@@ -269,6 +270,8 @@ describe("the sunset before Maghrib (sunSink.ts)", () => {
       expect(shown).toBeGreaterThanOrEqual(last);
       last = shown;
     }
+    // Still climbing, gently, well up: an arc, not a flat run under the words.
+    expect(underWords(20, r, ceiling)).toBeGreaterThan(underWords(15, r, ceiling) + 0.05);
     // Where the band is too narrow, the disc stays clear of the sea.
     expect(underWords(30, r, 4)).toBeGreaterThan(r);
   });

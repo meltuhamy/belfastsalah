@@ -779,15 +779,22 @@ was built from - `__APP_COMMIT__`, defined in `vite.config.ts` from
   its lift until Duhr - given back any sooner it outpaced the sun near noon
   and a big disc crept back down. The card only: a widget cannot animate, and
   keeps the timetable path.
-- **The disc stays under the card's words, and on the card** (`ceilingAt`,
+- **The disc's arc is squeezed under the card's words** (`ceilingAt`,
   `underWords`, every size): late in the morning the real sun climbs behind
   the countdown, where the sky gives way to the words, and the disc vanished.
   RealSky measures the words over the sky (`wordBoxes`, their feet in the
-  shader's degrees); where the disc is beside one it may rise only to a
-  degree under that word's foot, and clear of the words to the card's top,
-  eased across as it moves, so on a wide card it climbs into the open
-  middle. The sky stays lit from the real sun. At Shuruq and Maghrib the disc
-  is well under the knee, so they do not move.
+  shader's degrees). Beside a word the disc's ceiling is a degree under its
+  foot, clear of the words the card's top, eased over a quarter of the
+  card's width so it drifts as the sun crosses. Below a knee a couple of
+  degrees over its radius the disc is where it always was, so Shuruq and
+  Maghrib do not move; above it the arc is compressed towards the ceiling,
+  never reaching it. A hard cap was tried first: the disc ran flat under
+  the words, shot up past their end and sat pinned at the top. The sky is
+  lit from the real sun, but its glow is centred on the squeezed disc
+  (`glowEl`, the shader's `uGlow`, worked out at the sky's minute so the
+  atmosphere still redraws once a minute): the sun moved down whole turned
+  the morning sky to sunset, and left alone the glow was a second sun
+  behind the words. The widgets set `uGlow` to the sun.
 - **Sunset quiz** (`/settings/debug/sunset-quiz`, `SunsetQuizPage`,
   logic in `src/lib/sunsetQuiz.ts`): every Maghrib size crossed with every
   way of sinking, each over 5 minutes, played unnamed and shuffled on the day

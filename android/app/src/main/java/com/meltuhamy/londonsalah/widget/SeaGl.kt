@@ -187,6 +187,7 @@ object SeaGl {
             v2("uRes", width.toFloat(), height.toFloat())
             f("uSkyScale", SKY_SCALE)
             v3("uSun", sun[0], sun[1], sun[2])
+            v3("uGlow", sun[0], sun[1], sun[2])
             v3("uDisc", disc[0], disc[1], disc[2])
             f("uAzC", moment.bearing.toFloat())
             f("uDegPx", RealSky.degreesPerPixel(width.toDouble(), height - horizon).toFloat())

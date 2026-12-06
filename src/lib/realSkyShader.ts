@@ -30,6 +30,9 @@ precision highp float;
 uniform vec2 uRes;
 uniform float uSkyScale;
 uniform vec3 uSun;
+/* Where the sun's glow is centred: the sun, or on the card the sun moved as far as its disc was squeezed under the
+   words (MEL-405), so the glow stays about the disc while the sky keeps the real sun's colours. */
+uniform vec3 uGlow;
 uniform vec3 uDisc;
 uniform float uAzC, uDegPx, uHorizon, uExposure, uSunR, uHaze, uBloom, uGive, uWind, uTime, uFajrAge, uDusk, uPass;
 uniform sampler2D uMask;
@@ -91,7 +94,7 @@ vec3 sky(vec3 rd) {
     vec3 at = exp(-tauOf(od + lod));
     sR += dd.x * at; sM += dd.y * at;
   }
-  float mu = dot(rd, uSun);
+  float mu = dot(rd, uGlow);
   float pR = 3.0 / (16.0 * PI) * (1.0 + mu * mu);
   float g = 0.8;
   float pM = 3.0 / (8.0 * PI) * ((1.0 - g * g) * (1.0 + mu * mu)) / ((2.0 + g * g) * pow(1.0 + g * g - 2.0 * g * mu, 1.5));

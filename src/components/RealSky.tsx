@@ -424,8 +424,14 @@ const RealSky: React.FC<Props> = ({
     };
     r.setQuality(racing ? 0.25 : 0.5, racing ? 0 : 2000);
     const moment = skyMoment(lit, times, place, box.columns);
+    // The sun's glow moved as far as the disc was squeezed, at the sky's own
+    // minute, so it stays about the disc - and stays put between the
+    // minute's redraws. Only the glow: lit from the lower sun, the whole sky
+    // turned to sunset.
+    const squeeze = viewAt({ ...inputs.current, clock: () => lit }).squeeze;
     r.setScene({
       sun: moment.sun,
+      glowEl: squeeze === 0 ? undefined : moment.sun.el + squeeze,
       bearing: moment.bearing,
       exposure: moment.exposure,
       fajrAge: moment.fajrAge,
@@ -687,15 +693,19 @@ function viewAt({ times, place, columns, clock, sunSize, sunSink, words, box }: 
   // breaking the horizon at Shuruq, gone under it at Maghrib.
   // Kept above the sea until the sink before Maghrib (sunSink.ts).
   const discEl = discElFor(t, times, sun.el, sunR, sunSink);
-  // And never behind a word, where the sky gives way to it, or off the card.
+  // Its arc squeezed under the words, where the sky gives way to them, and
+  // on the card; the sky's glow is moved by as much (`squeeze`).
   const perPx = SKY_LOOK.fieldOfView / box.width;
   const x = onCard(discEl, sun.az, bearing, box).x;
   const top = (box.height - box.horizon) * perPx;
+  const ceiling = ceilingAt(x, sunR / perPx, words, top, box.width / 4);
+  const shown = underWords(discEl, sunR, ceiling);
   return {
-    discEl: underWords(discEl, sunR, ceilingAt(x, sunR / perPx, words, top)),
+    discEl: shown,
     az: sun.az,
     bearing,
     sunR,
+    squeeze: shown - discEl,
   };
 }
 

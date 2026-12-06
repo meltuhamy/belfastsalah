@@ -273,37 +273,47 @@ export type WordBox = { left: number; right: number; bottom: number };
 
 /**
  * How high the disc may reach at `x` px across the card (MEL-405), in
- * degrees above the horizon: the card's top, `top`, and under each word it
- * is beside, that word's foot. A word lets the disc up again as it moves
- * clear across, eased over a radius and a half, so the disc never jumps.
+ * degrees above the horizon: the card's top, `top`, and beside a word that
+ * word's foot, the word letting it up again gradually - over `feather` px -
+ * as the disc moves clear across. Wide, so the limit drifts as the sun
+ * crosses the card: a narrow one held the disc flat under the words, then
+ * let it shoot up as it passed their end.
  */
-export function ceilingAt(x: number, radiusPx: number, words: ReadonlyArray<WordBox>, top: number): number {
+export function ceilingAt(
+  x: number,
+  radiusPx: number,
+  words: ReadonlyArray<WordBox>,
+  top: number,
+  feather: number
+): number {
   let ceiling = top;
-  const feather = radiusPx * 1.5 + 8;
   for (const w of words) {
     const gap = Math.max(w.left - x, x - w.right) - radiusPx;
-    const clear = smoothstep(0, feather, gap);
+    const clear = smoothstep(0, Math.max(1, feather), gap);
     ceiling = Math.min(ceiling, w.bottom + clear * Math.max(0, top - w.bottom));
   }
   return ceiling;
 }
 
 /**
- * The disc kept under the card's words and on the card (MEL-405): `ceiling`
- * (`ceilingAt`) is how high it may reach where it is, and its upper edge
- * stays a degree under it - eased into over a radius, so it slows to a stop
- * rather than hitting one. Late in the morning the real sun climbed behind
- * the countdown, where the sky gives way to the words, and the disc
- * vanished. Below the knee nothing moves: at Shuruq and Maghrib, and on the
- * way, the disc is where it always was. Where the band is too narrow for the
- * disc, it keeps its lower edge clear of the sea and overlaps the words.
+ * The disc's arc squeezed under the card's words and on the card (MEL-405),
+ * as the Sky theme squeezes its sun into the open band: up to a couple of
+ * degrees over a radius it is where it always was, so Shuruq and Maghrib
+ * do not move, and above that the higher it climbs the more it is
+ * compressed, approaching - never reaching - a degree under `ceiling`
+ * (`ceilingAt`). So it keeps a sun's arc, slowing towards noon, rather than
+ * running flat under the words and pinned to the top. Late in the morning
+ * the real sun climbs behind the countdown, where the sky gives way to the
+ * words, and the disc vanished. Where the band is too narrow for the disc,
+ * it keeps its lower edge clear of the sea and overlaps the words.
  */
 export function underWords(discEl: number, radius: number, ceiling: number | null): number {
   if (ceiling == null || !Number.isFinite(ceiling)) return discEl;
-  const limit = Math.max(ceiling - 1 - radius, radius + 1);
-  const knee = limit - radius;
+  const limit = Math.max(ceiling - 1 - radius, radius + 1.5);
+  const knee = Math.min(radius + 2, limit - 0.5);
   if (discEl <= knee) return discEl;
-  return limit - radius * Math.exp(-(discEl - knee) / radius);
+  const room = limit - knee;
+  return knee + room * (1 - Math.exp(-(discEl - knee) / room));
 }
 
 /**
