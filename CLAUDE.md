@@ -772,8 +772,18 @@ was built from - `__APP_COMMIT__`, defined in `vite.config.ts` from
   the disc never goes back up), then sinking over the last 10 s to 5 min
   (default 1 min), smooth, steady, plunge or linger, gone the second Maghrib
   comes in. Saved as `settings.sunSink`; `?sink=60&ease=plunge` (or
-  `sink=off`) on a link. The card only: a widget cannot animate, and keeps
-  the timetable path.
+  `sink=off`) on a link. With a sink set, Shuruq mirrors it (`shuruqRise`):
+  the disc breaks the horizon on time and eases up over the same length,
+  slowly at first, rather than leaping clear in the first minute, and keeps
+  its lift until Duhr - given back any sooner it outpaced the sun near noon
+  and a big disc crept back down. The card only: a widget cannot animate, and
+  keeps the timetable path.
+- **The disc stays under the card's words** (`underWords`, every size): late
+  in the morning the real sun climbs behind the countdown, where the sky
+  gives way to the words, and the disc vanished. RealSky measures the lowest
+  word over the sky (`wordsCeiling`, in the shader's degrees) and eases the
+  disc to a stop a degree under it; the sky stays lit from the real sun. At
+  Shuruq and Maghrib the disc is well under the knee, so they do not move.
 - **Sunset quiz** (`/settings/debug/sunset-quiz`, `SunsetQuizPage`,
   logic in `src/lib/sunsetQuiz.ts`): every Maghrib size crossed with every
   way of sinking, each over 5 minutes, played unnamed and shuffled on the day

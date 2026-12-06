@@ -25,6 +25,7 @@ import {
   contrastOn,
   dimFor,
   discElFor,
+  underWords,
   discShowing,
   giveWayMask,
   haloFor,
@@ -166,6 +167,21 @@ function measure(card: HTMLElement): {
   };
 }
 
+/**
+ * How high the lowest of the words over the sky sits, in degrees above the
+ * horizon, on the shader's scale of degrees straight by pixels; null with
+ * none over the sky.
+ */
+function wordsCeiling(card: HTMLElement, box: { width: number; height: number; horizon: number }): number | null {
+  const horizonY = box.height - box.horizon;
+  let lowest = -Infinity;
+  for (const word of wordsOn(card)) {
+    if (groupOf(word) === "sky" && word.box.bottom < horizonY) lowest = Math.max(lowest, word.box.bottom);
+  }
+  if (!Number.isFinite(lowest)) return null;
+  return ((horizonY - lowest) * SKY_LOOK.fieldOfView) / box.width;
+}
+
 const reduceMotion = () =>
   window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
@@ -207,6 +223,8 @@ type Inputs = {
   clock: () => number;
   sunSize?: SunSize;
   sunSink: SunSink;
+  /** The lowest of the words over the sky, in degrees above the horizon (`underWords`). */
+  ceiling: number | null;
 };
 
 /**
@@ -397,6 +415,7 @@ const RealSky: React.FC<Props> = ({
       clock,
       sunSize,
       sunSink: sanitizeSunSink(sunSink),
+      ceiling: wordsCeiling(card, box),
     };
     r.setQuality(racing ? 0.25 : 0.5, racing ? 0 : 2000);
     const moment = skyMoment(lit, times, place, box.columns);
@@ -653,7 +672,7 @@ const RealSky: React.FC<Props> = ({
 };
 
 /** Where the disc is and the card faces, at the clock's time to the millisecond. */
-function viewAt({ times, place, columns, clock, sunSize, sunSink }: Inputs) {
+function viewAt({ times, place, columns, clock, sunSize, sunSink, ceiling }: Inputs) {
   const t = clock();
   const sun = shownSun(t, times, place);
   // The sun size prototype (MEL-405), eased between the day's prayers.
@@ -662,7 +681,8 @@ function viewAt({ times, place, columns, clock, sunSize, sunSink }: Inputs) {
     // Lifted at Shuruq as shownSun's own disc is, and placed for its size:
     // breaking the horizon at Shuruq, gone under it at Maghrib.
     // Kept above the sea until the sink before Maghrib (sunSink.ts).
-    discEl: discElFor(t, times, sun.el, sunR, sunSink),
+    // And never behind the words, where the sky gives way to them.
+    discEl: underWords(discElFor(t, times, sun.el, sunR, sunSink), sunR, ceiling),
     az: sun.az,
     bearing: viewBearing(t, times, place, columns),
     sunR,

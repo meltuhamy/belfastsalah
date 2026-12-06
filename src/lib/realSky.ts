@@ -236,9 +236,52 @@ export function discElFor(
     el +
     SKY_LOOK.sunRadius -
     radius +
-    shuruqLift((now - times.shuruq) / MINUTE, radius) +
+    (sink != null && sink.seconds > 0
+      ? shuruqRise(now, times, radius, sink)
+      : shuruqLift((now - times.shuruq) / MINUTE, radius)) +
     (sink == null ? 0 : maghribLift(now, times, radius, sink))
   );
+}
+
+/**
+ * How far the disc is lifted after Shuruq when the sun sets slowly too
+ * (sunSink.ts, MEL-405): Shuruq's own lift, `2r + 1`, eased in over as long
+ * as the sink takes - slowly at first, so the disc breaks the horizon on time
+ * and stays low a while rather than leaping up in the first minute - then
+ * held until Duhr and given back over the hour after it, as the sun starts
+ * down. Given back any sooner, it went faster than the sun climbs near noon,
+ * and on a winter morning a big disc crept back towards the sea.
+ */
+export function shuruqRise(now: number, times: SkyTimes, radius: number, sink: SunSink): number {
+  const minutes = (now - times.shuruq) / MINUTE;
+  if (!(minutes > 0)) return 0;
+  const lift = 2 * radius + 1;
+  const rise = sink.seconds / 60;
+  if (minutes < rise) {
+    const x = minutes / rise;
+    return lift * x * x * (3 - 2 * x);
+  }
+  const afterDuhr = (now - times.duhr) / MINUTE;
+  return lift * Math.min(1, Math.max(0, 1 - afterDuhr / 60));
+}
+
+/**
+ * The disc kept under the card's words (MEL-405): `ceiling` is how high the
+ * lowest of the words over the sky sits, in degrees above the horizon, and
+ * the disc's upper edge stays a degree under it - eased into over a radius,
+ * so it slows to a stop rather than hitting one. Late on a summer morning
+ * the real sun climbs right behind the countdown, where the sky gives way
+ * to the words and the disc vanished. Below the knee nothing moves: at
+ * Shuruq and Maghrib, and on the way, the disc is where it always was. Where
+ * the band is too narrow for the disc, it keeps its lower edge clear of the
+ * sea and overlaps the words instead.
+ */
+export function underWords(discEl: number, radius: number, ceiling: number | null): number {
+  if (ceiling == null || !Number.isFinite(ceiling)) return discEl;
+  const limit = Math.max(ceiling - 1 - radius, radius + 1);
+  const knee = limit - radius;
+  if (discEl <= knee) return discEl;
+  return limit - radius * Math.exp(-(discEl - knee) / radius);
 }
 
 /**

@@ -15,8 +15,11 @@ import {
   discElFor,
   discShowing,
   shownSun,
+  shuruqLift,
+  shuruqRise,
   skyTimesFor,
   sunRadiusFor,
+  underWords,
 } from "./realSky";
 import { AsrMethod, PrayerDayTimes, PrayerLocation, createPrayerTimes } from "./PrayerTimes";
 import { timetableZoneFor } from "./PrayerTimeData";
@@ -192,6 +195,58 @@ describe("the sunset before Maghrib (sunSink.ts)", () => {
       }
     });
   }
+
+  it("raises the disc after Shuruq over the sink's length, slowly at first", () => {
+    const sink: SunSink = { seconds: 300, ease: "plunge" };
+    const day = { ...times, fajr: 5 * HOUR, isha: 18 * HOUR, prevIsha: -6 * HOUR, nextFajr: 29 * HOUR };
+    const r = sunRadiusFor(3);
+    const lift = 2 * r + 1;
+    const at = (minutes: number) => shuruqRise(day.shuruq + minutes * 60 * SECOND, day, r, sink);
+    expect(at(-1)).toBe(0);
+    expect(at(0)).toBe(0);
+    // Low for the first minute, where the old lift was already all the way up.
+    expect(at(1)).toBeLessThan(lift / 5);
+    expect(shuruqLift(1, r)).toBeCloseTo(lift, 9);
+    expect(at(2.5)).toBeCloseTo(lift / 2, 9);
+    expect(at(5)).toBeCloseTo(lift, 9);
+    // Held through the morning, then given back over the hour after Duhr.
+    expect(at(4 * 60)).toBeCloseTo(lift, 9);
+    expect(shuruqRise(day.duhr + 30 * 60 * SECOND, day, r, sink)).toBeCloseTo(lift / 2, 9);
+    expect(shuruqRise(day.duhr + 60 * 60 * SECOND, day, r, sink)).toBe(0);
+  });
+
+  for (const iso of ["2026-02-15", "2026-06-21", "2026-12-21"]) {
+    it(`never moves the disc back down after Shuruq, however big (${iso})`, async () => {
+      const day = await londonTimes(iso);
+      for (const scale of [1, 3, 4]) {
+        let last = -Infinity;
+        for (let at = day.shuruq; at <= day.duhr - 15 * 60 * SECOND; at += 10 * SECOND) {
+          const sun = shownSun(at, day, SKY_PLACES[PrayerLocation.London]);
+          const el = discElFor(at, day, sun.el, sunRadiusFor(scale), { seconds: 300, ease: "plunge" });
+          expect(el).toBeGreaterThanOrEqual(last - 1e-9);
+          last = el;
+        }
+      }
+    });
+  }
+
+  it("keeps the disc under the words, easing to a stop, and below them leaves it be", () => {
+    const r = sunRadiusFor(3);
+    const ceiling = 18;
+    const limit = ceiling - 1 - r;
+    expect(underWords(5, r, null)).toBe(5);
+    // Maghrib's and Shuruq's disc, lifted clear of the sea, is untouched.
+    expect(underWords(r + 1, r, ceiling)).toBe(r + 1);
+    let last = -Infinity;
+    for (let el = 0; el <= 60; el += 0.25) {
+      const shown = underWords(el, r, ceiling);
+      expect(shown).toBeLessThan(limit + 1e-9);
+      expect(shown).toBeGreaterThanOrEqual(last);
+      last = shown;
+    }
+    // Where the band is too narrow, the disc stays clear of the sea.
+    expect(underWords(30, r, 4)).toBeGreaterThan(r);
+  });
 
   it("reads a link's sink, and keeps a stored one safe", () => {
     expect(sinkFromParams(new URLSearchParams("sink=30&ease=plunge"))).toEqual({

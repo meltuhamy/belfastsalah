@@ -48,6 +48,9 @@ export const SUN_SIZE_PRESETS: ReadonlyArray<SunSizePreset> = [
   { id: "horizon", label: "Big at the horizon", size: { shuruq: 2.5, duhr: 1, asr: 1.4, maghrib: 2.5 } },
   // Big rising and big setting, its usual size from Duhr to Asr.
   { id: "rising-setting", label: "Big rising and setting", size: { shuruq: 2.5, duhr: 1, asr: 1, maghrib: 2.5 } },
+  // Huge rising and setting, as the sunset quiz's favourite, and a little
+  // smaller through the day.
+  { id: "horizon-huge", label: "Huge at the horizon", size: { shuruq: 3, duhr: 2, asr: 2, maghrib: 3 } },
   { id: "rising", label: "Big at Shuruq only", size: { shuruq: 2.5, duhr: 1, asr: 1, maghrib: 1 } },
   { id: "setting", label: "Big at Maghrib only", size: { shuruq: 1, duhr: 1, asr: 1, maghrib: 2.5 } },
 ];
