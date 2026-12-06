@@ -20,6 +20,7 @@ import {
   skyTimesFor,
   sunRadiusFor,
   underWords,
+  ceilingAt,
 } from "./realSky";
 import { AsrMethod, PrayerDayTimes, PrayerLocation, createPrayerTimes } from "./PrayerTimes";
 import { timetableZoneFor } from "./PrayerTimeData";
@@ -204,10 +205,16 @@ describe("the sunset before Maghrib (sunSink.ts)", () => {
     const at = (minutes: number) => shuruqRise(day.shuruq + minutes * 60 * SECOND, day, r, sink);
     expect(at(-1)).toBe(0);
     expect(at(0)).toBe(0);
-    // Low for the first minute, where the old lift was already all the way up.
-    expect(at(1)).toBeLessThan(lift / 5);
+    // Under way at once, but only a quarter up a minute in, where the old
+    // lift was already all the way up.
+    expect(at(0.1)).toBeGreaterThan(lift / 100);
+    expect(at(1)).toBeGreaterThan(lift / 5);
+    expect(at(1)).toBeLessThan(lift / 4);
     expect(shuruqLift(1, r)).toBeCloseTo(lift, 9);
-    expect(at(2.5)).toBeCloseTo(lift / 2, 9);
+    expect(at(2.5)).toBeCloseTo((lift * 5) / 8, 9);
+    // Never back down, and settling at the top.
+    for (let m = 0; m < 5; m += 0.05) expect(at(m + 0.05)).toBeGreaterThanOrEqual(at(m));
+    expect(at(4.9)).toBeGreaterThan(lift * 0.99);
     expect(at(5)).toBeCloseTo(lift, 9);
     // Held through the morning, then given back over the hour after Duhr.
     expect(at(4 * 60)).toBeCloseTo(lift, 9);
@@ -229,6 +236,24 @@ describe("the sunset before Maghrib (sunSink.ts)", () => {
       }
     });
   }
+
+  it("lets the disc up again clear of the words, easing as it moves across", () => {
+    const words = [{ left: 20, right: 180, bottom: 18 }];
+    const top = 55;
+    // Under a word: its foot. Clear of every word: the card's top.
+    expect(ceilingAt(100, 15, words, top)).toBe(18);
+    expect(ceilingAt(300, 15, words, top)).toBe(top);
+    expect(ceilingAt(100, 15, [], top)).toBe(top);
+    // In between, rising steadily as the disc moves away.
+    let last = -Infinity;
+    for (let x = 150; x <= 260; x += 1) {
+      const c = ceilingAt(x, 15, words, top);
+      expect(c).toBeGreaterThanOrEqual(last);
+      last = c;
+    }
+    // The lowest word it is beside wins.
+    expect(ceilingAt(100, 15, [...words, { left: 90, right: 120, bottom: 10 }], top)).toBe(10);
+  });
 
   it("keeps the disc under the words, easing to a stop, and below them leaves it be", () => {
     const r = sunRadiusFor(3);

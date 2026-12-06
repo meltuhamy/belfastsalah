@@ -246,8 +246,9 @@ export function discElFor(
 /**
  * How far the disc is lifted after Shuruq when the sun sets slowly too
  * (sunSink.ts, MEL-405): Shuruq's own lift, `2r + 1`, eased in over as long
- * as the sink takes - slowly at first, so the disc breaks the horizon on time
- * and stays low a while rather than leaping up in the first minute - then
+ * as the sink takes - under way at once but gently, so the disc breaks the
+ * horizon on time and stays low a while rather than leaping up in the first
+ * minute - then
  * held until Duhr and given back over the hour after it, as the sun starts
  * down. Given back any sooner, it went faster than the sun climbs near noon,
  * and on a winter morning a big disc crept back towards the sea.
@@ -258,23 +259,44 @@ export function shuruqRise(now: number, times: SkyTimes, radius: number, sink: S
   const lift = 2 * radius + 1;
   const rise = sink.seconds / 60;
   if (minutes < rise) {
+    // Half a smoothstep, half an ease-out: under way from the first second,
+    // a quarter of the way up a minute in, and settling gently at the top.
     const x = minutes / rise;
-    return lift * x * x * (3 - 2 * x);
+    return lift * (x * x * (3 - 2 * x) + x * (2 - x)) / 2;
   }
   const afterDuhr = (now - times.duhr) / MINUTE;
   return lift * Math.min(1, Math.max(0, 1 - afterDuhr / 60));
 }
 
+/** A word over the sky: its sides in px across the card, its foot in degrees above the horizon. */
+export type WordBox = { left: number; right: number; bottom: number };
+
 /**
- * The disc kept under the card's words (MEL-405): `ceiling` is how high the
- * lowest of the words over the sky sits, in degrees above the horizon, and
- * the disc's upper edge stays a degree under it - eased into over a radius,
- * so it slows to a stop rather than hitting one. Late on a summer morning
- * the real sun climbs right behind the countdown, where the sky gives way
- * to the words and the disc vanished. Below the knee nothing moves: at
- * Shuruq and Maghrib, and on the way, the disc is where it always was. Where
- * the band is too narrow for the disc, it keeps its lower edge clear of the
- * sea and overlaps the words instead.
+ * How high the disc may reach at `x` px across the card (MEL-405), in
+ * degrees above the horizon: the card's top, `top`, and under each word it
+ * is beside, that word's foot. A word lets the disc up again as it moves
+ * clear across, eased over a radius and a half, so the disc never jumps.
+ */
+export function ceilingAt(x: number, radiusPx: number, words: ReadonlyArray<WordBox>, top: number): number {
+  let ceiling = top;
+  const feather = radiusPx * 1.5 + 8;
+  for (const w of words) {
+    const gap = Math.max(w.left - x, x - w.right) - radiusPx;
+    const clear = smoothstep(0, feather, gap);
+    ceiling = Math.min(ceiling, w.bottom + clear * Math.max(0, top - w.bottom));
+  }
+  return ceiling;
+}
+
+/**
+ * The disc kept under the card's words and on the card (MEL-405): `ceiling`
+ * (`ceilingAt`) is how high it may reach where it is, and its upper edge
+ * stays a degree under it - eased into over a radius, so it slows to a stop
+ * rather than hitting one. Late in the morning the real sun climbed behind
+ * the countdown, where the sky gives way to the words, and the disc
+ * vanished. Below the knee nothing moves: at Shuruq and Maghrib, and on the
+ * way, the disc is where it always was. Where the band is too narrow for the
+ * disc, it keeps its lower edge clear of the sea and overlaps the words.
  */
 export function underWords(discEl: number, radius: number, ceiling: number | null): number {
   if (ceiling == null || !Number.isFinite(ceiling)) return discEl;

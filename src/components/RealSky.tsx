@@ -26,6 +26,8 @@ import {
   dimFor,
   discElFor,
   underWords,
+  ceilingAt,
+  WordBox,
   discShowing,
   giveWayMask,
   haloFor,
@@ -168,18 +170,19 @@ function measure(card: HTMLElement): {
 }
 
 /**
- * How high the lowest of the words over the sky sits, in degrees above the
- * horizon, on the shader's scale of degrees straight by pixels; null with
- * none over the sky.
+ * The words over the sky, their sides in px and their feet in degrees above
+ * the horizon, on the shader's scale of degrees straight by pixels.
  */
-function wordsCeiling(card: HTMLElement, box: { width: number; height: number; horizon: number }): number | null {
+function wordBoxes(card: HTMLElement, box: { width: number; height: number; horizon: number }): WordBox[] {
   const horizonY = box.height - box.horizon;
-  let lowest = -Infinity;
-  for (const word of wordsOn(card)) {
-    if (groupOf(word) === "sky" && word.box.bottom < horizonY) lowest = Math.max(lowest, word.box.bottom);
-  }
-  if (!Number.isFinite(lowest)) return null;
-  return ((horizonY - lowest) * SKY_LOOK.fieldOfView) / box.width;
+  const perPx = SKY_LOOK.fieldOfView / box.width;
+  return wordsOn(card)
+    .filter((word) => groupOf(word) === "sky" && word.box.bottom < horizonY)
+    .map((word) => ({
+      left: word.box.left,
+      right: word.box.right,
+      bottom: (horizonY - word.box.bottom) * perPx,
+    }));
 }
 
 const reduceMotion = () =>
@@ -223,8 +226,9 @@ type Inputs = {
   clock: () => number;
   sunSize?: SunSize;
   sunSink: SunSink;
-  /** The lowest of the words over the sky, in degrees above the horizon (`underWords`). */
-  ceiling: number | null;
+  /** The words over the sky and the card's box, which the disc stays under (`ceilingAt`). */
+  words: WordBox[];
+  box: { width: number; height: number; horizon: number };
 };
 
 /**
@@ -415,7 +419,8 @@ const RealSky: React.FC<Props> = ({
       clock,
       sunSize,
       sunSink: sanitizeSunSink(sunSink),
-      ceiling: wordsCeiling(card, box),
+      words: wordBoxes(card, box),
+      box,
     };
     r.setQuality(racing ? 0.25 : 0.5, racing ? 0 : 2000);
     const moment = skyMoment(lit, times, place, box.columns);
@@ -672,19 +677,24 @@ const RealSky: React.FC<Props> = ({
 };
 
 /** Where the disc is and the card faces, at the clock's time to the millisecond. */
-function viewAt({ times, place, columns, clock, sunSize, sunSink, ceiling }: Inputs) {
+function viewAt({ times, place, columns, clock, sunSize, sunSink, words, box }: Inputs) {
   const t = clock();
   const sun = shownSun(t, times, place);
   // The sun size prototype (MEL-405), eased between the day's prayers.
   const sunR = sunRadiusFor(sunScaleAt(t, times, sunSize));
+  const bearing = viewBearing(t, times, place, columns);
+  // Lifted at Shuruq as shownSun's own disc is, and placed for its size:
+  // breaking the horizon at Shuruq, gone under it at Maghrib.
+  // Kept above the sea until the sink before Maghrib (sunSink.ts).
+  const discEl = discElFor(t, times, sun.el, sunR, sunSink);
+  // And never behind a word, where the sky gives way to it, or off the card.
+  const perPx = SKY_LOOK.fieldOfView / box.width;
+  const x = onCard(discEl, sun.az, bearing, box).x;
+  const top = (box.height - box.horizon) * perPx;
   return {
-    // Lifted at Shuruq as shownSun's own disc is, and placed for its size:
-    // breaking the horizon at Shuruq, gone under it at Maghrib.
-    // Kept above the sea until the sink before Maghrib (sunSink.ts).
-    // And never behind the words, where the sky gives way to them.
-    discEl: underWords(discElFor(t, times, sun.el, sunR, sunSink), sunR, ceiling),
+    discEl: underWords(discEl, sunR, ceilingAt(x, sunR / perPx, words, top)),
     az: sun.az,
-    bearing: viewBearing(t, times, place, columns),
+    bearing,
     sunR,
   };
 }
