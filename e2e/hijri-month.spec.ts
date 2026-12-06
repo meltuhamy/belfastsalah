@@ -193,15 +193,17 @@ test.describe("the month screen", () => {
     await page.getByTestId("next-month").click();
     await page.getByTestId("next-month").click();
     await expect(page.getByTestId("month-title")).toHaveText("February 2027");
-    await scrollMonthTo(page, 0);
-    await expect.poll(() => monthScrollTop(page)).toBe(0);
+    // From the foot of the month: the other calendar's month starts at its
+    // top, as one chosen with the arrows does (MEL-407).
+    await scrollMonthTo(page, 100000);
+    await expect.poll(() => monthScrollTop(page)).toBeGreaterThan(0);
 
     await toggle(page, "hijri");
     // Hijri has not moved from its own month, and nothing is pointed at.
     await expect(page.getByTestId("month-title")).toHaveText("Rajab 1448");
     await waitForMonthTable(page);
     await expect(page.locator(".MonthPrayerTable__row--flash")).toHaveCount(0);
-    expect(await monthScrollTop(page)).toBe(0);
+    await expect.poll(() => monthScrollTop(page)).toBe(0);
   });
 
   test("gives the selects Hijri months", async ({ page }) => {

@@ -448,7 +448,8 @@ was laggy. A Today button in the toolbar returns to the current month,
 scrolls today's row into view and pulses it (`MonthPrayerTable__row--flash`).
 Opening the screen does the same, once the page has slid in
 (`useIonViewDidEnter`) - without resetting the month, so one chosen during
-the slide stays. The header is flat until the page scrolls, as on home.
+the slide stays. Choosing a month - the arrows, the selects, or the other
+calendar while today is not on show - starts it at its top (MEL-407). The header is flat until the page scrolls, as on home.
 
 - **Matching cards.** Every card has the day card's 24px corners and 16px
   side margins. Today, in both tables, is a faint wash of the accent with no
