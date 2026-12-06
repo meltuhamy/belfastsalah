@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_SUN_SIZE,
   SUN_SIZE_PRESETS,
-  isDefaultSunSize,
+  isNormalSunSize,
+  NORMAL_SUN_SIZE,
   presetById,
   presetFor,
   sanitizeSunSize,
@@ -67,8 +68,9 @@ describe("sunScaleAt", () => {
 });
 
 describe("sun size settings", () => {
-  it("is the usual size for settings saved before it", () => {
+  it("is huge at the horizon for settings saved before it", () => {
     expect(migrateSettings({ theme: "sky" }).sunSize).toEqual(DEFAULT_SUN_SIZE);
+    expect(presetFor(DEFAULT_SUN_SIZE)?.id).toBe("horizon-huge");
   });
 
   it("keeps a stored size, and makes a broken one safe", () => {
@@ -82,7 +84,8 @@ describe("sun size settings", () => {
   });
 
   it("names its presets, and finds them again from a size", () => {
-    expect(isDefaultSunSize(DEFAULT_SUN_SIZE)).toBe(true);
+    expect(isNormalSunSize(NORMAL_SUN_SIZE)).toBe(true);
+    expect(isNormalSunSize(DEFAULT_SUN_SIZE)).toBe(false);
     for (const preset of SUN_SIZE_PRESETS) {
       expect(presetFor({ ...preset.size })?.id).toBe(preset.id);
       expect(presetById(preset.id)).toBe(preset);
@@ -272,10 +275,11 @@ describe("the sunset before Maghrib (sunSink.ts)", () => {
       seconds: 30,
       ease: "plunge",
     });
-    expect(sinkFromParams(new URLSearchParams("sink=off"))).toEqual({ seconds: 0, ease: "smooth" });
+    expect(sinkFromParams(new URLSearchParams("sink=off"))).toEqual({ seconds: 0, ease: "plunge" });
     expect(sinkFromParams(new URLSearchParams("at=1"))).toBeNull();
     expect(sanitizeSunSink(undefined)).toEqual(DEFAULT_SUN_SINK);
-    expect(sanitizeSunSink({ seconds: -5, ease: "bounce" })).toEqual({ seconds: 0, ease: "smooth" });
+    expect(DEFAULT_SUN_SINK).toEqual({ seconds: 300, ease: "plunge" });
+    expect(sanitizeSunSink({ seconds: -5, ease: "bounce" })).toEqual({ seconds: 0, ease: "plunge" });
   });
 
   it("eases each way from all of the lift to none", () => {

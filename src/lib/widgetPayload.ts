@@ -13,7 +13,7 @@
  * side never does date arithmetic.
  */
 
-import { SunSize, isDefaultSunSize } from "./sunSize";
+import { SunSize, isNormalSunSize } from "./sunSize";
 import {
   createPrayerTimes,
   Prayer,
@@ -489,6 +489,6 @@ export async function buildWidgetPayload(
     days,
     upcoming,
     skyColours: skyColourTable(),
-    ...(isDefaultSunSize(settings.sunSize) ? {} : { sunSize: settings.sunSize }),
+    ...(isNormalSunSize(settings.sunSize) ? {} : { sunSize: settings.sunSize }),
   };
 }

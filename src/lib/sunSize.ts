@@ -15,6 +15,8 @@
  *   Whatever its size, its upper edge breaks the horizon the second Shuruq
  *   comes in and has gone under it the second Maghrib does (`discElFor`),
  *   its glare with it; a big one takes longer to rise and set.
+ * - The default is Huge at the horizon (`DEFAULT_SUN_SIZE`); Normal is the
+ *   size it always was.
  * - The widgets get the four numbers in the payload (`sunSize`), written only
  *   when they are not all 1, and ease between the day's prayer times the
  *   same way (`WidgetSunSize` on both phones), for Sea's disc alone.
@@ -34,13 +36,21 @@ export type SunSizePrayer = (typeof SUN_SIZE_PRAYERS)[number];
 export const SUN_SCALE_MIN = 0.5;
 export const SUN_SCALE_MAX = 4;
 
-export const DEFAULT_SUN_SIZE: SunSize = { shuruq: 1, duhr: 1, asr: 1, maghrib: 1 };
+/** The sun's usual size, as it always was: the Normal preset. */
+export const NORMAL_SUN_SIZE: SunSize = { shuruq: 1, duhr: 1, asr: 1, maghrib: 1 };
+
+/**
+ * Sea's default (MEL-405): huge rising and setting, where it is hardest to
+ * see, and twice its usual size through the day. The Huge at the horizon
+ * preset.
+ */
+export const DEFAULT_SUN_SIZE: SunSize = { shuruq: 3, duhr: 2, asr: 2, maghrib: 3 };
 
 export type SunSizePreset = { id: string; label: string; size: SunSize };
 
 /** Prototypes to flick between. Anything else is "Custom". */
 export const SUN_SIZE_PRESETS: ReadonlyArray<SunSizePreset> = [
-  { id: "normal", label: "Normal", size: DEFAULT_SUN_SIZE },
+  { id: "normal", label: "Normal", size: NORMAL_SUN_SIZE },
   { id: "large", label: "Large", size: { shuruq: 1.5, duhr: 1.5, asr: 1.5, maghrib: 1.5 } },
   { id: "larger", label: "Larger", size: { shuruq: 2, duhr: 2, asr: 2, maghrib: 2 } },
   { id: "huge", label: "Huge", size: { shuruq: 3, duhr: 3, asr: 3, maghrib: 3 } },
@@ -51,15 +61,19 @@ export const SUN_SIZE_PRESETS: ReadonlyArray<SunSizePreset> = [
   { id: "rising-setting", label: "Big rising and setting", size: { shuruq: 2.5, duhr: 1, asr: 1, maghrib: 2.5 } },
   // Huge rising and setting, as the sunset quiz's favourite, and a little
   // smaller through the day.
-  { id: "horizon-huge", label: "Huge at the horizon", size: { shuruq: 3, duhr: 2, asr: 2, maghrib: 3 } },
+  { id: "horizon-huge", label: "Huge at the horizon", size: DEFAULT_SUN_SIZE },
   { id: "rising", label: "Big at Shuruq only", size: { shuruq: 2.5, duhr: 1, asr: 1, maghrib: 1 } },
   { id: "setting", label: "Big at Maghrib only", size: { shuruq: 1, duhr: 1, asr: 1, maghrib: 2.5 } },
 ];
 
 const clampScale = (n: number) => Math.min(SUN_SCALE_MAX, Math.max(SUN_SCALE_MIN, n));
 
-/** A stored or linked size made safe: missing or broken numbers are 1. */
+/**
+ * A stored or linked size made safe: none at all is the default, and a
+ * missing or broken number is 1.
+ */
 export function sanitizeSunSize(raw: unknown): SunSize {
+  if (raw == null || typeof raw !== "object") return { ...DEFAULT_SUN_SIZE };
   const from = (raw ?? {}) as Partial<Record<SunSizePrayer, unknown>>;
   const one = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? clampScale(v) : 1);
   return {
@@ -74,8 +88,9 @@ export function sameSunSize(a: SunSize, b: SunSize): boolean {
   return SUN_SIZE_PRAYERS.every((p) => Math.abs(a[p] - b[p]) < 1e-6);
 }
 
-export function isDefaultSunSize(size: SunSize | undefined): boolean {
-  return size == null || sameSunSize(size, DEFAULT_SUN_SIZE);
+/** Whether a size is the sun's usual one, which the widgets need not be told. */
+export function isNormalSunSize(size: SunSize | undefined): boolean {
+  return size == null || sameSunSize(size, NORMAL_SUN_SIZE);
 }
 
 /** The preset a size is, or null for a custom one. */

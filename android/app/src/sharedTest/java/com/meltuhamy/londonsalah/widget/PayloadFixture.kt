@@ -196,9 +196,13 @@ object PayloadFixture {
 
     /**
      * The 15th as the app writes it on Sea: the real sky, seen from London's
-     * reference point (src/lib/realSky.ts's SKY_PLACES).
+     * reference point (src/lib/realSky.ts's SKY_PLACES), with the sun at
+     * its default size, Huge at the horizon (sunSize.ts, MEL-405).
      */
     fun forJan15Sea(): String = jan15(sea = true)
+
+    /** Sea's default sun size, as the app writes it: DEFAULT_SUN_SIZE in sunSize.ts. */
+    const val SEA_SUN_SIZE = """{"shuruq":3,"duhr":2,"asr":2,"maghrib":3}"""
 
     /**
      * A stretch of a row's dates, as the app writes it, from its date label
@@ -355,7 +359,7 @@ object PayloadFixture {
               "locationLabel": "$LOCATION",
               "skyStyle": "${if (sea) "sea" else "sky"}",
               "place": ${if (sea) """{"lat":51.5073,"lon":-0.12755}""" else "null"},
-              "hijriDates": "$appDates",
+              "hijriDates": "$appDates",${if (sea) "\n              \"sunSize\": $SEA_SUN_SIZE," else ""}
               "days": [$dayJson],
               "upcoming": [$next],
               "skyColours": $SKY_COLOURS

@@ -7,7 +7,8 @@ import { PRAYER_STRIP, completeSetup, pinDate } from "./support/app";
 // theme's sun keeps its size.
 //
 // On 15 February 2026 London's Duhr is 12:20 and Asr 14:46: 13:00 is between
-// the two, where a preset of one size all day is that size.
+// the two, where a preset of one size all day is that size, and the default,
+// Huge at the horizon, is 2.
 
 const AFTERNOON = "2026-02-15T13:00:00Z";
 const PREVIEW = "/settings/debug/day-card?location=london&theme=skyV2&at=2026-02-15T13:00&speed=0";
@@ -33,21 +34,21 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("a preset sizes the preview's sun, and is saved for Home", async ({ page }) => {
-  await expect.poll(() => sunSize(homeSun(page))).toBe(1);
+  await expect.poll(() => sunSize(homeSun(page))).toBe(2);
 
   await page.goto(PREVIEW);
+  await expect(page.getByTestId("sun-size-horizon-huge")).toHaveAttribute("aria-pressed", "true");
+  await page.getByTestId("sun-size-normal").click();
   await expect(page.getByTestId("sun-size-normal")).toHaveAttribute("aria-pressed", "true");
-  await page.getByTestId("sun-size-larger").click();
-  await expect(page.getByTestId("sun-size-larger")).toHaveAttribute("aria-pressed", "true");
-  await expect.poll(() => sunSize(previewSun(page))).toBe(2);
+  await expect.poll(() => sunSize(previewSun(page))).toBe(1);
   // Saved (after the settings' debounce) before leaving.
   await expect
     .poll(async () => (await stored(page)).sunSize)
-    .toEqual({ shuruq: 2, duhr: 2, asr: 2, maghrib: 2 });
+    .toEqual({ shuruq: 1, duhr: 1, asr: 1, maghrib: 1 });
 
   await page.goto("/");
   await expect(page.locator(PRAYER_STRIP)).toBeVisible();
-  await expect.poll(() => sunSize(homeSun(page))).toBe(2);
+  await expect.poll(() => sunSize(homeSun(page))).toBe(1);
 });
 
 test("each prayer has its own size, and a slider makes it Custom", async ({ page }) => {
@@ -77,7 +78,7 @@ test("a link's preset shows on the preview alone until one is chosen", async ({ 
 
   await page.goto("/");
   await expect(page.locator(PRAYER_STRIP)).toBeVisible();
-  await expect.poll(() => sunSize(homeSun(page))).toBe(1);
+  await expect.poll(() => sunSize(homeSun(page))).toBe(2);
 });
 
 test("the Sky theme's sun keeps its size", async ({ page }) => {

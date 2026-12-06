@@ -47,7 +47,9 @@ class WidgetSunSizeTest {
 
     @Test
     fun `draws Sea's disc at the payload's size`() {
-        val usual = WidgetPayload.parse(PayloadFixture.forJan15Sea())!!
+        val usual = WidgetPayload.parse(
+            JSONObject(PayloadFixture.forJan15Sea()).apply { remove("sunSize") }.toString()
+        )!!
         assertNull(usual.sunSize)
         val json = JSONObject(PayloadFixture.forJan15Sea())
             .put("sunSize", JSONObject("""{"shuruq":2.5,"duhr":2.5,"asr":2.5,"maghrib":2.5}"""))

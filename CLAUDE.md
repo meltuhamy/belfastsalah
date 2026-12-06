@@ -755,6 +755,11 @@ was built from - `__APP_COMMIT__`, defined in `vite.config.ts` from
   and a slider for each of Shuruq, Duhr, Asr and Maghrib. Unlike the rest of
   the screen it is saved, as `settings.sunSize`, so Home and the widgets draw
   it too; `?sun=<preset>` on a link shows a preset on the preview alone.
+  The default is Huge at the horizon (`DEFAULT_SUN_SIZE`, 3x rising and
+  setting, 2x through the day) with the 5-minute plunge
+  (`DEFAULT_SUN_SINK`); Normal is the size it always was, and only it is
+  left out of the payload (`isNormalSunSize`). The widget fixtures, both
+  phones', carry the default, so the Sea references show the huge sun.
   `src/lib/sunSize.ts` eases between the prayers (`sunScaleAt`). It is
   Sea's alone: the Sky theme's sun, card and widgets, keeps its size. Sea
   scales the disc's
@@ -770,7 +775,7 @@ was built from - `__APP_COMMIT__`, defined in `vite.config.ts` from
   sun size, how the disc sets - kept wholly above the sea through the
   afternoon (`maghribLift`, growing as the square of the time from Duhr so
   the disc never goes back up), then sinking over the last 10 s to 5 min
-  (default 1 min), smooth, steady, plunge or linger, gone the second Maghrib
+  (default 5 min, plunge), smooth, steady, plunge or linger, gone the second Maghrib
   comes in. Saved as `settings.sunSink`; `?sink=60&ease=plunge` (or
   `sink=off`) on a link. With a sink set, Shuruq mirrors it (`shuruqRise`):
   the disc breaks the horizon on time and eases up over the same length -

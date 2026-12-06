@@ -54,8 +54,13 @@ describe("buildWidgetPayload", () => {
   });
 
   it("Should carry the sun size only when it is not the usual one (MEL-405)", async () => {
-    const usual = (await buildWidgetPayload(settingsWith(), MORNING))!;
+    const normal = { shuruq: 1, duhr: 1, asr: 1, maghrib: 1 };
+    const usual = (await buildWidgetPayload(settingsWith({ sunSize: normal }), MORNING))!;
     expect("sunSize" in usual).toBe(false);
+
+    // The default, Huge at the horizon, is carried.
+    const byDefault = (await buildWidgetPayload(settingsWith(), MORNING))!;
+    expect(byDefault.sunSize).toEqual({ shuruq: 3, duhr: 2, asr: 2, maghrib: 3 });
 
     const sunSize = { shuruq: 2.5, duhr: 1, asr: 1.4, maghrib: 2.5 };
     const larger = (await buildWidgetPayload(settingsWith({ sunSize }), MORNING))!;

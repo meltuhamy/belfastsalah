@@ -40,8 +40,11 @@ export const SUN_SINK_SECONDS: ReadonlyArray<{ seconds: number; label: string }>
   { seconds: 300, label: "5 min" },
 ];
 
-/** Kept above the sea for the last minute, then sinking smoothly. */
-export const DEFAULT_SUN_SINK: SunSink = { seconds: 60, ease: "smooth" };
+/**
+ * Sea's default (MEL-405): kept above the sea until five minutes before
+ * Maghrib, then plunging under it.
+ */
+export const DEFAULT_SUN_SINK: SunSink = { seconds: 300, ease: "plunge" };
 
 const MAX_SECONDS = 600;
 

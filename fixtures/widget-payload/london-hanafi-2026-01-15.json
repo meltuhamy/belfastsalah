@@ -375,5 +375,11 @@
       "mid": "#0e1534",
       "horizon": "#1a2350"
     }
-  ]
+  ],
+  "sunSize": {
+    "shuruq": 3,
+    "duhr": 2,
+    "asr": 2,
+    "maghrib": 3
+  }
 }
