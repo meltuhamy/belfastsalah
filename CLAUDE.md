@@ -780,7 +780,7 @@ was built from - `__APP_COMMIT__`, defined in `vite.config.ts` from
   and a big disc crept back down. The card only: a widget cannot animate, and
   keeps the timetable path.
 - **The disc's arc is squeezed under a ceiling** (`ceilingFor`,
-  `underCeiling`, every size): `SUN_CEILING` (0.6) of the card's sky, from
+  `underCeiling`, every size): `SUN_CEILING` (0.75) of the card's sky, from
   the horizon to its top, so the sun's path is a function of the time and
   the card's size alone. Below a knee a couple of degrees over its radius
   the disc is where it always was, so Shuruq and Maghrib do not move; above
@@ -793,7 +793,7 @@ was built from - `__APP_COMMIT__`, defined in `vite.config.ts` from
   worked out at the sky's minute so the atmosphere still redraws once a
   minute): the sun moved down whole turned the morning sky to sunset, and
   left alone the glow was a second sun. The widgets set `uGlow` to the sun.
-  On a link, `?ceiling=0.7` tries another share and `?squeeze=off` draws
+  On a link, `?ceiling=0.6` tries another share and `?squeeze=off` draws
   the true arc. The canvas writes the disc's height to `data-disc` every
   frame; `sun-glide.spec.ts` (real clock: a pinned one stops the frame
   loop) plays Duhr at ten minutes a second and fails on a step.

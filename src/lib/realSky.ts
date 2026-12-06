@@ -275,13 +275,13 @@ export function shuruqRise(now: number, times: SkyTimes, radius: number, sink: S
  * card's size. Measured from the words, it jumped whenever they changed and
  * held the sun too low.
  */
-export const SUN_CEILING = 0.6;
+export const SUN_CEILING = 0.75;
 
 export function ceilingFor(skyHeight: number, share: number = SUN_CEILING): number {
   return skyHeight * share;
 }
 
-/** `?ceiling=0.6` on a link: the share of the card's sky the disc may reach, to compare. */
+/** `?ceiling=0.75` on a link: the share of the card's sky the disc may reach, to compare. */
 export function ceilingShareFromParams(params: URLSearchParams): number | null {
   const share = Number(params.get("ceiling"));
   return params.has("ceiling") && share > 0 && share <= 1 ? share : null;
