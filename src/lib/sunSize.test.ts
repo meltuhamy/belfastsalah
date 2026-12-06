@@ -19,10 +19,10 @@ import {
   shuruqRise,
   skyTimesFor,
   sunRadiusFor,
-  underWords,
-  aimCeiling,
+  underCeiling,
   ceilingFor,
-  settleCeiling,
+  ceilingShareFromParams,
+  SUN_CEILING,
 } from "./realSky";
 import { AsrMethod, PrayerDayTimes, PrayerLocation, createPrayerTimes } from "./PrayerTimes";
 import { timetableZoneFor } from "./PrayerTimeData";
@@ -239,43 +239,32 @@ describe("the sunset before Maghrib (sunSink.ts)", () => {
     });
   }
 
-  it("holds the disc under the lowest word's foot, all the way across", () => {
-    const top = 55;
-    expect(ceilingFor([], top)).toBe(top);
-    expect(ceilingFor([{ left: 20, right: 180, bottom: 18 }, { left: 250, right: 370, bottom: 12 }], top)).toBe(12);
-    expect(ceilingFor([{ left: 20, right: 180, bottom: 80 }], top)).toBe(top);
+  it("lets the disc reach a share of the card's sky, set on a link to compare", () => {
+    expect(ceilingFor(50)).toBeCloseTo(50 * SUN_CEILING);
+    expect(ceilingFor(50, 0.8)).toBe(40);
+    expect(ceilingShareFromParams(new URLSearchParams("ceiling=0.7"))).toBe(0.7);
+    expect(ceilingShareFromParams(new URLSearchParams("ceiling=2"))).toBeNull();
+    expect(ceilingShareFromParams(new URLSearchParams("at=1"))).toBeNull();
   });
 
-  it("eases the disc's ceiling towards the words' new foot rather than jumping to it", () => {
-    const first = aimCeiling(null, 18, 1000);
-    expect(first.shown).toBe(18);
-    const moved = aimCeiling(first, 12, 1000);
-    // At once, still where it was; a little later, part of the way; then there.
-    expect(settleCeiling(moved, 1000)).toBe(18);
-    const later = settleCeiling(moved, 1100);
-    expect(later).toBeLessThan(18);
-    expect(later).toBeGreaterThan(12);
-    expect(settleCeiling(moved, 6000)).toBeCloseTo(12, 3);
-  });
-
-  it("squeezes the disc's arc under the words, and low down leaves it be", () => {
+  it("squeezes the disc's arc under its ceiling, and low down leaves it be", () => {
     const r = sunRadiusFor(3);
     const ceiling = 18;
     const limit = ceiling - 1 - r;
-    expect(underWords(5, r, null)).toBe(5);
+    expect(underCeiling(5, r, null)).toBe(5);
     // Maghrib's and Shuruq's disc, lifted clear of the sea, is untouched.
-    expect(underWords(r + 1, r, ceiling)).toBe(r + 1);
+    expect(underCeiling(r + 1, r, ceiling)).toBe(r + 1);
     let last = -Infinity;
     for (let el = 0; el <= 60; el += 0.25) {
-      const shown = underWords(el, r, ceiling);
+      const shown = underCeiling(el, r, ceiling);
       expect(shown).toBeLessThan(limit + 1e-9);
       expect(shown).toBeGreaterThanOrEqual(last);
       last = shown;
     }
     // Still climbing, gently, well up: an arc, not a flat run under the words.
-    expect(underWords(20, r, ceiling)).toBeGreaterThan(underWords(15, r, ceiling) + 0.05);
+    expect(underCeiling(20, r, ceiling)).toBeGreaterThan(underCeiling(15, r, ceiling) + 0.05);
     // Where the band is too narrow, the disc stays clear of the sea.
-    expect(underWords(30, r, 4)).toBeGreaterThan(r);
+    expect(underCeiling(30, r, 4)).toBeGreaterThan(r);
   });
 
   it("reads a link's sink, and keeps a stored one safe", () => {

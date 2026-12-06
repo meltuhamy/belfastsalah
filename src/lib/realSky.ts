@@ -268,59 +268,35 @@ export function shuruqRise(now: number, times: SkyTimes, radius: number, sink: S
   return lift * Math.min(1, Math.max(0, 1 - afterDuhr / 60));
 }
 
-/** A word over the sky: its sides in px across the card, its foot in degrees above the horizon. */
-export type WordBox = { left: number; right: number; bottom: number };
-
 /**
- * How high the disc may reach (MEL-405), in degrees above the horizon: the
- * foot of the lowest of the card's words over the sky, or the card's top if
- * none, the same all the way across. A ceiling that rose clear of the words
- * let the sun climb to the top of a wide card, too high, and changed as the
- * sun crossed.
+ * How high the disc may reach (MEL-405): this share of the card's sky, from
+ * the horizon to the card's top, in degrees. The card's shape alone decides
+ * it, never its words, so the sun's path is a function of the time and the
+ * card's size. Measured from the words, it jumped whenever they changed and
+ * held the sun too low.
  */
-export function ceilingFor(words: ReadonlyArray<WordBox>, top: number): number {
-  return words.reduce((low, w) => Math.min(low, w.bottom), top);
+export const SUN_CEILING = 0.6;
+
+export function ceilingFor(skyHeight: number, share: number = SUN_CEILING): number {
+  return skyHeight * share;
+}
+
+/** `?ceiling=0.6` on a link: the share of the card's sky the disc may reach, to compare. */
+export function ceilingShareFromParams(params: URLSearchParams): number | null {
+  const share = Number(params.get("ceiling"));
+  return params.has("ceiling") && share > 0 && share <= 1 ? share : null;
 }
 
 /**
- * The ceiling eased towards each new measure of the words rather than
- * following it: a headline that changes at a prayer moves the words' foot,
- * and a ceiling that moved with it made the disc jump.
+ * The disc's arc squeezed under its ceiling (MEL-405, `ceilingFor`), as the
+ * Sky theme squeezes its sun into the open band: up to a couple of degrees
+ * over a radius it is where it always was, so Shuruq and Maghrib do not move,
+ * and above that the higher it climbs the more it is compressed, approaching
+ * - never reaching - a degree under the ceiling. So it keeps a sun's arc,
+ * slowing towards noon, and stays on the card. Where the band is too narrow
+ * for the disc, it keeps its lower edge clear of the sea.
  */
-export type EasedCeiling = { shown: number; target: number; at: number };
-
-/** How long the ceiling takes to settle on the words' new foot: most of the way in a second. */
-export const CEILING_EASE_MS = 400;
-
-/** A new measure of the words: the ceiling now eases towards it, or starts on it. */
-export function aimCeiling(eased: EasedCeiling | null, target: number, now: number): EasedCeiling {
-  if (eased == null || !Number.isFinite(eased.shown)) return { shown: target, target, at: now };
-  return { shown: settleCeiling(eased, now), target, at: now };
-}
-
-/** The ceiling eased on to `now` (real time, never the preview's clock). */
-export function settleCeiling(eased: EasedCeiling, now: number): number {
-  const dt = Math.max(0, now - eased.at);
-  if (dt > 0 && eased.shown !== eased.target) {
-    eased.shown += (eased.target - eased.shown) * (1 - Math.exp(-dt / CEILING_EASE_MS));
-    eased.at = now;
-  }
-  return eased.shown;
-}
-
-/**
- * The disc's arc squeezed under the card's words and on the card (MEL-405),
- * as the Sky theme squeezes its sun into the open band: up to a couple of
- * degrees over a radius it is where it always was, so Shuruq and Maghrib
- * do not move, and above that the higher it climbs the more it is
- * compressed, approaching - never reaching - a degree under `ceiling`
- * (`ceilingFor`). So it keeps a sun's arc, slowing towards noon, rather than
- * running flat under the words and pinned to the top. Late in the morning
- * the real sun climbs behind the countdown, where the sky gives way to the
- * words, and the disc vanished. Where the band is too narrow for the disc,
- * it keeps its lower edge clear of the sea and overlaps the words.
- */
-export function underWords(discEl: number, radius: number, ceiling: number | null): number {
+export function underCeiling(discEl: number, radius: number, ceiling: number | null): number {
   if (ceiling == null || !Number.isFinite(ceiling)) return discEl;
   const limit = Math.max(ceiling - 1 - radius, radius + 1.5);
   const knee = Math.min(radius + 2, limit - 0.5);

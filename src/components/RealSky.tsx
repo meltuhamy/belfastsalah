@@ -25,12 +25,9 @@ import {
   contrastOn,
   dimFor,
   discElFor,
-  underWords,
+  underCeiling,
   ceilingFor,
-  aimCeiling,
-  settleCeiling,
-  EasedCeiling,
-  WordBox,
+  ceilingShareFromParams,
   discShowing,
   giveWayMask,
   haloFor,
@@ -172,28 +169,6 @@ function measure(card: HTMLElement): {
   };
 }
 
-/**
- * The words over the sky, their sides in px and their feet in degrees above
- * the horizon, on the shader's scale of degrees straight by pixels.
- */
-function wordBoxes(card: HTMLElement, box: { width: number; height: number; horizon: number }): WordBox[] {
-  const horizonY = box.height - box.horizon;
-  const perPx = SKY_LOOK.fieldOfView / box.width;
-  // The countdown as wide as it gets, from the card's own probe: its width
-  // changes with every digit, and the disc's ceiling with it.
-  const widest =
-    card.querySelector(".PrayerDayCard__fit-probe .PrayerDayCard__remaining")?.getBoundingClientRect().width ?? 0;
-  return wordsOn(card)
-    .filter((word) => groupOf(word) === "sky" && word.box.bottom < horizonY)
-    .map((word) => ({
-      left: word.box.left,
-      right: word.role.startsWith("remaining")
-        ? Math.max(word.box.right, word.box.left + widest)
-        : word.box.right,
-      bottom: (horizonY - word.box.bottom) * perPx,
-    }));
-}
-
 const reduceMotion = () =>
   window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
@@ -235,9 +210,9 @@ type Inputs = {
   clock: () => number;
   sunSize?: SunSize;
   sunSink: SunSink;
-  /** The card's box, and how high the disc may reach across the card, eased towards the words' latest places. */
-  ceiling: EasedCeiling;
-  /** Whether the disc is squeezed under the words at all: `?squeeze=off` on a link, to compare. */
+  /** How high the disc may reach, in degrees: a share of the card's sky (`ceilingFor`). */
+  ceiling: number;
+  /** Whether the disc is squeezed under its ceiling at all: `?squeeze=off` on a link, to compare. */
   squeeze: boolean;
   box: { width: number; height: number; horizon: number };
 };
@@ -427,8 +402,8 @@ const RealSky: React.FC<Props> = ({
     if (r == null || el == null || card == null) return;
     const box = measure(card);
     if (box == null) return;
-    const words = wordBoxes(card, box);
     const perPx = SKY_LOOK.fieldOfView / box.width;
+    const params = new URLSearchParams(window.location.search);
     inputs.current = {
       times,
       place,
@@ -437,11 +412,10 @@ const RealSky: React.FC<Props> = ({
       sunSize,
       sunSink: sanitizeSunSink(sunSink),
       box,
-      squeeze: new URLSearchParams(window.location.search).get("squeeze") !== "off",
-      ceiling: aimCeiling(
-        inputs.current?.ceiling ?? null,
-        ceilingFor(words, (box.height - box.horizon) * perPx),
-        performance.now()
+      squeeze: params.get("squeeze") !== "off",
+      ceiling: ceilingFor(
+        (box.height - box.horizon) * perPx,
+        ceilingShareFromParams(params) ?? undefined
       ),
     };
     r.setQuality(racing ? 0.25 : 0.5, racing ? 0 : 2000);
@@ -715,10 +689,9 @@ function viewAt({ times, place, columns, clock, sunSize, sunSink, ceiling, squee
   // breaking the horizon at Shuruq, gone under it at Maghrib.
   // Kept above the sea until the sink before Maghrib (sunSink.ts).
   const discEl = discElFor(t, times, sun.el, sunR, sunSink);
-  // Its arc squeezed under the words, where the sky gives way to them; the
-  // sky's glow is moved by as much (`squeeze`).
-  const limit = squeeze ? settleCeiling(ceiling, performance.now()) : null;
-  const shown = underWords(discEl, sunR, limit);
+  // Its arc squeezed under its ceiling, so it stays on the card; the sky's
+  // glow is moved by as much (`squeeze`).
+  const shown = underCeiling(discEl, sunR, squeeze ? ceiling : null);
   return {
     discEl: shown,
     az: sun.az,
