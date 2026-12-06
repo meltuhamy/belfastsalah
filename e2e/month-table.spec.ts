@@ -107,6 +107,37 @@ test("steps a month either way, across the turn of the year", async ({
   await expect.poll(() => highlightedDays(page)).toEqual(["15"]);
 });
 
+test("starts a newly chosen month at its 1st", async ({ page }) => {
+  // MEL-407: from the foot of one month, the arrows and the month select
+  // open the next at its top, not where the last one was left.
+  const scrollTop = () =>
+    page
+      .locator(".MonthPage ion-content")
+      .evaluate(async (el) =>
+        (await (el as HTMLIonContentElement).getScrollElement()).scrollTop
+      );
+  const toBottom = async () => {
+    await page
+      .locator(".MonthPage ion-content")
+      .evaluate((el) => (el as HTMLIonContentElement).scrollToBottom(0));
+    await expect.poll(scrollTop).toBeGreaterThan(0);
+  };
+
+  await toBottom();
+  await page.getByTestId("next-month").click();
+  await expect(page.getByTestId("month-title")).toHaveText("March 2026");
+  await expect.poll(scrollTop).toBe(0);
+
+  await toBottom();
+  await page.getByTestId("previous-month").click();
+  await expect(page.getByTestId("month-title")).toHaveText("February 2026");
+  await expect.poll(scrollTop).toBe(0);
+
+  await toBottom();
+  await chooseMonth(page, "May");
+  await expect.poll(scrollTop).toBe(0);
+});
+
 test("does not mark the same day of another year as today", async ({
   page,
 }) => {

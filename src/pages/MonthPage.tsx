@@ -208,6 +208,18 @@ const MonthPage: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, firstYear, today.year, shownHijri.year, gregorian.year, hijriKey]);
 
+  // A month chosen from the arrows or the selects, or the other calendar's
+  // month when today is not on show, starts at its 1st (MEL-407): left where
+  // it was, the next month opened at the bottom, with its first days out of
+  // sight. A count, so it runs once the new month is rendered, and again on
+  // every choice.
+  const content = useRef<HTMLIonContentElement>(null);
+  const [toTop, setToTop] = useState(0);
+  useEffect(() => {
+    if (toTop === 0) return;
+    void content.current?.scrollToTop(0);
+  }, [toTop]);
+
   const setCalendarMode = (value: MonthCalendarMode) => {
     if (value === mode) return;
     // Today on show: the other calendar opens on its month, pointing at it.
@@ -217,14 +229,19 @@ const MonthPage: React.FC = () => {
     );
     void setMonthCalendar(value);
     if (todayShown) showToday();
+    else setToTop((n) => n + 1);
   };
 
-  const choose = (value: ShownMonth) =>
-    mode === "hijri"
-      ? setHijriChosen(
-          beforeFirstHijri(value) && firstHijri != null ? firstHijri : value
-        )
-      : setGregorianChosen(value);
+  const choose = (value: ShownMonth) => {
+    if (mode === "hijri") {
+      setHijriChosen(
+        beforeFirstHijri(value) && firstHijri != null ? firstHijri : value
+      );
+    } else {
+      setGregorianChosen(value);
+    }
+    setToTop((n) => n + 1);
+  };
 
   // Flat until the page scrolls, as on home: a shadow under the toolbar with
   // nothing beneath it to cast it on looked like the screen was cut off.
@@ -348,6 +365,7 @@ const MonthPage: React.FC = () => {
         </IonToolbar>
       </IonHeader>
       <IonContent
+        ref={content}
         scrollEvents={true}
         onIonScroll={(event) => setScrolled(event.detail.scrollTop > 0)}
       >
