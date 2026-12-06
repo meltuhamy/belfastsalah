@@ -42,7 +42,6 @@ import { SKY_PLACES } from "../lib/realSky";
 import { cardReady } from "../lib/firstPaint";
 import { useSkyTimes } from "../lib/useSkyTimes";
 import { RAY_LAYERS, rayStrength } from "../lib/sunRays";
-import { sunScaleAt } from "../lib/sunSize";
 import { useMeasured } from "../lib/useMeasured";
 import "./PrayerDayCard.css";
 
@@ -325,21 +324,6 @@ const PrayerDayCard: React.FC<Props> = ({
   const rays = sunCalling
     ? rayStrength((now.getTime() - current.time.getTime()) / 1000)
     : 0;
-  // How big the Sky card's sun is drawn: the sun size prototype (MEL-405),
-  // eased between the day's prayers. Sea works its own out every frame.
-  const sunScale =
-    today == null
-      ? 1
-      : sunScaleAt(
-          now.getTime(),
-          {
-            shuruq: today[Prayer.Shuruq].time.getTime(),
-            duhr: today[Prayer.Duhr].time.getTime(),
-            asr: today[Prayer.Asr].time.getTime(),
-            maghrib: today[Prayer.Maghrib].time.getTime(),
-          },
-          settings?.sunSize
-        );
   // The prayer still to come, which `next` is not for a moment after its time,
   // before the app has worked out the one after - the card used to go blank.
   const upcoming = upcomingPrayer(next, cells, now);
@@ -530,12 +514,7 @@ const PrayerDayCard: React.FC<Props> = ({
               <span
                 className="PrayerDayCard__sun"
                 data-testid="sun"
-                style={
-                  {
-                    "--sun-rays": rays.toFixed(3),
-                    "--sun-size": sunScale.toFixed(3),
-                  } as React.CSSProperties
-                }
+                style={{ "--sun-rays": rays.toFixed(3) } as React.CSSProperties}
               >
                 <span className="PrayerDayCard__sun-wash" />
                 {sunCalling && (

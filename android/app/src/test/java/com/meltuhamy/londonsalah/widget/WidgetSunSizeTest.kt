@@ -64,7 +64,5 @@ class WidgetSunSizeTest {
         // at Shuruq and Maghrib.
         assertEquals(plain.sun.el, big.sun.el, 1e-9)
         assertEquals(plain.sun.discEl - 1.5 * RealSky.SUN_RADIUS, big.sun.discEl, 1e-9)
-        assertEquals(2.5, larger.sunScaleAt(noon), 1e-9)
-        assertEquals(1.0, usual.sunScaleAt(noon), 1e-9)
     }
 }

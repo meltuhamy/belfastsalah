@@ -755,17 +755,17 @@ was built from - `__APP_COMMIT__`, defined in `vite.config.ts` from
   and a slider for each of Shuruq, Duhr, Asr and Maghrib. Unlike the rest of
   the screen it is saved, as `settings.sunSize`, so Home and the widgets draw
   it too; `?sun=<preset>` on a link shows a preset on the preview alone.
-  `src/lib/sunSize.ts` eases between the prayers (`sunScaleAt`). The Sky
-  card scales its bloom and rays (`--sun-size`); Sea scales the disc's
+  `src/lib/sunSize.ts` eases between the prayers (`sunScaleAt`). It is
+  Sea's alone: the Sky theme's sun, card and widgets, keeps its size. Sea
+  scales the disc's
   angular radius (`sunRadiusFor`) and places it (`discElFor`) so that at
   every size its upper edge breaks the horizon the second Shuruq comes in
   and has gone the second Maghrib does - a big sun just rises and sets more
   slowly. The shader's glint and glare follow the radius, and the glare
   only shows as far as the disc is up, so nothing of the sun is left in the
   sky after Maghrib. The payload carries `sunSize` only when it is not 1 everywhere,
-  and the widgets port the easing (`WidgetSunSize` on both phones):
-  `SkyState.sunScale` / `sunDp` for the painted sky, `SkyMoment.sunRadius`
-  for Sea. `e2e/sun-size.spec.ts`.
+  and the widgets port the easing (`WidgetSunSize` on both phones) into
+  Sea's `SkyMoment.sunRadius`. `e2e/sun-size.spec.ts`.
 - **Sunset on Sea** (MEL-405, a prototype, `src/lib/sunSink.ts`): under the
   sun size, how the disc sets - kept wholly above the sea through the
   afternoon (`maghribLift`, growing as the square of the time from Duhr so

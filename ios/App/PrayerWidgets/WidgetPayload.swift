@@ -295,35 +295,17 @@ struct WidgetPayload: Codable, Equatable {
     }
 
     /**
-     * The sun size prototype's scale at this moment (MEL-405): 1 with none,
-     * or with no day to read the prayers' times from.
-     */
-    func sunScaleAt(_ now: Date) -> Double {
-        guard let sunSize, !days.isEmpty else { return 1 }
-        let times = WidgetPayload.calendarSky(days.map(\.sky))
-        let at = Int64((now.timeIntervalSince1970 * 1000).rounded(.down))
-        var index = 0
-        for i in times.indices where !times[i].isEmpty && times[i][0] <= at {
-            index = i
-        }
-        guard let sky = RealSky.skyTimesFor(times, index: index) else { return 1 }
-        return sunSize.scaleAt(Double(at), sky)
-    }
-
-    /**
      * The sky a Sky widget draws at this moment, or nil with no days to draw
      * it from - or none to draw at all, in a payload written before there was
      * a sky.
      */
     func skyAt(_ now: Date) -> SkyState? {
         guard !days.isEmpty, !skyColours.isEmpty else { return nil }
-        var sky = WidgetSky.at(
+        return WidgetSky.at(
             Int64((now.timeIntervalSince1970 * 1000).rounded(.down)),
             days: days.map(\.sky),
             colours: skyColours
         )
-        if sunSize != nil { sky.sunScale = sunScaleAt(now) }
-        return sky
     }
 
     /** The first prayer still ahead, or nil once the written window runs out. */
@@ -365,9 +347,8 @@ extension WidgetPayload {
  * (smoothstep) between neighbours, and held before Shuruq and after Maghrib.
  * Android's `WidgetSunSize`.
  *
- * The painted sky scales its bloom by it (`SkyState.sunScale`); Sea scales
- * the disc's angular radius, and so its glare and its glint
- * (`SkyMoment.sunRadius`).
+ * Sea's alone: it scales the disc's angular radius, and so its glare and
+ * its glint (`SkyMoment.sunRadius`). The painted Sky keeps its usual bloom.
  */
 struct WidgetSunSize: Codable, Equatable {
     var shuruq: Double = 1
@@ -430,8 +411,6 @@ struct SkyState: Equatable {
      * on Sea only as far as the words can spare (SeaText.dimFor).
      */
     var stripFade: Double = SkyState.stripFade
-    /** The sun size prototype's scale for the painted sun's bloom (MEL-405). */
-    var sunScale: Double = 1
 
     /** The card fades every strip cell but the next to this (PrayerDayCard.css). */
     static let stripFade = 0.6

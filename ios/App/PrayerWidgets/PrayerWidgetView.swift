@@ -210,7 +210,7 @@ struct SkyBackground: View {
                 if let sun = sky.sun, sky.light.sunOn > 0 {
                     let centre = CGPoint(x: sun.x * size.width, y: sunArc.map(sun.y) * size.height)
                     let on = sky.light.sunOn
-                    SunBloom(colour: sun.colour, diameter: Self.sunDiameter(size) * sky.sunScale, on: on)
+                    SunBloom(colour: sun.colour, diameter: Self.sunDiameter(size), on: on)
                         .position(centre)
                     LensFlare(
                         sun: centre,

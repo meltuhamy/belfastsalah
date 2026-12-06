@@ -201,16 +201,6 @@ data class WidgetPayload(
         )
     }
 
-    /**
-     * The sun size prototype's scale at this instant (MEL-405): 1 with none,
-     * or with no day to read the prayers' times from.
-     */
-    fun sunScaleAt(nowMillis: Long): Double {
-        val size = sunSize ?: return 1.0
-        val sky = skyTimesAt(nowMillis) ?: return 1.0
-        return size.scaleAt(nowMillis.toDouble(), sky)
-    }
-
     /** The real sky's plan for the calendar day this instant is in. */
     private fun skyTimesAt(nowMillis: Long): SkyTimes? {
         val times = calendarSky(days.map { it.sky })

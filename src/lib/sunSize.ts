@@ -8,7 +8,8 @@
  * prayers it eases from one to the other; before Shuruq it is Shuruq's and
  * after Maghrib Maghrib's, so the sun keeps the size it rose or set at.
  *
- * - The Sky card scales its bloom by it (PrayerDayCard.css, `--sun-size`).
+ * - It is Sea's alone: the Sky theme's sun, on the card and the widgets,
+ *   keeps its usual size whatever is set.
  * - Sea scales the disc's angular radius (`sunRadiusFor`), and so its glare
  *   and its glint on the water, which the shader works out from the radius.
  *   Whatever its size, its upper edge breaks the horizon the second Shuruq
@@ -16,7 +17,7 @@
  *   its glare with it; a big one takes longer to rise and set.
  * - The widgets get the four numbers in the payload (`sunSize`), written only
  *   when they are not all 1, and ease between the day's prayer times the
- *   same way (`WidgetSunSize` on both phones).
+ *   same way (`WidgetSunSize` on both phones), for Sea's disc alone.
  */
 
 export type SunSize = {

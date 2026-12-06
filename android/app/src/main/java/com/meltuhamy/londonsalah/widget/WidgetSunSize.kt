@@ -8,9 +8,9 @@ import org.json.JSONObject
  * `sunScaleAt` in src/lib/sunSize.ts: each prayer's own at its time, eased
  * (smoothstep) between neighbours, and held before Shuruq and after Maghrib.
  *
- * Sky widgets scale their bloom by it (WidgetRenderer.paintSky); Sea scales
- * the disc's angular radius, and so its glare and its glint
- * (WidgetPayload.seaAt, SkyMoment.sunRadius).
+ * Sea's alone: it scales the disc's angular radius, and so its glare and
+ * its glint (WidgetPayload.seaAt, SkyMoment.sunRadius). Sky widgets keep
+ * their usual bloom.
  */
 data class WidgetSunSize(
     val shuruq: Double,

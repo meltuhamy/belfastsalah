@@ -668,13 +668,9 @@
   mix-blend-mode: screen;
 }
 
-/*
-  --sun-size is the sun size prototype (MEL-405, sunSize.ts): 1 is the usual
-  bloom, and it scales the whole of it, rays included.
-*/
 .PrayerDayCard__sun-wash,
 .PrayerDayCard__sun-core {
-  --sun-grow: calc((1 + 0.1 * min(1, var(--sun-rays, 0))) * var(--sun-size, 1));
+  --sun-grow: calc(1 + 0.1 * min(1, var(--sun-rays, 0)));
   transition: width 1s linear, height 1s linear;
 }
 
@@ -706,9 +702,6 @@
   position: absolute;
   left: 0;
   top: 0;
-  /* The sun size prototype's scale (MEL-405), about the sun's centre. */
-  transform: scale(var(--sun-size, 1));
-  transition: transform 1s linear;
 }
 
 .PrayerDayCard__ray {
