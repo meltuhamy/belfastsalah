@@ -238,6 +238,8 @@ type Inputs = {
   sunSink: SunSink;
   /** The card's box, and how high the disc may reach across the card, eased towards the words' latest places. */
   ceiling: EasedCeiling;
+  /** Whether the disc is squeezed under the words at all: `?squeeze=off` on a link, to compare. */
+  squeeze: boolean;
   box: { width: number; height: number; horizon: number };
 };
 
@@ -438,6 +440,7 @@ const RealSky: React.FC<Props> = ({
       sunSize,
       sunSink: sanitizeSunSink(sunSink),
       box,
+      squeeze: new URLSearchParams(window.location.search).get("squeeze") !== "off",
       ceiling: aimCeiling(
         inputs.current?.ceiling ?? null,
         ceilingProfile(box.width, sunR / perPx, words, (box.height - box.horizon) * perPx, box.width / 4),
@@ -705,7 +708,7 @@ const RealSky: React.FC<Props> = ({
 };
 
 /** Where the disc is and the card faces, at the clock's time to the millisecond. */
-function viewAt({ times, place, columns, clock, sunSize, sunSink, ceiling, box }: Inputs) {
+function viewAt({ times, place, columns, clock, sunSize, sunSink, ceiling, squeeze, box }: Inputs) {
   const t = clock();
   const sun = shownSun(t, times, place);
   // The sun size prototype (MEL-405), eased between the day's prayers.
@@ -718,7 +721,7 @@ function viewAt({ times, place, columns, clock, sunSize, sunSink, ceiling, box }
   // Its arc squeezed under the words, where the sky gives way to them, and
   // on the card; the sky's glow is moved by as much (`squeeze`).
   const x = onCard(discEl, sun.az, bearing, box).x;
-  const limit = ceilingOn(settleCeiling(ceiling, performance.now()).shown, x, box.width);
+  const limit = squeeze ? ceilingOn(settleCeiling(ceiling, performance.now()).shown, x, box.width) : null;
   const shown = underWords(discEl, sunR, limit);
   return {
     discEl: shown,
