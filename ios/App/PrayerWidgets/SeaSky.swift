@@ -162,9 +162,49 @@ enum RealSky {
      * Where a disc of `radius` is drawn (MEL-405, realSky.ts `discElFor`):
      * its upper edge breaks the horizon at Shuruq and has gone under it at
      * Maghrib whatever its size. The sky stays lit from `el`, the usual sun's.
+     * With a sink (`WidgetSunSink`) it rises slowly after Shuruq and is held
+     * clear of the sea until it sinks before Maghrib, as on the card.
      */
-    static func discElFor(_ now: Double, _ times: SkyTimes, el: Double, radius: Double) -> Double {
-        el + sunRadius - radius + shuruqLift((now - Double(times.shuruq)) / minute, radius: radius)
+    static func discElFor(
+        _ now: Double, _ times: SkyTimes, el: Double, radius: Double, sink: WidgetSunSink? = nil
+    ) -> Double {
+        let rise = sink.map { shuruqRise(now, times, radius: radius, sink: $0) }
+            ?? shuruqLift((now - Double(times.shuruq)) / minute, radius: radius)
+        let lift = sink.map { maghribLift(now, times, radius: radius, sink: $0) } ?? 0
+        return el + sunRadius - radius + rise + lift
+    }
+
+    /**
+     * How far the disc is lifted after Shuruq when the sun sets slowly too
+     * (realSky.ts `shuruqRise`): Shuruq's lift eased in over as long as the
+     * sink takes, held until Duhr and given back over the hour after it.
+     */
+    static func shuruqRise(_ now: Double, _ times: SkyTimes, radius: Double, sink: WidgetSunSink) -> Double {
+        let minutes = (now - Double(times.shuruq)) / minute
+        if !(minutes > 0) { return 0 }
+        let lift = 2 * radius + 1
+        let rise = sink.seconds / 60
+        if minutes < rise {
+            let x = minutes / rise
+            return lift * (x * x * (3 - 2 * x) + x * (2 - x)) / 2
+        }
+        let afterDuhr = (now - Double(times.duhr)) / minute
+        return lift * min(1, max(0, 1 - afterDuhr / 60))
+    }
+
+    /**
+     * How far the disc is lifted before Maghrib (realSky.ts `maghribLift`):
+     * growing as the square of the time from Duhr to keep it wholly above
+     * the sea, then eased away over the sink to nothing at Maghrib.
+     */
+    static func maghribLift(_ now: Double, _ times: SkyTimes, radius: Double, sink: WidgetSunSink) -> Double {
+        let maghrib = Double(times.maghrib), duhr = Double(times.duhr)
+        if !(sink.seconds > 0) || now >= maghrib || now <= duhr { return 0 }
+        let lift = 2 * radius + 1
+        let start = maghrib - sink.seconds * 1000
+        if now >= start { return lift * sink.eased((maghrib - now) / (sink.seconds * 1000)) }
+        let u = max(0, (now - duhr) / max(1, start - duhr))
+        return lift * u * u
     }
 
     /**

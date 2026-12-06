@@ -49,12 +49,13 @@ object WidgetAlarms {
             alarmManager.set(AlarmManager.RTC, at, pendingIntent)
         }
 
-        scheduleSkyTick(context, alarmManager, now, at)
+        scheduleSkyTick(context, alarmManager, now, at, payload.sunStepAfter(now))
     }
 
     /**
      * The sky's own redraw, at the next quarter past, half past and so on,
-     * while one of the widgets shows it.
+     * while one of the widgets shows it - or sooner, a minute at a time,
+     * while Sea's disc rises after Shuruq or sinks before Maghrib.
      *
      * Plain RTC and inexact on purpose. A non-waking alarm that comes due
      * while the phone sleeps waits for it to wake, and a sleeping phone's
@@ -66,7 +67,8 @@ object WidgetAlarms {
         context: Context,
         alarmManager: AlarmManager,
         now: Long,
-        nextPrayerAt: Long
+        nextPrayerAt: Long,
+        sunStep: Long?
     ) {
         val pendingIntent = PendingIntent.getBroadcast(
             context,
@@ -77,10 +79,22 @@ object WidgetAlarms {
         val anySky = WidgetUpdater.placedIds(context).any {
             WidgetConfig.load(context, it).palette == WidgetPalette.SKY
         }
-        val tick = (now / SKY_TICK_MILLIS + 1) * SKY_TICK_MILLIS
+        val quarter = (now / SKY_TICK_MILLIS + 1) * SKY_TICK_MILLIS
+        val tick = if (sunStep != null && sunStep < quarter) sunStep else quarter
         if (!anySky || tick >= nextPrayerAt) {
             alarmManager.cancel(pendingIntent)
             return
+        }
+        if (tick == sunStep) {
+            // Sea's disc rising or sinking (MEL-405): a step a minute for a
+            // few minutes, on time, or the steps bunch up. Still RTC, so a
+            // sleeping phone is not woken for it.
+            try {
+                alarmManager.setExact(AlarmManager.RTC, tick, pendingIntent)
+                return
+            } catch (e: SecurityException) {
+                // Falls through to the inexact alarm.
+            }
         }
         alarmManager.set(AlarmManager.RTC, tick, pendingIntent)
     }

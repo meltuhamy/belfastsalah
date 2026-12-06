@@ -782,8 +782,15 @@ was built from - `__APP_COMMIT__`, defined in `vite.config.ts` from
   a quarter of the way in the first minute, half a smoothstep and half an
   ease-out - rather than leaping clear in the first minute, and keeps
   its lift until Duhr - given back any sooner it outpaced the sun near noon
-  and a big disc crept back down. The card only: a widget cannot animate, and
-  keeps the timetable path.
+  and a big disc crept back down. The widgets place the disc the same way
+  (the payload's `sunSink`, written whenever the sink is on;
+  `WidgetSunSink` and `RealSky.discElFor` on both phones, held to
+  `fixtures/real-sky/sink.json`) and, since they cannot animate, are
+  redrawn a minute at a time through the rise and the sink: Android's sky
+  tick becomes an exact non-waking alarm then (`sunStepAfter`), and iOS
+  adds an entry a minute (`sunStep(after:)`). Without them the huge disc
+  had gone under a minute before Maghrib on the widgets while the card
+  still showed it whole, and leapt clear at Shuruq.
 - **The disc's arc is squeezed under a ceiling** (`ceilingFor`,
   `underCeiling`, every size): `SUN_CEILING` (0.75) of the card's sky, from
   the horizon to its top, so the sun's path is a function of the time and

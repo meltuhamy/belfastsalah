@@ -203,6 +203,8 @@ struct WidgetPayload: Codable, Equatable {
     var hijriDates: DateOrder = .gregorianFirst
     /** The sun size prototype (MEL-405); nil for the usual size. */
     var sunSize: WidgetSunSize? = nil
+    /** How Sea's sun sets and rises (MEL-405); nil for the timetable's path. */
+    var sunSink: WidgetSunSink? = nil
 
     /** Whether the payload has any Hijri date to show. */
     var hasHijri: Bool { days.contains { $0.dates.contains { $0.hijri != nil } } }
@@ -260,26 +262,61 @@ struct WidgetPayload: Codable, Equatable {
         return Array(days.prefix(end))
     }
 
-    func seaAt(_ now: Date) -> SeaScene? {
-        guard skyStyle == .sea, let place, !days.isEmpty else { return nil }
+    /** The real sky's plan for the calendar day this moment is in. */
+    private func skyTimes(at now: Date) -> SkyTimes? {
         let times = WidgetPayload.calendarSky(days.map(\.sky))
         var index = 0
         for i in times.indices where !times[i].isEmpty
             && times[i][0] <= Int64((now.timeIntervalSince1970 * 1000).rounded(.down)) {
             index = i
         }
-        guard let sky = RealSky.skyTimesFor(times, index: index) else { return nil }
+        return RealSky.skyTimesFor(times, index: index)
+    }
+
+    /** How often Sea's disc is redrawn while it rises or sinks. */
+    static let sunStep: TimeInterval = 60
+
+    /**
+     * The next moment Sea's disc wants an entry for its own sake (MEL-405):
+     * a step at a time through the rise after Shuruq and the sink before
+     * Maghrib, which the sky's quarter-hour entries would otherwise miss.
+     * Nil when the disc is not about to move on its own: not Sea, no sink,
+     * or past the day's last window. Android's `sunStepAfter`.
+     */
+    func sunStep(after now: Date) -> Date? {
+        guard skyStyle == .sea, place != nil, !days.isEmpty, let sink = sunSink,
+              let times = skyTimes(at: now)
+        else { return nil }
+        let t = now.timeIntervalSince1970
+        let span = sink.seconds
+        let step = min(WidgetPayload.sunStep, max(1, span / 5))
+        let shuruq = Double(times.shuruq) / 1000, maghrib = Double(times.maghrib) / 1000
+        let next = [(shuruq, shuruq + span), (maghrib - span, maghrib)].compactMap { from, to -> Double? in
+            if t < from { return from }
+            if t < to { return min(to, from + (((t - from) / step).rounded(.down) + 1) * step) }
+            return nil
+        }.min()
+        return next.map { Date(timeIntervalSince1970: $0) }
+    }
+
+    func seaAt(_ now: Date) -> SeaScene? {
+        guard skyStyle == .sea, let place, !days.isEmpty else { return nil }
+        guard let sky = skyTimes(at: now) else { return nil }
         let at = Int64((now.timeIntervalSince1970 * 1000).rounded(.down))
         var moment = RealSky.skyMoment(Double(at), sky, place, RealSky.layoutColumns())
         // The sun size prototype (MEL-405): a bigger or smaller disc, placed
         // so it breaks the horizon at Shuruq and has set at Maghrib; the
         // sky's light is the usual sun's.
-        if let sunSize {
-            let radius = RealSky.sunRadius * sunSize.scaleAt(Double(at), sky)
+        // With a sink it is held clear of the sea and sinks before Maghrib,
+        // rising slowly after Shuruq, as the card's does.
+        if sunSize != nil || sunSink != nil {
+            let radius = RealSky.sunRadius * (sunSize?.scaleAt(Double(at), sky) ?? 1)
             moment = SkyMoment(
                 sun: ShownSun(
                     el: moment.sun.el,
-                    discEl: RealSky.discElFor(Double(at), sky, el: moment.sun.el, radius: radius),
+                    discEl: RealSky.discElFor(
+                        Double(at), sky, el: moment.sun.el, radius: radius, sink: sunSink
+                    ),
                     az: moment.sun.az,
                     trueEl: moment.sun.trueEl
                 ),
@@ -337,6 +374,52 @@ extension WidgetPayload {
         hijriDates = (hasHijri ? try? c.decode(DateOrder.self, forKey: .hijriDates) : nil)
             ?? .gregorianFirst
         sunSize = (try? c.decodeIfPresent(WidgetSunSize.self, forKey: .sunSize))?.clamped
+        sunSink = (try? c.decodeIfPresent(WidgetSunSink.self, forKey: .sunSink))?.checked
+    }
+}
+
+/**
+ * How Sea's sun sets and rises (MEL-405), from the payload's `sunSink`: held
+ * clear of the sea through the afternoon and sinking over the last `seconds`
+ * before Maghrib, and eased up over as long after Shuruq. A port of
+ * src/lib/sunSink.ts; `RealSky.discElFor` places the disc with it. Android's
+ * `WidgetSunSink`.
+ */
+struct WidgetSunSink: Codable, Equatable {
+    enum Ease: String, Codable { case smooth, steady, plunge, linger }
+
+    var seconds: Double
+    var ease: Ease
+
+    init(seconds: Double, ease: Ease) {
+        self.seconds = seconds
+        self.ease = ease
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        seconds = (try? c.decode(Double.self, forKey: .seconds)) ?? 0
+        ease = (try? c.decode(Ease.self, forKey: .ease)) ?? .smooth
+    }
+
+    /** Nil when off; otherwise no longer than the app allows, 600 seconds. */
+    var checked: WidgetSunSink? {
+        guard seconds.isFinite, seconds > 0 else { return nil }
+        return WidgetSunSink(seconds: min(600, seconds), ease: ease)
+    }
+
+    /**
+     * How much of the lift is left `u` of the way back from Maghrib through
+     * the sink: 1 as it starts, 0 at Maghrib (`sinkEase`).
+     */
+    func eased(_ u: Double) -> Double {
+        let x = min(1, max(0, u))
+        switch ease {
+        case .steady: return x
+        case .plunge: return 1 - (1 - x) * (1 - x)
+        case .linger: return x * x
+        case .smooth: return x * x * (3 - 2 * x)
+        }
     }
 }
 

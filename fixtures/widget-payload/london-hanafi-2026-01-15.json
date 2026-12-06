@@ -381,5 +381,9 @@
     "duhr": 2,
     "asr": 2,
     "maghrib": 3
+  },
+  "sunSink": {
+    "seconds": 300,
+    "ease": "plunge"
   }
 }

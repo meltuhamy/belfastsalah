@@ -127,6 +127,24 @@ final class SeaTests: XCTestCase {
         }
     }
 
+    func testPlacesTheSinkingAndRisingDiscAsTheAppDoes() throws {
+        let json = try fixture("sink.json")
+        let times = try times(json)
+        let samples = try XCTUnwrap(json["samples"] as? [[String: Any]])
+        XCTAssertFalse(samples.isEmpty)
+        for sample in samples {
+            let ease = try XCTUnwrap(WidgetSunSink.Ease(rawValue: try XCTUnwrap(sample["ease"] as? String)))
+            let sink = WidgetSunSink(seconds: try expected(sample, "seconds"), ease: ease).checked
+            let t = try expected(sample, "t")
+            let radius = try expected(sample, "radius")
+            XCTAssertEqual(
+                RealSky.discElFor(t, times, el: 0, radius: radius, sink: sink),
+                try expected(sample, "discEl"), accuracy: 1e-5,
+                "\(ease) over \(sink?.seconds ?? 0)s, radius \(radius), at \(t)"
+            )
+        }
+    }
+
     func testAWidgetsMiddaySunStaysInItsSkyAndItsGlowFollowsTheDisc() throws {
         let json = try fixture("london-2026-06-21.json")
         let times = try times(json)

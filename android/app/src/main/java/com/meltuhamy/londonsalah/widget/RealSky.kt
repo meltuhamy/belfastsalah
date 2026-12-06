@@ -152,9 +152,52 @@ object RealSky {
      * Where a disc of `radius` is drawn (MEL-405, realSky.ts `discElFor`):
      * its upper edge breaks the horizon at Shuruq and has gone under it at
      * Maghrib whatever its size. The sky stays lit from `el`, the usual sun's.
+     * With a sink (WidgetSunSink) it rises slowly after Shuruq and is held
+     * clear of the sea until it sinks before Maghrib, as on the card.
      */
-    fun discElFor(now: Double, times: SkyTimes, el: Double, radius: Double): Double =
-        el + SUN_RADIUS - radius + shuruqLift((now - times.shuruq) / MINUTE, radius)
+    fun discElFor(
+        now: Double,
+        times: SkyTimes,
+        el: Double,
+        radius: Double,
+        sink: WidgetSunSink? = null
+    ): Double =
+        el + SUN_RADIUS - radius +
+            (if (sink != null) shuruqRise(now, times, radius, sink)
+            else shuruqLift((now - times.shuruq) / MINUTE, radius)) +
+            (if (sink != null) maghribLift(now, times, radius, sink) else 0.0)
+
+    /**
+     * How far the disc is lifted after Shuruq when the sun sets slowly too
+     * (realSky.ts `shuruqRise`): Shuruq's lift eased in over as long as the
+     * sink takes, held until Duhr and given back over the hour after it.
+     */
+    fun shuruqRise(now: Double, times: SkyTimes, radius: Double, sink: WidgetSunSink): Double {
+        val minutes = (now - times.shuruq) / MINUTE
+        if (!(minutes > 0)) return 0.0
+        val lift = 2 * radius + 1
+        val rise = sink.seconds / 60
+        if (minutes < rise) {
+            val x = minutes / rise
+            return lift * (x * x * (3 - 2 * x) + x * (2 - x)) / 2
+        }
+        val afterDuhr = (now - times.duhr) / MINUTE
+        return lift * min(1.0, max(0.0, 1 - afterDuhr / 60))
+    }
+
+    /**
+     * How far the disc is lifted before Maghrib (realSky.ts `maghribLift`):
+     * growing as the square of the time from Duhr to keep it wholly above
+     * the sea, then eased away over the sink to nothing at Maghrib.
+     */
+    fun maghribLift(now: Double, times: SkyTimes, radius: Double, sink: WidgetSunSink): Double {
+        if (!(sink.seconds > 0) || now >= times.maghrib || now <= times.duhr) return 0.0
+        val lift = 2 * radius + 1
+        val start = times.maghrib - sink.seconds * 1000
+        if (now >= start) return lift * sink.eased((times.maghrib - now) / (sink.seconds * 1000))
+        val u = max(0.0, (now - times.duhr) / max(1.0, start - times.duhr))
+        return lift * u * u
+    }
 
     /**
      * The share of the sky, from the horizon to the top, that the disc may

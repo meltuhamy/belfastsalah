@@ -18,7 +18,9 @@ import {
   skyMoment,
   skyTimesFor,
   underCeiling,
+  discElFor,
 } from "./realSky";
+import { SUN_SINK_EASES } from "./sunSink";
 
 /**
  * What Sky V2's model says through a whole day, for the widgets' ports of
@@ -111,6 +113,44 @@ describe("real sky fixtures", () => {
     if (process.env.UPDATE_FIXTURES) writeFileSync(path, json);
     expect(existsSync(path), "ceiling.json is missing; run with UPDATE_FIXTURES=1").toBe(true);
     expect(readFileSync(path, "utf8"), "ceiling.json is out of date; run with UPDATE_FIXTURES=1").toEqual(json);
+  });
+
+  // How the disc rises after Shuruq and sinks before Maghrib (MEL-405,
+  // sunSink.ts), for the widgets' ports (RealSky.discElFor on both): the
+  // disc's height over a sun lit at 0 degrees, every way of sinking, at
+  // minutes through the morning and the afternoon. Times are made up and
+  // round; only Shuruq, Duhr and Maghrib matter.
+  it("sink.json is what realSky.ts says", () => {
+    const hour = 3_600_000;
+    const times = {
+      prevIsha: 0, fajr: 5 * hour, shuruq: 7 * hour, duhr: 12 * hour, asr: 14 * hour,
+      maghrib: 16 * hour, isha: 18 * hour, nextFajr: 29 * hour,
+    };
+    const offsets = [-1, 0, 0.25, 0.5, 1, 2, 3, 4.5, 5, 6, 10, 30, 61, 90];
+    const at = [
+      ...offsets.map((m) => times.shuruq + m * MINUTE),
+      times.duhr - 10 * MINUTE, times.duhr + 20 * MINUTE, times.duhr + 61 * MINUTE,
+      times.asr,
+      ...offsets.map((m) => times.maghrib - m * MINUTE),
+    ];
+    const samples = [1.6, 4].flatMap((radius) =>
+      [0, 10, 60, 300].flatMap((seconds) =>
+        SUN_SINK_EASES.filter((e) => seconds > 0 || e.id === "smooth").flatMap(({ id: ease }) =>
+          at.map((t) => ({
+            t,
+            radius,
+            seconds,
+            ease,
+            discEl: round(discElFor(t, times, 0, radius, { seconds, ease })),
+          }))
+        )
+      )
+    );
+    const json = JSON.stringify({ times, samples }, null, 1) + "\n";
+    const path = join(DIR, "sink.json");
+    if (process.env.UPDATE_FIXTURES) writeFileSync(path, json);
+    expect(existsSync(path), "sink.json is missing; run with UPDATE_FIXTURES=1").toBe(true);
+    expect(readFileSync(path, "utf8"), "sink.json is out of date; run with UPDATE_FIXTURES=1").toEqual(json);
   });
 
   // The text rule, for the widgets' ports (SeaText.kt, SeaText in

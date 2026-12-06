@@ -67,6 +67,22 @@ describe("buildWidgetPayload", () => {
     expect(larger.sunSize).toEqual(sunSize);
   });
 
+  it("Should carry the sun's sink only when it is on (MEL-405)", async () => {
+    // Missing reads as the card's default: five minutes, plunging.
+    const byDefault = (await buildWidgetPayload(settingsWith(), MORNING))!;
+    expect(byDefault.sunSink).toEqual({ seconds: 300, ease: "plunge" });
+
+    const sunSink = { seconds: 60, ease: "linger" } as const;
+    const set = (await buildWidgetPayload(settingsWith({ sunSink }), MORNING))!;
+    expect(set.sunSink).toEqual(sunSink);
+
+    const off = (await buildWidgetPayload(
+      settingsWith({ sunSink: { seconds: 0, ease: "smooth" } }),
+      MORNING
+    ))!;
+    expect("sunSink" in off).toBe(false);
+  });
+
   it("Should carry the sky the theme asks for, and where it is seen from", async () => {
     // Sea is a new install's default: the widgets draw the real atmosphere.
     const sea = (await buildWidgetPayload(settingsWith(), MORNING))!;
