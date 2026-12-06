@@ -184,10 +184,13 @@ object SeaGl {
             val moment = scene.moment
             val sun = direction(moment.sun.el, moment.sun.az)
             val disc = direction(moment.sun.discEl, moment.sun.az)
+            // The glow follows the disc kept under the box's ceiling
+            // (SkyMoment.squeeze); the light is the real sun's.
+            val glow = direction(moment.sun.el + moment.squeeze, moment.sun.az)
             v2("uRes", width.toFloat(), height.toFloat())
             f("uSkyScale", SKY_SCALE)
             v3("uSun", sun[0], sun[1], sun[2])
-            v3("uGlow", sun[0], sun[1], sun[2])
+            v3("uGlow", glow[0], glow[1], glow[2])
             v3("uDisc", disc[0], disc[1], disc[2])
             f("uAzC", moment.bearing.toFloat())
             f("uDegPx", RealSky.degreesPerPixel(width.toDouble(), height - horizon).toFloat())

@@ -130,4 +130,42 @@ class WidgetRealSkyTest {
             assertEquals("prayer $i", columns[i], x / 380.0, 1e-4)
         }
     }
+
+    @Test
+    fun `keeps the disc under its ceiling as the app does`() {
+        val json = JSONObject(File(fixtures, "ceiling.json").readText())
+        assertEquals(json.getDouble("share"), RealSky.SUN_CEILING, 1e-9)
+        val samples = json.getJSONArray("samples")
+        for (i in 0 until samples.length()) {
+            val s = samples.getJSONObject(i)
+            val label = "disc at ${s.getDouble("discEl")}, radius ${s.getDouble("radius")}, " +
+                "ceiling ${s.getDouble("ceiling")}"
+            assertEquals(
+                label, s.getDouble("shown"),
+                RealSky.underCeiling(s.getDouble("discEl"), s.getDouble("radius"), s.getDouble("ceiling")),
+                1e-5
+            )
+        }
+    }
+
+    @Test
+    fun `a widget's midday sun stays in its sky, and its glow follows the disc`() {
+        val json = JSONObject(File(fixtures, "london-2026-06-21.json").readText())
+        val times = timesOf(json)
+        val moment = RealSky.skyMoment(times.duhr.toDouble(), times, placeOf(json), columnsOf(json))
+        // The 4 x 1's sky: 396dp across, about 40dp of it above the row.
+        val boxed = RealSky.inBox(moment, 396.0, 40.0)
+        val skyDegrees = 40 * RealSky.degreesPerPixel(396.0, 40.0)
+        assertTrue("midsummer's sun is high: ${moment.sun.discEl}", moment.sun.discEl > 50)
+        assertTrue(
+            "the disc's top is under the sky's top: ${boxed.sun.discEl}",
+            boxed.sun.discEl + boxed.sunRadius < skyDegrees
+        )
+        assertEquals(moment.sun.el, boxed.sun.el, 1e-9)
+        assertEquals(boxed.sun.discEl - moment.sun.discEl, boxed.squeeze, 1e-9)
+
+        // At Shuruq the disc is low, and left where it is.
+        val dawn = RealSky.skyMoment(times.shuruq.toDouble(), times, placeOf(json), columnsOf(json))
+        assertEquals(dawn.sun.discEl, RealSky.inBox(dawn, 396.0, 40.0).sun.discEl, 1e-9)
+    }
 }

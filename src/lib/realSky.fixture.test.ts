@@ -8,6 +8,7 @@ import {
   dimFor,
   SKY_LOOK,
   SKY_PLACES,
+  SUN_CEILING,
   apca,
   apcaLuminance,
   chooseTone,
@@ -16,6 +17,7 @@ import {
   givenWay,
   skyMoment,
   skyTimesFor,
+  underCeiling,
 } from "./realSky";
 
 /**
@@ -89,6 +91,27 @@ describe("real sky fixtures", () => {
       expect(readFileSync(path, "utf8"), `${file} is out of date; run with UPDATE_FIXTURES=1 and check the diff`).toEqual(json);
     });
   }
+
+  // The disc under its ceiling (MEL-405), for the widgets' ports
+  // (RealSky.underCeiling on both): discs of every size, low and high, under
+  // skies from a one-row widget's few degrees to the card's.
+  it("ceiling.json is what realSky.ts says", () => {
+    const samples = [1.6, 2.4, 4, 6].flatMap((radius) =>
+      [6, 12, 20, 30, 45].flatMap((ceiling) =>
+        [-3, 0, 2, 4, 6, 8, 10, 15, 25, 40, 60].map((discEl) => ({
+          discEl,
+          radius,
+          ceiling,
+          shown: round(underCeiling(discEl, radius, ceiling)),
+        }))
+      )
+    );
+    const json = JSON.stringify({ share: SUN_CEILING, samples }, null, 1) + "\n";
+    const path = join(DIR, "ceiling.json");
+    if (process.env.UPDATE_FIXTURES) writeFileSync(path, json);
+    expect(existsSync(path), "ceiling.json is missing; run with UPDATE_FIXTURES=1").toBe(true);
+    expect(readFileSync(path, "utf8"), "ceiling.json is out of date; run with UPDATE_FIXTURES=1").toEqual(json);
+  });
 
   // The text rule, for the widgets' ports (SeaText.kt, SeaText in
   // SeaSky.swift): APCA, the give-way, the colour and the give each group

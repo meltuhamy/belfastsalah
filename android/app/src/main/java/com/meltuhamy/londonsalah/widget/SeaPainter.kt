@@ -209,6 +209,8 @@ object SeaPainter {
         val m = scene.moment
         val sun = m.sun
         val sunDir = dirOf(sun.el, sun.az)
+        // Where the glow is centred: on the disc as drawn (SkyMoment.squeeze).
+        val glowDir = dirOf(sun.el + m.squeeze, sun.az)
         val discDir = dirOf(sun.discEl, sun.az)
         val sunTrans = sunTransmission(discDir)
         // Degrees straight by pixels, as the shader draws the card
@@ -228,11 +230,11 @@ object SeaPainter {
                 )
                 val colour: DoubleArray
                 if (el >= 0) {
-                    colour = atmosphere(rd, sunDir, m.exposure)
+                    colour = atmosphere(rd, sunDir, glowDir, m.exposure)
                     addInPlace(colour, dawn(rayEl * PI / 180, azRad, sunDir, m.fajrAge))
                     addInPlace(colour, shafaq(rayEl * PI / 180, azRad, sunDir, m.dusk))
                 } else {
-                    colour = sea(rd, el, degPerPx, m, sunDir, discDir, sunTrans)
+                    colour = sea(rd, el, degPerPx, m, sunDir, glowDir, discDir, sunTrans)
                 }
 
                 val lit = tonemap(colour)
@@ -246,7 +248,16 @@ object SeaPainter {
         }
     }
 
-    private fun atmosphere(rd: DoubleArray, sun: DoubleArray, exposure: Double): DoubleArray {
+    /**
+     * The sky along `rd`, lit by the sun at `sun`, its glow - the scattering's
+     * phase - centred on `glow` (realSkyShader.ts's `uGlow`).
+     */
+    private fun atmosphere(
+        rd: DoubleArray,
+        sun: DoubleArray,
+        glow: DoubleArray,
+        exposure: Double
+    ): DoubleArray {
         val tMax = hit(EYE, rd, RT)[1]
         var odR = 0.0
         var odG = 0.0
@@ -300,7 +311,7 @@ object SeaPainter {
             sMb += density[1] * dt * at[2]
         }
 
-        val mu = dot(rd, sun)
+        val mu = dot(rd, glow)
         val pR = 3.0 / (16 * PI) * (1 + mu * mu)
         val g = 0.8
         val pM = 3.0 / (8 * PI) * ((1 - g * g) * (1 + mu * mu)) /
@@ -404,6 +415,7 @@ object SeaPainter {
         degPerPx: Double,
         moment: SkyMoment,
         sunDir: DoubleArray,
+        glowDir: DoubleArray,
         discDir: DoubleArray,
         transIn: DoubleArray
     ): DoubleArray {
@@ -479,7 +491,7 @@ object SeaPainter {
         var rz = rd[2] - 2 * dot(rd, n) * n[2]
         ry = max(ry, 0.0) + 0.04
         val r = normalize(doubleArrayOf(rx, ry, rz))
-        val reflected = atmosphere(r, sunDir, moment.exposure)
+        val reflected = atmosphere(r, sunDir, glowDir, moment.exposure)
         val floor = doubleArrayOf(0.014, 0.018, 0.07)
         val refl = doubleArrayOf(
             max(reflected[0], floor[0]),

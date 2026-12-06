@@ -403,23 +403,30 @@ object WidgetRenderer {
             // tests. Then its words are judged on what was drawn, and the
             // sky gives way behind them (SeaText).
             val horizon = seaHorizon(kind, widthDp to heightDp, extraDateLine)
+            // The disc kept under this box's ceiling, as the card keeps it
+            // under its own (MEL-405, RealSky.inBox).
+            val boxed = sea.copy(
+                moment = RealSky.inBox(
+                    sea.moment, widthDp.toDouble(), (1 - horizon) * heightDp
+                )
+            )
             val drawn = SeaGl.paint(
-                context, sea, widthDp, heightDp, density,
+                context, boxed, widthDp, heightDp, density,
                 horizonY = horizon, maxPixels = maxPixels
             )?.also {
                 SeaPainter.drawStars(
                     Canvas(it), it.width, it.height, (1 - horizon) * it.height,
-                    sea.moment.stars, it.width.toFloat() / widthDp
+                    boxed.moment.stars, it.width.toFloat() / widthDp
                 )
             } ?: SeaPainter.paint(
-                sea, widthDp, heightDp, density,
+                boxed, widthDp, heightDp, density,
                 horizonY = horizon, sunDp = sunDp, maxPixels = maxPixels
             ).bitmap
             // The card's lens flare, still, about wherever the disc was drawn.
-            val (sunX, sunY) = SeaPainter.sunOnPicture(sea, drawn.width, drawn.height, horizon)
+            val (sunX, sunY) = SeaPainter.sunOnPicture(boxed, drawn.width, drawn.height, horizon)
             SkyPainter.stillFlare(
                 drawn, sunX, sunY, widthDp, heightDp,
-                RealSky.discShowing(sea.moment.sun.discEl, sea.moment.sunRadius)
+                RealSky.discShowing(boxed.moment.sun.discEl, boxed.moment.sunRadius)
             )
             val (settled, judgement) = SeaText.settle(drawn, horizon)
             settled to SeaPainter.toneOfBitmap(settled).copy(

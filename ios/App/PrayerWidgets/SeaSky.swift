@@ -65,6 +65,13 @@ struct SkyMoment: Equatable {
      * moment: the card works it out each frame.
      */
     var sunRadius: Double = RealSky.sunRadius
+    /**
+     * How far `RealSky.underCeiling` moved the disc for the box it is drawn
+     * in (MEL-405): the sky's glow is centred on the disc where it is drawn,
+     * `sun.el + squeeze`, as the card's `uGlow`, while its colours keep the
+     * real sun. 0 until a box is known.
+     */
+    var squeeze: Double = 0
 }
 
 /** The moment Sea draws, and where it is seen from. */
@@ -158,6 +165,54 @@ enum RealSky {
      */
     static func discElFor(_ now: Double, _ times: SkyTimes, el: Double, radius: Double) -> Double {
         el + sunRadius - radius + shuruqLift((now - Double(times.shuruq)) / minute, radius: radius)
+    }
+
+    /**
+     * The share of the sky, from the horizon to the top, that the disc may
+     * reach (MEL-405, realSky.ts `SUN_CEILING`): a ceiling in degrees.
+     */
+    static let sunCeiling = 0.75
+
+    static func ceilingFor(_ skyHeight: Double, share: Double = sunCeiling) -> Double {
+        skyHeight * share
+    }
+
+    /**
+     * The disc's arc squeezed under its ceiling (realSky.ts `underCeiling`):
+     * where it always was up to a couple of degrees over its radius, so
+     * Shuruq and Maghrib do not move, and above that compressed towards a
+     * degree under the ceiling, never reaching it. A widget's sky is
+     * shallower than the card's, so without it the midday sun left the
+     * widget altogether.
+     */
+    static func underCeiling(_ discEl: Double, radius: Double, ceiling: Double?) -> Double {
+        guard let ceiling, ceiling.isFinite else { return discEl }
+        let limit = max(ceiling - 1 - radius, radius + 1.5)
+        let knee = min(radius + 2, limit - 0.5)
+        if discEl <= knee { return discEl }
+        let room = limit - knee
+        return knee + room * (1 - exp(-(discEl - knee) / room))
+    }
+
+    /**
+     * The moment as drawn in a box whose sky, horizon to top, is `width` x
+     * `skyHeight` (any unit, the same both ways): the disc under that sky's
+     * ceiling, and the glow following it. RealSky.kt's inBox.
+     */
+    static func inBox(_ moment: SkyMoment, width: Double, skyHeight: Double) -> SkyMoment {
+        let degrees = skyHeight * degreesPerPixel(width, skyHeight)
+        let shown = underCeiling(moment.sun.discEl, radius: moment.sunRadius, ceiling: ceilingFor(degrees))
+        var boxed = SkyMoment(
+            sun: ShownSun(el: moment.sun.el, discEl: shown, az: moment.sun.az, trueEl: moment.sun.trueEl),
+            bearing: moment.bearing,
+            exposure: moment.exposure,
+            fajrAge: moment.fajrAge,
+            dusk: moment.dusk,
+            stars: moment.stars
+        )
+        boxed.sunRadius = moment.sunRadius
+        boxed.squeeze = moment.squeeze + shown - moment.sun.discEl
+        return boxed
     }
 
     static func shuruqLift(_ minutes: Double, radius: Double = sunRadius) -> Double {
@@ -361,7 +416,7 @@ enum SeaPainter {
         let sunDir = dirOf(moment.sun.el, moment.sun.az)
         func colour(el: Double) -> (String, Double) {
             let rd = dirOf(el, moment.bearing)
-            var c = atmosphere(rd, sunDir, moment.exposure)
+            var c = atmosphere(rd, sunDir, sunDir, moment.exposure)
             add(&c, dawn(el * Double.pi / 180, moment.bearing * Double.pi / 180, sunDir, moment.fajrAge))
             add(&c, shafaq(el * Double.pi / 180, moment.bearing * Double.pi / 180, sunDir, moment.dusk))
             let lit = tonemap(c)
@@ -448,11 +503,23 @@ enum SeaPainter {
         }
     }
 
-    private static func render(_ scene: SeaScene, size: CGSize, family: WidgetFamily) -> Picture? {
+    private static func render(_ unboxed: SeaScene, size: CGSize, family: WidgetFamily) -> Picture? {
         let scale: CGFloat = 2
         let width = max(1, Int((size.width * scale).rounded()))
         let height = max(1, Int((size.height * scale).rounded()))
         let horizonY = horizon(for: family)
+        // The disc kept under this box's ceiling, as the card keeps it under
+        // its own (MEL-405, RealSky.inBox).
+        let scene = SeaScene(
+            at: unboxed.at,
+            moment: RealSky.inBox(
+                unboxed.moment,
+                width: Double(size.width),
+                skyHeight: Double(size.height) * (1 - horizonY)
+            ),
+            times: unboxed.times,
+            place: unboxed.place
+        )
         let lowW = max(2, min(width, lowWidth))
         let lowH = max(2, Int((Double(height) * Double(lowW) / Double(width)).rounded()))
 
@@ -562,6 +629,8 @@ enum SeaPainter {
     ) {
         let moment = scene.moment
         let sunDir = dirOf(moment.sun.el, moment.sun.az)
+        // Where the glow is centred: on the disc as drawn (SkyMoment.squeeze).
+        let glowDir = dirOf(moment.sun.el + moment.squeeze, moment.sun.az)
         // Degrees straight by pixels, as the shader draws the card and
         // Android's widgets (RealSky.degreesPerPixel).
         let degPerPx = RealSky.degreesPerPixel(Double(width), horizonPx)
@@ -576,11 +645,11 @@ enum SeaPainter {
                 let rd = [cosEl * sin(a), sin(e), -cosEl * cos(a)]
                 var colour: [Double]
                 if el >= 0 {
-                    colour = atmosphere(rd, sunDir, moment.exposure)
+                    colour = atmosphere(rd, sunDir, glowDir, moment.exposure)
                     add(&colour, dawn(e, a, sunDir, moment.fajrAge))
                     add(&colour, shafaq(e, a, sunDir, moment.dusk))
                 } else {
-                    colour = sea(rd, degPerPx, moment, sunDir)
+                    colour = sea(rd, degPerPx, moment, sunDir, glowDir)
                 }
                 let lit = tonemap(colour)
                 let floor = nightFloor(1 - (Double(y) + 0.5) / Double(height), el < 0)
@@ -595,7 +664,13 @@ enum SeaPainter {
 
     private static let eye = [0.0, rg + 0.03, 0.0]
 
-    private static func atmosphere(_ rd: [Double], _ sun: [Double], _ exposure: Double) -> [Double] {
+    /**
+     * The sky along `rd`, lit by the sun at `sun`, its glow - the scattering's
+     * phase - centred on `glow` (realSkyShader.ts's `uGlow`).
+     */
+    private static func atmosphere(
+        _ rd: [Double], _ sun: [Double], _ glow: [Double], _ exposure: Double
+    ) -> [Double] {
         let tMax = hit(eye, rd, rt)[1]
         var od = [0.0, 0.0, 0.0]
         var sR = [0.0, 0.0, 0.0]
@@ -635,7 +710,7 @@ enum SeaPainter {
             }
         }
 
-        let mu = dot(rd, sun)
+        let mu = dot(rd, glow)
         let pR = 3 / (16 * Double.pi) * (1 + mu * mu)
         let g = 0.8
         let pM = 3 / (8 * Double.pi) * ((1 - g * g) * (1 + mu * mu)) /
@@ -722,7 +797,8 @@ enum SeaPainter {
         _ rd: [Double],
         _ degPerPx: Double,
         _ moment: SkyMoment,
-        _ sunDir: [Double]
+        _ sunDir: [Double],
+        _ glowDir: [Double]
     ) -> [Double] {
         let discDir = dirOf(moment.sun.discEl, moment.sun.az)
         let transIn = sunTransmission(discDir)
@@ -795,7 +871,7 @@ enum SeaPainter {
                  rd[2] - 2 * dot(rd, n) * n[2]]
         r[1] = max(r[1], 0) + 0.04
         r = normalize(r)
-        let reflected = atmosphere(r, sunDir, moment.exposure)
+        let reflected = atmosphere(r, sunDir, glowDir, moment.exposure)
         let floor = [0.014, 0.018, 0.07]
         let refl = (0..<3).map { max(reflected[$0], floor[$0]) }
         let f = 0.02 + 0.56 * pow(1 - RealSky.clamp(dot([-rd[0], -rd[1], -rd[2]], n), 0, 1), 5)

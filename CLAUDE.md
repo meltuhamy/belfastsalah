@@ -792,7 +792,13 @@ was built from - `__APP_COMMIT__`, defined in `vite.config.ts` from
   its glow is centred on the squeezed disc (`glowEl`, the shader's `uGlow`,
   worked out at the sky's minute so the atmosphere still redraws once a
   minute): the sun moved down whole turned the morning sky to sunset, and
-  left alone the glow was a second sun. The widgets set `uGlow` to the sun.
+  left alone the glow was a second sun. The Sea widgets squeeze the same
+  way, under `SUN_CEILING` of each box's own sky, horizon to top
+  (`RealSky.inBox` on both phones, applied per box before either painter
+  or the shader), and centre their glow on the disc likewise
+  (`SkyMoment.squeeze`): a widget's sky is a few degrees to a few tens,
+  so the true arc left it by mid-morning. `underCeiling` is ported, held
+  to `fixtures/real-sky/ceiling.json`.
   On a link, `?ceiling=0.6` tries another share and `?squeeze=off` draws
   the true arc. The canvas writes the disc's height to `data-disc` every
   frame; `sun-glide.spec.ts` (real clock: a pinned one stops the frame

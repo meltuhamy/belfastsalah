@@ -5,6 +5,7 @@ import kotlin.math.abs
 import kotlin.math.asin
 import kotlin.math.atan2
 import kotlin.math.cos
+import kotlin.math.exp
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
@@ -51,7 +52,14 @@ data class SkyMoment(
      * prototype (MEL-405, WidgetSunSize) says otherwise. Not in realSky.ts's
      * moment: the card works it out each frame.
      */
-    val sunRadius: Double = RealSky.SUN_RADIUS
+    val sunRadius: Double = RealSky.SUN_RADIUS,
+    /**
+     * How far [RealSky.underCeiling] moved the disc for the box it is drawn
+     * in (MEL-405): the sky's glow is centred on the disc where it is drawn,
+     * `sun.el + squeeze`, as the card's `uGlow`, while its colours keep the
+     * real sun. 0 until a box is known.
+     */
+    val squeeze: Double = 0.0
 )
 
 /**
@@ -147,6 +155,45 @@ object RealSky {
      */
     fun discElFor(now: Double, times: SkyTimes, el: Double, radius: Double): Double =
         el + SUN_RADIUS - radius + shuruqLift((now - times.shuruq) / MINUTE, radius)
+
+    /**
+     * The share of the sky, from the horizon to the top, that the disc may
+     * reach (MEL-405, realSky.ts `SUN_CEILING`): a ceiling in degrees.
+     */
+    const val SUN_CEILING = 0.75
+
+    fun ceilingFor(skyHeight: Double, share: Double = SUN_CEILING): Double = skyHeight * share
+
+    /**
+     * The disc's arc squeezed under its ceiling (realSky.ts `underCeiling`):
+     * where it always was up to a couple of degrees over its radius, so
+     * Shuruq and Maghrib do not move, and above that compressed towards a
+     * degree under the ceiling, never reaching it. A widget's sky is
+     * shallower than the card's, so without it the midday sun left the
+     * widget altogether.
+     */
+    fun underCeiling(discEl: Double, radius: Double, ceiling: Double?): Double {
+        if (ceiling == null || !ceiling.isFinite()) return discEl
+        val limit = max(ceiling - 1 - radius, radius + 1.5)
+        val knee = min(radius + 2, limit - 0.5)
+        if (discEl <= knee) return discEl
+        val room = limit - knee
+        return knee + room * (1 - exp(-(discEl - knee) / room))
+    }
+
+    /**
+     * The moment as drawn in a box whose sky, horizon to top, is `width` x
+     * `skyHeight` (any unit, the same both ways): the disc under that sky's
+     * ceiling, and the glow following it.
+     */
+    fun inBox(moment: SkyMoment, width: Double, skyHeight: Double): SkyMoment {
+        val degrees = skyHeight * degreesPerPixel(width, skyHeight)
+        val shown = underCeiling(moment.sun.discEl, moment.sunRadius, ceilingFor(degrees))
+        return moment.copy(
+            sun = moment.sun.copy(discEl = shown),
+            squeeze = moment.squeeze + shown - moment.sun.discEl
+        )
+    }
 
     /**
      * How far the disc is lifted in the hour after Shuruq, so it clears the

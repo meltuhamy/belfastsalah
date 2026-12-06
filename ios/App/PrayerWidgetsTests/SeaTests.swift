@@ -110,6 +110,42 @@ final class SeaTests: XCTestCase {
         XCTAssertGreaterThan(above.discEl, above.el)
     }
 
+    func testKeepsTheDiscUnderItsCeilingAsTheAppDoes() throws {
+        let json = try fixture("ceiling.json")
+        XCTAssertEqual(try expected(json, "share"), RealSky.sunCeiling, accuracy: 1e-9)
+        let samples = try XCTUnwrap(json["samples"] as? [[String: Any]])
+        XCTAssertFalse(samples.isEmpty)
+        for sample in samples {
+            let discEl = try expected(sample, "discEl")
+            let radius = try expected(sample, "radius")
+            let ceiling = try expected(sample, "ceiling")
+            XCTAssertEqual(
+                RealSky.underCeiling(discEl, radius: radius, ceiling: ceiling),
+                try expected(sample, "shown"), accuracy: 1e-5,
+                "disc at \(discEl), radius \(radius), ceiling \(ceiling)"
+            )
+        }
+    }
+
+    func testAWidgetsMiddaySunStaysInItsSkyAndItsGlowFollowsTheDisc() throws {
+        let json = try fixture("london-2026-06-21.json")
+        let times = try times(json)
+        let place = try place(json)
+        let columns = RealSky.layoutColumns()
+        let moment = RealSky.skyMoment(Double(times.duhr), times, place, columns)
+        // The medium widget's sky: 0.66 of a 155pt-tall, 338pt-wide box.
+        let sky = 155 * (1 - SeaPainter.horizon(for: .systemMedium))
+        let boxed = RealSky.inBox(moment, width: 338, skyHeight: sky)
+        let skyDegrees = sky * RealSky.degreesPerPixel(338, sky)
+        XCTAssertGreaterThan(moment.sun.discEl, 50)
+        XCTAssertLessThan(boxed.sun.discEl + boxed.sunRadius, skyDegrees)
+        XCTAssertEqual(boxed.sun.el, moment.sun.el, accuracy: 1e-9)
+        XCTAssertEqual(boxed.squeeze, boxed.sun.discEl - moment.sun.discEl, accuracy: 1e-9)
+
+        let dawn = RealSky.skyMoment(Double(times.shuruq), times, place, columns)
+        XCTAssertEqual(RealSky.inBox(dawn, width: 338, skyHeight: sky).sun.discEl, dawn.sun.discEl, accuracy: 1e-9)
+    }
+
     func testReadsTheNightsEndsFromTheNeighbouringDays() {
         let days: [[Int64]] = [
             [0, 0, 0, 0, 0, 0, 0, 0, 111],
