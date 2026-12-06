@@ -15,21 +15,28 @@ test("on Sea the disc glides through Duhr at speed, never jumping as the words c
   );
   const disc = page.locator("[data-testid=day-card-preview-card] canvas[data-disc]");
   await expect(disc).toHaveCount(1, { timeout: 30_000 });
-  const steps = await disc.evaluate(
+  // Each frame's step against how long the frame took: CI's software GPU
+  // draws few frames, and the sun moves on further between them.
+  const frames = await disc.evaluate(
     (c) =>
-      new Promise<number[]>((done) => {
-        const values: number[] = [];
+      new Promise<Array<[number, number]>>((done) => {
+        const values: Array<[number, number]> = [];
         const start = performance.now();
-        const sample = () => {
-          values.push(Number((c as HTMLElement).dataset.disc));
-          if (performance.now() - start < 4000) requestAnimationFrame(sample);
-          else done(values.slice(1).map((v, i) => Math.abs(v - values[i])));
+        const sample = (t: number) => {
+          values.push([t, Number((c as HTMLElement).dataset.disc)]);
+          if (t - start < 4000) requestAnimationFrame(sample);
+          else done(values);
         };
         requestAnimationFrame(sample);
       })
   );
-  expect(steps.length).toBeGreaterThan(10);
-  // A frame here is a few seconds of the sun's, a fraction of a degree
-  // even on CI's software GPU; a jump was two degrees at once.
-  expect(Math.max(...steps)).toBeLessThan(0.75);
+  expect(frames.length).toBeGreaterThan(10);
+  // The sun, and the ceiling's glide when a line of words changes width
+  // ("Duhr was 59m ago" to "1h ago"), cover at most a few degrees a second
+  // at this speed; a jump was two degrees in a frame of a tenth of a second.
+  const over = frames
+    .slice(1)
+    .map(([t, v], i) => ({ step: Math.abs(v - frames[i][1]), allowed: 0.3 + 5 * ((t - frames[i][0]) / 1000) }))
+    .filter(({ step, allowed }) => step > allowed);
+  expect(over).toEqual([]);
 });
