@@ -525,6 +525,12 @@ enum SeaPainter {
         let judgement: SeaText.Judgement
         let sun: CGPoint
         let sunOn: Double
+        /** The disc's radius, in points. */
+        var sunRadius: Double = 0
+        /** The horizon, in points from the top. */
+        var horizon: Double = 0
+        /** The sun's real height in the sky, in degrees. */
+        var sunElevation: Double = 90
 
         var lightText: Bool { judgement.tone == .white }
 
@@ -705,12 +711,21 @@ enum SeaPainter {
             )?.makeImage()
         }
         guard let image else { return nil }
-        return Picture(
+        let picture = Picture(
             image: UIImage(cgImage: image, scale: scale, orientation: .up),
             judgement: judgement,
             sun: sunPoint,
             sunOn: showing
         )
+        // The view draws the disc's core again over the picture (SeaLensFlare):
+        // the words' give-way darkens the whole sky, the disc with it, and
+        // left so it was a flat grey coin.
+        if gpu != nil {
+            picture.sunRadius = moment.sunRadius / degPt
+            picture.horizon = horizonTop
+            picture.sunElevation = sun.el
+        }
+        return picture
     }
 
     /**

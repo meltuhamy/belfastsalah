@@ -78,12 +78,9 @@ struct SeaBackground: View {
                     // The card's lens flare, still, about the sun the
                     // painter drew.
                     if picture.sunOn > 0 {
-                        LensFlare(
-                            sun: picture.sun,
-                            middle: CGPoint(x: size.width / 2, y: size.height / 2),
-                            scale: min(1, max(0.35, min(size.width, size.height) / 200)),
-                            on: picture.sunOn
-                        )
+                        SeaLensFlare(sun: picture.sun, size: size, on: picture.sunOn,
+                                     radius: picture.sunRadius, horizon: picture.horizon,
+                                     elevation: picture.sunElevation)
                     }
                 }
                 .frame(width: size.width, height: size.height)
@@ -349,6 +346,152 @@ struct LensFlare: View {
                 )
                 .blendMode(.screen)
             }
+        }
+    }
+}
+
+/**
+ * Sea's lens flare (MEL-405), softer than Sky's `LensFlare`: a glow about the
+ * sun, then a few ghosts on the line from the sun through the widget's
+ * middle and on past it, as a lens throws them. Each is blurred, sized from
+ * the widget rather than in points, and they differ - a bright speck, rings
+ * with a coloured edge, a faint wide halo - so they read as light in the
+ * glass, not a row of discs.
+ */
+struct SeaLensFlare: View {
+    let sun: CGPoint
+    let size: CGSize
+    let on: Double
+    /** The disc's radius and the horizon, in points; a 0 radius draws no core. */
+    var radius: Double = 0
+    var horizon: Double = 0
+    /** The sun's real height in the sky, in degrees: it reddens low down. */
+    var elevation: Double = 90
+
+    private enum Kind { case speck, ring, haze, iris }
+
+    private struct Ghost {
+        let at: Double
+        /** Diameter, as a share of the widget's shorter side. */
+        let size: Double
+        let strength: Double
+        let kind: Kind
+    }
+
+    private static let ghosts: [Ghost] = [
+        Ghost(at: 0.38, size: 0.035, strength: 0.30, kind: .speck),
+        Ghost(at: 0.72, size: 0.16, strength: 0.10, kind: .ring),
+        Ghost(at: 1.12, size: 0.07, strength: 0.10, kind: .iris),
+        Ghost(at: 1.38, size: 0.30, strength: 0.05, kind: .haze),
+        Ghost(at: 1.75, size: 0.045, strength: 0.18, kind: .speck),
+        Ghost(at: 2.1, size: 0.34, strength: 0.05, kind: .ring),
+    ]
+
+    var body: some View {
+        let short = min(size.width, size.height)
+        let middle = CGPoint(x: size.width / 2, y: size.height / 2)
+        let warm = Color(red: 1, green: 0.93, blue: 0.82)
+        ZStack {
+            // The glow the disc sits in, so it reads as light.
+            Circle()
+                .fill(RadialGradient(
+                    stops: [
+                        .init(color: warm.opacity(0.55 * on), location: 0),
+                        .init(color: warm.opacity(0.2 * on), location: 0.25),
+                        .init(color: warm.opacity(0.06 * on), location: 0.6),
+                        .init(color: warm.opacity(0), location: 1),
+                    ],
+                    center: .center, startRadius: 0, endRadius: short * 0.4
+                ))
+                .frame(width: short * 0.8, height: short * 0.8)
+                .position(sun)
+                .blendMode(.screen)
+            // The disc's core, white-hot to warm at its edge, above the
+            // horizon only; low down it reddens, as the shader's disc does.
+            if radius > 0 {
+                let high = min(1, max(0, elevation / 12))
+                let mix = { (a: (Double, Double, Double), b: (Double, Double, Double)) in
+                    Color(red: a.0 + (b.0 - a.0) * high, green: a.1 + (b.1 - a.1) * high,
+                          blue: a.2 + (b.2 - a.2) * high)
+                }
+                let centre = mix((1, 0.86, 0.55), (1, 1, 1))
+                let rim = mix((1, 0.55, 0.22), (1, 0.93, 0.82))
+                Circle()
+                    .fill(RadialGradient(
+                        stops: [
+                            .init(color: centre, location: 0),
+                            .init(color: centre, location: 0.55),
+                            .init(color: rim, location: 0.9),
+                            .init(color: rim.opacity(0), location: 1),
+                        ],
+                        center: .center, startRadius: 0, endRadius: radius * 1.08
+                    ))
+                    .frame(width: radius * 2.16, height: radius * 2.16)
+                    .position(sun)
+                    .opacity(on)
+                    .mask(alignment: .top) {
+                        Rectangle().frame(height: max(0, horizon))
+                    }
+            }
+            ForEach(Array(Self.ghosts.enumerated()), id: \.offset) { _, ghost in
+                let d = max(4, ghost.size * short)
+                ghostView(ghost, s: ghost.strength * on)
+                    .frame(width: d, height: d)
+                    .blur(radius: ghost.kind == .speck ? d * 0.15 : d * 0.06)
+                    .position(
+                        x: sun.x + (middle.x - sun.x) * ghost.at,
+                        y: sun.y + (middle.y - sun.y) * ghost.at
+                    )
+                    .blendMode(.screen)
+            }
+        }
+        .allowsHitTesting(false)
+    }
+
+    @ViewBuilder private func ghostView(_ ghost: Ghost, s: Double) -> some View {
+        let blue = Color(red: 0.62, green: 0.82, blue: 1)
+        let rose = Color(red: 1, green: 0.74, blue: 0.62)
+        let green = Color(red: 0.72, green: 1, blue: 0.84)
+        switch ghost.kind {
+        case .speck:
+            Circle().fill(RadialGradient(
+                stops: [
+                    .init(color: Color.white.opacity(s), location: 0),
+                    .init(color: rose.opacity(s * 0.4), location: 0.5),
+                    .init(color: rose.opacity(0), location: 1),
+                ],
+                center: .center, startRadius: 0, endRadius: ghost.size * min(size.width, size.height) / 2
+            ))
+        case .ring:
+            // A faint inside and a rim that runs blue to rose, as glass
+            // splits it.
+            Circle().fill(RadialGradient(
+                stops: [
+                    .init(color: blue.opacity(s * 0.15), location: 0),
+                    .init(color: blue.opacity(s * 0.25), location: 0.7),
+                    .init(color: blue.opacity(s), location: 0.84),
+                    .init(color: rose.opacity(s), location: 0.92),
+                    .init(color: rose.opacity(0), location: 1),
+                ],
+                center: .center, startRadius: 0, endRadius: ghost.size * min(size.width, size.height) / 2
+            ))
+        case .haze:
+            Circle().fill(RadialGradient(
+                stops: [
+                    .init(color: green.opacity(s), location: 0),
+                    .init(color: green.opacity(s * 0.6), location: 0.6),
+                    .init(color: green.opacity(0), location: 1),
+                ],
+                center: .center, startRadius: 0, endRadius: ghost.size * min(size.width, size.height) / 2
+            ))
+        case .iris:
+            Rectangle().fill(RadialGradient(
+                stops: [
+                    .init(color: rose.opacity(s * 0.35), location: 0),
+                    .init(color: rose.opacity(s * 0.7), location: 1),
+                ],
+                center: .center, startRadius: 0, endRadius: ghost.size * min(size.width, size.height) / 2
+            )).clipShape(Iris())
         }
     }
 }
