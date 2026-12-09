@@ -536,7 +536,17 @@ enum SeaPainter {
         }
     }
 
-    private static var pictures = NSCache<NSString, Picture>()
+    /**
+     * A few, not every one: WidgetKit asks for a whole timeline at once, and
+     * the background and the words of an entry ask one after the other.
+     * Keeping all of them held a large widget's timeline in memory, well
+     * past what a widget extension is given.
+     */
+    private static var pictures: NSCache<NSString, Picture> = {
+        let cache = NSCache<NSString, Picture>()
+        cache.countLimit = 4
+        return cache
+    }()
 
     static func picture(for scene: SeaScene, size: CGSize, family: WidgetFamily) -> Picture? {
         guard size.width > 0, size.height > 0 else { return nil }
@@ -545,6 +555,23 @@ enum SeaPainter {
         guard let picture = render(scene, size: size, family: family) else { return nil }
         pictures.setObject(picture, forKey: key)
         return picture
+    }
+
+    /**
+     * The most Sea entries one timeline may hold at `size`. WidgetKit
+     * archives every entry's view, pictures and all, and refuses a timeline
+     * whose archive is too large: on the simulator 6.3MB went through and
+     * 11MB did not, and the GPU's pictures, at the screen's scale with the
+     * sea's ripples a pixel apart, come to up to half a byte a pixel by day
+     * (a quarter at night). So about 6MB, at most `PrayerTimeline.maxEntries`,
+     * and never fewer than 6.
+     */
+    static func entryLimit(for size: CGSize) -> Int {
+        let scale = min(3, max(1, UIScreen.main.scale))
+        let pixels = Double(size.width * scale) * Double(size.height * scale)
+        guard pixels > 0 else { return PrayerTimeline.maxEntries }
+        let perEntry = pixels * 0.5
+        return min(PrayerTimeline.maxEntries, max(6, Int(6_000_000 / perEntry)))
     }
 
     /** The sky as the widget's words are read on it: toneState's, with the colour judged on the picture. */
@@ -570,9 +597,6 @@ enum SeaPainter {
     }
 
     private static func render(_ unboxed: SeaScene, size: CGSize, family: WidgetFamily) -> Picture? {
-        let scale: CGFloat = 2
-        let width = max(1, Int((size.width * scale).rounded()))
-        let height = max(1, Int((size.height * scale).rounded()))
         let horizonY = horizon(for: family)
         // The disc kept under this box's ceiling, as the card keeps it under
         // its own (MEL-405, RealSky.inBox).
@@ -586,24 +610,40 @@ enum SeaPainter {
             times: unboxed.times,
             place: unboxed.place
         )
-        // Drawn at the full 2x where that is small enough, the sea's
-        // ripples a pixel apart; a large widget at a little less.
-        let shrink = min(1, (Double(maxPixels) / Double(width * height)).squareRoot())
-        let lowW = max(2, Int((Double(width) * shrink).rounded()))
-        let lowH = max(2, Int((Double(height) * shrink).rounded()))
-
-        var low = [UInt8](repeating: 0, count: lowW * lowH * 4)
-        fill(scene, &low, lowW, lowH, (1 - horizonY) * Double(lowH))
-
         let colourSpace = CGColorSpaceCreateDeviceRGB()
         let info = CGImageAlphaInfo.premultipliedLast.rawValue
-        let lowImage = low.withUnsafeMutableBytes { buffer -> CGImage? in
-            CGContext(
-                data: buffer.baseAddress, width: lowW, height: lowH, bitsPerComponent: 8,
-                bytesPerRow: lowW * 4, space: colourSpace, bitmapInfo: info
-            )?.makeImage()
+
+        // The GPU draws the card's own shader at the screen's scale, disc
+        // and glare included (SeaMetal); without it the CPU paints the sky
+        // at 2x and the bloom stands in for the disc.
+        let screenScale = min(3, max(1, UIScreen.main.scale))
+        let gpuW = max(1, Int((size.width * screenScale).rounded()))
+        let gpuH = max(1, Int((size.height * screenScale).rounded()))
+        let gpu = SeaMetal.draw(
+            width: gpuW, height: gpuH,
+            uniforms: shaderUniforms(scene.moment, width: gpuW, height: gpuH, horizonY: horizonY)
+        )
+        let scale: CGFloat = gpu == nil ? 2 : screenScale
+        let width = gpu == nil ? max(1, Int((size.width * scale).rounded())) : gpuW
+        let height = gpu == nil ? max(1, Int((size.height * scale).rounded())) : gpuH
+
+        var lowImage: CGImage?
+        if gpu == nil {
+            // Drawn at the full 2x where that is small enough, the sea's
+            // ripples a pixel apart; a large widget at a little less.
+            let shrink = min(1, (Double(maxPixels) / Double(width * height)).squareRoot())
+            let lowW = max(2, Int((Double(width) * shrink).rounded()))
+            let lowH = max(2, Int((Double(height) * shrink).rounded()))
+            var low = [UInt8](repeating: 0, count: lowW * lowH * 4)
+            fill(scene, &low, lowW, lowH, (1 - horizonY) * Double(lowH))
+            lowImage = low.withUnsafeMutableBytes { buffer -> CGImage? in
+                CGContext(
+                    data: buffer.baseAddress, width: lowW, height: lowH, bitsPerComponent: 8,
+                    bytesPerRow: lowW * 4, space: colourSpace, bitmapInfo: info
+                )?.makeImage()
+            }
+            guard lowImage != nil else { return nil }
         }
-        guard let lowImage else { return nil }
 
         // The horizon, in points from the top, and the sun on it, mapped as
         // the shader maps the sky.
@@ -620,14 +660,16 @@ enum SeaPainter {
         )
         let showing = RealSky.discShowing(sun.discEl, radius: moment.sunRadius)
 
-        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        var pixels = gpu ?? [UInt8](repeating: 0, count: width * height * 4)
         let drawn = pixels.withUnsafeMutableBytes { buffer -> Bool in
             guard let cg = CGContext(
                 data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8,
                 bytesPerRow: width * 4, space: colourSpace, bitmapInfo: info
             ) else { return false }
-            cg.interpolationQuality = .high
-            cg.draw(lowImage, in: CGRect(x: 0, y: 0, width: width, height: height))
+            if let lowImage {
+                cg.interpolationQuality = .high
+                cg.draw(lowImage, in: CGRect(x: 0, y: 0, width: width, height: height))
+            }
             // From here on, points from the top-left, as the widget is laid out.
             cg.translateBy(x: 0, y: CGFloat(height))
             cg.scaleBy(x: scale, y: -scale)
@@ -644,7 +686,8 @@ enum SeaPainter {
                 }
                 cg.setAlpha(1)
             }
-            if showing > 0 {
+            // The shader draws its own disc and glare.
+            if gpu == nil, showing > 0 {
                 let sunDp = min(max(0.12 * Double(min(size.width, size.height)), 26), 40)
                 bloom(cg, x: Double(sunPoint.x), y: Double(sunPoint.y),
                       k: sunDp / 40 * moment.sunRadius / RealSky.sunRadius,
@@ -685,6 +728,45 @@ enum SeaPainter {
         case .systemLarge: return 0.64
         default: return 0.34
         }
+    }
+
+    /**
+     * The shader's uniforms for a picture `width` x `height` px, as SeaGl
+     * sets them on Android: the moment, the view, and the fades settled.
+     */
+    static func shaderUniforms(_ moment: SkyMoment, width: Int, height: Int, horizonY: Double) -> [String: [Float]] {
+        func direction(_ el: Double, _ az: Double) -> [Float] {
+            dirOf(el, az).map { Float($0) }
+        }
+        let horizonPx = horizonY * Double(height)
+        let skyPx = Double(height) - horizonPx
+        let f = { (x: Double) in [Float(x)] }
+        return [
+            "uSun": direction(moment.sun.el, moment.sun.az),
+            // The glow follows the disc kept under the box's ceiling
+            // (SkyMoment.squeeze); the light is the real sun's.
+            "uGlow": direction(moment.sun.el + moment.squeeze, moment.sun.az),
+            "uDisc": direction(moment.sun.discEl, moment.sun.az),
+            "uAzC": f(moment.bearing),
+            "uDegPx": f(RealSky.degreesPerPixel(Double(width), skyPx)),
+            "uSeaDegPx": f(RealSky.seaDegreesPerPixel(Double(width), skyPx, horizonPx)),
+            // From the foot, as GL counts rows.
+            "uHorizon": f(horizonPx),
+            "uExposure": f(moment.exposure),
+            "uSunR": f(moment.sunRadius),
+            "uHaze": f(RealSky.haze),
+            "uBloom": f(RealSky.bloom),
+            "uGive": f(0),
+            "uWind": f(RealSky.wind),
+            // Still: a widget cannot animate the water.
+            "uTime": f(0),
+            "uFajrAge": f(moment.fajrAge),
+            "uDusk": f(moment.dusk),
+            "uMaskFade": f(1),
+            "uSkyFade": f(1),
+            "uAzSky": f(moment.bearing),
+            "uAzSkyPrev": f(moment.bearing),
+        ]
     }
 
     // MARK: The atmosphere

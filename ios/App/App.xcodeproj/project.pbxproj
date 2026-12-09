@@ -41,6 +41,8 @@
 		B82A64292FC4A24A8D8A1CDC /* FitProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78E97BC7972EA842DA3A8FAE /* FitProbe.swift */; };
 		B85E77F689F0CA361C3D9F19 /* PrayerWidgetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E7C96C292C681ABE4A202B1 /* PrayerWidgetView.swift */; };
 		AA11BB22CC33DD44EE55FF62 /* SeaSky.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA11BB22CC33DD44EE55FF60 /* SeaSky.swift */; };
+		AA11BB22CC33DD44EE55FFA5 /* SeaShaderSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA11BB22CC33DD44EE55FFA3 /* SeaShaderSource.swift */; };
+		AA11BB22CC33DD44EE55FFA2 /* SeaMetal.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA11BB22CC33DD44EE55FFA0 /* SeaMetal.swift */; };
 		AA11BB22CC33DD44EE55FF72 /* SeaTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA11BB22CC33DD44EE55FF70 /* SeaTests.swift */; };
 		BE99854362BA7BCECCFBFD2A /* WidgetFitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B030677ADC1B37697F799A2 /* WidgetFitTests.swift */; };
 		CC46E677C2290821F4779877 /* PrayerWidgetsBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DDB059691358D0F15F41D4C /* PrayerWidgetsBundle.swift */; };
@@ -51,6 +53,8 @@
 		E9F7643D3D4170DE8A67477A /* WidgetSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC5DE3D2DC59E490B8DD8AF0 /* WidgetSettings.swift */; };
 		ED643255F30CD32A8A9D9F99 /* PrayerWidgetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E7C96C292C681ABE4A202B1 /* PrayerWidgetView.swift */; };
 		AA11BB22CC33DD44EE55FF61 /* SeaSky.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA11BB22CC33DD44EE55FF60 /* SeaSky.swift */; };
+		AA11BB22CC33DD44EE55FFA4 /* SeaShaderSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA11BB22CC33DD44EE55FFA3 /* SeaShaderSource.swift */; };
+		AA11BB22CC33DD44EE55FFA1 /* SeaMetal.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA11BB22CC33DD44EE55FFA0 /* SeaMetal.swift */; };
 		F9FFB618E9A87911D79DBD68 /* WidgetPayload.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0893C831C31973C0B9E255 /* WidgetPayload.swift */; };
 		FC3066E05BA25A2CB82C8E49 /* AppGroupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B577C03955D8D2497AE393 /* AppGroupTests.swift */; };
 		FC5941DA0AECB34917EB60DE /* PreviewCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA3551385D17232A2ADBC54A /* PreviewCapture.swift */; };
@@ -124,6 +128,8 @@
 		8B030677ADC1B37697F799A2 /* WidgetFitTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WidgetFitTests.swift; sourceTree = "<group>"; };
 		8E7C96C292C681ABE4A202B1 /* PrayerWidgetView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PrayerWidgetView.swift; sourceTree = "<group>"; };
 		AA11BB22CC33DD44EE55FF60 /* SeaSky.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SeaSky.swift; sourceTree = "<group>"; };
+		AA11BB22CC33DD44EE55FFA3 /* SeaShaderSource.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SeaShaderSource.swift; sourceTree = "<group>"; };
+		AA11BB22CC33DD44EE55FFA0 /* SeaMetal.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SeaMetal.swift; sourceTree = "<group>"; };
 		AA11BB22CC33DD44EE55FF70 /* SeaTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SeaTests.swift; sourceTree = "<group>"; };
 		8F7C73A4D7C6F9880A14990E /* PrayerWidgetPlugin.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PrayerWidgetPlugin.swift; sourceTree = "<group>"; };
 		9582B6822FE993A50072D4E8 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
@@ -274,6 +280,8 @@
 				80C8B632AFA2D0142AD3A451 /* PrayerTimeline.swift */,
 				8E7C96C292C681ABE4A202B1 /* PrayerWidgetView.swift */,
 				AA11BB22CC33DD44EE55FF60 /* SeaSky.swift */,
+				AA11BB22CC33DD44EE55FFA3 /* SeaShaderSource.swift */,
+				AA11BB22CC33DD44EE55FFA0 /* SeaMetal.swift */,
 				78E97BC7972EA842DA3A8FAE /* FitProbe.swift */,
 				9B0893C831C31973C0B9E255 /* WidgetPayload.swift */,
 				AC5DE3D2DC59E490B8DD8AF0 /* WidgetSettings.swift */,
@@ -469,6 +477,8 @@
 				7F445B2606C51F5C8BECA71D /* PrayerTimeline.swift in Sources */,
 				ED643255F30CD32A8A9D9F99 /* PrayerWidgetView.swift in Sources */,
 				AA11BB22CC33DD44EE55FF61 /* SeaSky.swift in Sources */,
+				AA11BB22CC33DD44EE55FFA4 /* SeaShaderSource.swift in Sources */,
+				AA11BB22CC33DD44EE55FFA1 /* SeaMetal.swift in Sources */,
 				77408E2E9567B44BE7766A74 /* FitProbe.swift in Sources */,
 				F9FFB618E9A87911D79DBD68 /* WidgetPayload.swift in Sources */,
 				D83F308B68CE46ADD174522B /* WidgetSettings.swift in Sources */,
@@ -514,6 +524,8 @@
 				FF55953B83BAC76B671E9F3B /* PrayerTimeline.swift in Sources */,
 				B85E77F689F0CA361C3D9F19 /* PrayerWidgetView.swift in Sources */,
 				AA11BB22CC33DD44EE55FF62 /* SeaSky.swift in Sources */,
+				AA11BB22CC33DD44EE55FFA5 /* SeaShaderSource.swift in Sources */,
+				AA11BB22CC33DD44EE55FFA2 /* SeaMetal.swift in Sources */,
 				AA11BB22CC33DD44EE55FF72 /* SeaTests.swift in Sources */,
 				B82A64292FC4A24A8D8A1CDC /* FitProbe.swift in Sources */,
 				2AB9AC0A02C310ED597FA0FA /* WidgetPayload.swift in Sources */,

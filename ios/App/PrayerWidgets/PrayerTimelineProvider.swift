@@ -13,15 +13,15 @@ struct PrayerTimelineProvider<Intent: SettingsIntent>: AppIntentTimelineProvider
         if context.isPreview {
             return .sample(settings: configuration.settings)
         }
-        return build(configuration).entries.first ?? .sample(settings: configuration.settings)
+        return build(configuration, size: context.displaySize).entries.first ?? .sample(settings: configuration.settings)
     }
 
     func timeline(for configuration: Intent, in context: Context) async -> Timeline<PrayerEntry> {
-        let (entries, reload) = build(configuration)
+        let (entries, reload) = build(configuration, size: context.displaySize)
         return Timeline(entries: entries, policy: reload == .atEnd ? .atEnd : .never)
     }
 
-    private func build(_ configuration: Intent) -> (entries: [PrayerEntry], reload: PrayerTimeline.Reload) {
+    private func build(_ configuration: Intent, size: CGSize) -> (entries: [PrayerEntry], reload: PrayerTimeline.Reload) {
         let store = WidgetStore.shared
         let raw = store?.read()
         let payload = WidgetPayload.parse(raw)
@@ -39,6 +39,16 @@ struct PrayerTimelineProvider<Intent: SettingsIntent>: AppIntentTimelineProvider
             reason = "a payload it cannot read (\(raw?.count ?? 0) bytes)"
         } else {
             reason = "the written times have run out"
+        }
+        // WidgetKit archives a whole timeline's pictures at once and refuses
+        // the lot past a few MB: Sea's, drawn at the screen's scale, hold
+        // fewer entries and reload sooner (SeaPainter.entryLimit).
+        if entries.first?.sky?.sea != nil {
+            let limit = SeaPainter.entryLimit(for: size)
+            if entries.count > limit {
+                entries = Array(entries.prefix(limit))
+                reload = .atEnd
+            }
         }
         if entries.first.map({ $0.content == .empty }) ?? true {
             NSLog("PrayerWidget: timeline is empty: %@", reason)

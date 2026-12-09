@@ -1084,18 +1084,33 @@ draws the real sky and its sea when the app is on `skyV2`.
   60-400ms a box after that on the emulator's software GPU. No GLES 3, or the
   JVM tests' stubbed GL, falls back to the CPU painter. `SeaGlWidgetTest`
   (a device test) checks the shader drew it, at five fixed moments.
-- **iOS, and Android's fallback, paint it on the CPU** (`SeaPainter.kt`,
+- **iOS draws it with the same shader in Metal** (`SeaMetal.swift`): the
+  fragment shader turned into MSL by text (`scripts/widgets/real-sky-metal.mjs`,
+  written into `SeaShaderSource.swift` by the same script as the GLSL, and
+  held to it by `realSkyShader.test.ts`). The whole shader goes into a C++
+  struct, its uniforms members, and a compute kernel runs both passes; only
+  `mod`, two-argument `atan`, `pow` of a negative base and texture rows
+  differ, and those are spelled out there. It is compiled from source at
+  run time (about 0.7s, once a process), so no build machine needs Metal's
+  toolchain. Drawn at the screen's scale, disc and glare included, a few ms
+  a picture; it matched WebGL to 1/255 on four moments. Then the painter's
+  stars, the words' judgement and the view's lens flare, as on Android.
+  **WidgetKit refuses a timeline whose archive is too big** ("too large
+  timeline archive" in chronod's log: 6.3MB passed on the simulator, 11MB
+  did not), and every entry carries its picture, so a Sea timeline holds
+  only as many entries as about 6MB allows (`SeaPainter.entryLimit`: about
+  11 for a large widget at 3x) and reloads at its end. The picture cache
+  keeps four: holding a whole timeline's took the extension past 100MB.
+- **Android's fallback, and iOS's, paint it on the CPU** (`SeaPainter.kt`,
   `SeaPainter` in `SeaSky.swift`): the same single scattering, dawn, shafaq
-  and sea. Android's fallback works it out at most 96 pixels wide and
-  scales it up. iOS, which has no other picture, draws every pixel at up
-  to 2x (`maxPixels`), the atmosphere looked up from a grid of directions
-  (`SkyTable`): at 96 pixels the sea's ripples came out in blocks. Its
-  pixel loop is SIMD, with what is the same across a picture worked out
-  once (`SeaLight`) - about 100-170ms for a large widget in an optimised
-  build. Both add the card's bloom and
-  the painter's stars over it (the GL picture gets the same stars: on the
-  card they are a layer of their own, not the shader's). Then the card's
-  lens flare, still, about the disc.
+  and sea. Android's works it out at most 96 pixels wide and scales it up;
+  iOS's draws every pixel at up to 2x (`maxPixels`), the atmosphere looked
+  up from a grid of directions (`SkyTable`), its pixel loop SIMD with what
+  is the same across a picture worked out once (`SeaLight`). Both add the
+  card's bloom for the disc they do not draw, and the painter's stars over
+  it (the GL and Metal pictures get the same stars: on the card they are a
+  layer of their own, not the shader's). Then the card's lens flare, still,
+  about the disc.
 - **One geometry**: degrees straight by pixels, as the shader maps the card,
   the card's 130 degrees across unless that would look more than 55 degrees
   up (`RealSky.degreesPerPixel`), as the one-column widget would - over the
