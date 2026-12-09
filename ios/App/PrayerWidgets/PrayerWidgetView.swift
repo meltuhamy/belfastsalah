@@ -392,7 +392,11 @@ struct PrayerWidgetContent: View {
             case .systemMedium:
                 MediumContent(times: times, settings: entry.settings, colors: colors)
             case .systemLarge, .systemExtraLarge:
-                LargeContent(times: times, settings: entry.settings, colors: colors)
+                if entry.sky?.sea != nil {
+                    SeaLargeContent(times: times, settings: entry.settings, colors: colors)
+                } else {
+                    LargeContent(times: times, settings: entry.settings, colors: colors)
+                }
             case .accessoryRectangular:
                 RectangularContent(times: times, settings: entry.settings)
             case .accessoryCircular:
@@ -694,6 +698,57 @@ private struct LargeContent: View {
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+/**
+ * The large widget on Sea, laid out as the app's day card (MEL-405): the
+ * countdown at the top, open sky in the middle for the sun to travel, and
+ * the six as a strip of two rows of three on the horizon
+ * (`SeaPainter.horizon(for: .systemLarge)`). As a list, the sea filled two
+ * thirds of the widget and the sun's path on the water ran down through
+ * every row.
+ */
+private struct SeaLargeContent: View {
+    let times: PrayerEntry.Times
+    let settings: WidgetSettings
+    let colors: WidgetColors
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Header(times: times, settings: settings, colors: colors)
+            Spacer(minLength: 10)
+            VStack(spacing: 6) {
+                ForEach([0, 3], id: \.self) { start in
+                    HStack(spacing: 6) {
+                        ForEach(start..<min(start + 3, times.prayers.count), id: \.self) { index in
+                            cell(index)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func cell(_ index: Int) -> some View {
+        let prayer = times.prayers[index]
+        let next = index == times.nextIndex
+        return VStack(spacing: 1) {
+            Text(prayer.name).font(.subheadline.weight(next ? .semibold : .regular))
+                .fitProbe("name.\(index)")
+            Text(prayer.time).font(.title3.weight(.semibold)).monospacedDigit()
+                .fitProbe("time.\(index)")
+        }
+        .lineLimit(1)
+        .foregroundStyle(next && colors.accent != nil ? colors.onAccent : colors.primary)
+        .opacity(stripCellOpacity(isNext: next, fade: colors.stripFade))
+        .padding(.vertical, 6)
+        .frame(maxWidth: .infinity)
+        .background {
+            if next, let accent = colors.accent {
+                RoundedRectangle(cornerRadius: 14).fill(accent).widgetAccentable()
             }
         }
     }

@@ -30,6 +30,10 @@ final class WidgetFitTests: XCTestCase {
             cases.append(("maghrib-\(mode.rawValue)",
                           Fixture.entry(at: Fixture.threePM, settings: WidgetSettings(countdown: mode))))
         }
+        // Sea's large widget lays the six out as the day card's strip.
+        for (moment, at) in [("maghrib", Fixture.threePM), ("after-isha", Fixture.afterIsha)] {
+            cases.append(("sea-\(moment)", Fixture.entry(at: at, settings: WidgetSettings(palette: .sky))))
+        }
         cases.append(("no-highlight", Fixture.entry(at: Fixture.threePM, settings: WidgetSettings(accent: nil))))
         // The widest dates there are, with their weekday and years: the
         // Gregorian alone, the Hijri under it, over it, and alone (MEL-394).

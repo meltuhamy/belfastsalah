@@ -724,8 +724,9 @@ enum SeaPainter {
         case .systemMedium: return 0.34
         // Under the countdown, behind the next time and the place.
         case .systemSmall: return 0.42
-        // The list of times, under the heading.
-        case .systemLarge: return 0.64
+        // The strip of two rows of three along the foot, as on the day
+        // card (SeaLargeContent).
+        case .systemLarge: return 0.34
         default: return 0.34
         }
     }

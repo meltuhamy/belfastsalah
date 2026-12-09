@@ -1125,6 +1125,11 @@ draws the real sky and its sea when the app is on `skyV2`.
   padding on `prayer_list`): six rows of 40dp, grown with the text, and the
   space left above them is two thirds sky, a third sea, so the horizon is
   no longer the rows' top there. Other palettes still spread the rows.
+- **On Sea the iOS large widget is the day card** (`SeaLargeContent`): the
+  six as two rows of three on the horizon, at 34% up, with open sky above
+  for the sun. As a list over the sea, the sea took two thirds of it and
+  the sun's path on the water ran down through every row. Other palettes
+  keep the list.
 - **The horizon is the top of the prayers' row**, or each layout's
   equivalent (`WidgetRenderer.seaHorizon`, `SeaPainter.horizon(for:)`): the
   timetable's grows with the box (WidgetGrowth), the one row's runs between
