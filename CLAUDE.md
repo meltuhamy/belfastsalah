@@ -1086,7 +1086,13 @@ draws the real sky and its sea when the app is on `skyV2`.
   (a device test) checks the shader drew it, at five fixed moments.
 - **iOS, and Android's fallback, paint it on the CPU** (`SeaPainter.kt`,
   `SeaPainter` in `SeaSky.swift`): the same single scattering, dawn, shafaq
-  and sea, at most 96 pixels wide and scaled up, with the card's bloom and
+  and sea. Android's fallback works it out at most 96 pixels wide and
+  scales it up. iOS, which has no other picture, draws every pixel at up
+  to 2x (`maxPixels`), the atmosphere looked up from a grid of directions
+  (`SkyTable`): at 96 pixels the sea's ripples came out in blocks. Its
+  pixel loop is SIMD, with what is the same across a picture worked out
+  once (`SeaLight`) - about 100-170ms for a large widget in an optimised
+  build. Both add the card's bloom and
   the painter's stars over it (the GL picture gets the same stars: on the
   card they are a layer of their own, not the shader's). Then the card's
   lens flare, still, about the disc.
