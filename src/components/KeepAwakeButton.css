@@ -13,10 +13,11 @@
 */
 
 .KeepAwakeButton__slot {
+  --KeepAwake-icon: min(1.5rem, 28.8px);
   position: relative;
   flex-shrink: 0;
-  width: max(44px, calc(1.5rem + 12px));
-  height: max(44px, calc(1.5rem + 12px));
+  width: max(44px, calc(var(--KeepAwake-icon) + 12px));
+  height: max(44px, calc(var(--KeepAwake-icon) + 12px));
   margin: 0 2px;
 }
 
@@ -36,8 +37,8 @@
   overflow: hidden;
   box-sizing: border-box;
   /* The circle: the lantern and 6px around it. */
-  width: calc(1.5rem + 12px);
-  height: calc(1.5rem + 12px);
+  width: calc(var(--KeepAwake-icon) + 12px);
+  height: calc(var(--KeepAwake-icon) + 12px);
   padding: 0 6px;
   border: 0;
   border-radius: 999px;
@@ -120,10 +121,11 @@
   position: relative;
   display: block;
   flex-shrink: 0;
-  /* In rem, as the cog's ion-icon is, so the two grow together with the
-     system text size: 24px at the default. */
-  width: 1.5rem;
-  height: 1.5rem;
+  /* The same size as the cog's ion-icon (theme/text-size.css), so the two
+     grow together with the system text size: 24px at the default, and no
+     more than 1.2x. */
+  width: var(--KeepAwake-icon);
+  height: var(--KeepAwake-icon);
 }
 
 .KeepAwakeButton__unlit,

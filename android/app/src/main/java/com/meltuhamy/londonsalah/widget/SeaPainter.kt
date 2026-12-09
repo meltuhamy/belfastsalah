@@ -216,9 +216,12 @@ object SeaPainter {
         // Degrees straight by pixels, as the shader draws the card
         // (realSkyShader.ts), so this and SeaGl draw the same sky.
         val degPerPx = RealSky.degreesPerPixel(width.toDouble(), horizonPx)
+        // Down the sea, its own scale (RealSky.seaDegreesPerPixel).
+        val seaDegPerPx = RealSky.seaDegreesPerPixel(width.toDouble(), horizonPx, height - horizonPx)
 
         for (y in 0 until height) {
-            val el = (horizonPx - (y + 0.5)) * degPerPx
+            val below = y + 0.5 > horizonPx
+            val el = (horizonPx - (y + 0.5)) * (if (below) seaDegPerPx else degPerPx)
             val rayEl = min(el, 89.5)
             val sinEl = sin(rayEl * PI / 180)
             val cosEl = cos(rayEl * PI / 180)
@@ -234,7 +237,7 @@ object SeaPainter {
                     addInPlace(colour, dawn(rayEl * PI / 180, azRad, sunDir, m.fajrAge))
                     addInPlace(colour, shafaq(rayEl * PI / 180, azRad, sunDir, m.dusk))
                 } else {
-                    colour = sea(rd, el, degPerPx, m, sunDir, glowDir, discDir, sunTrans)
+                    colour = sea(rd, el, degPerPx, seaDegPerPx, m, sunDir, glowDir, discDir, sunTrans)
                 }
 
                 val lit = tonemap(colour)
@@ -413,6 +416,7 @@ object SeaPainter {
         rd: DoubleArray,
         el: Double,
         degPerPx: Double,
+        seaDegPerPx: Double,
         moment: SkyMoment,
         sunDir: DoubleArray,
         glowDir: DoubleArray,
@@ -427,7 +431,7 @@ object SeaPainter {
         val rightX = -forward[1]
         val rightZ = forward[0]
         val across = dist * degPerPx * PI / 180
-        val along = across / max(-rd[1], 1e-3)
+        val along = dist * seaDegPerPx * PI / 180 / max(-rd[1], 1e-3)
         val sig2 = (0.003 + 0.00512 * RealSky.WIND) * 0.5
         val amp = sqrt(2 * sig2 / 5)
         var slopeX = 0.0

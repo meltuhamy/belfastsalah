@@ -131,6 +131,7 @@ export class RealSkyRenderer {
     uDisc: { value: new Vector3() },
     uAzC: { value: 0 },
     uDegPx: { value: 1 },
+    uSeaDegPx: { value: 1 },
     uHorizon: { value: 0 },
     uExposure: { value: 1 },
     uSunR: { value: SKY_LOOK.sunRadius as number },
@@ -307,6 +308,7 @@ export class RealSkyRenderer {
     const scene = this.current!;
     u.uRes.value.set(w, h);
     u.uDegPx.value = SKY_LOOK.fieldOfView / w;
+    u.uSeaDegPx.value = u.uDegPx.value;
     u.uHorizon.value = scene.horizon * cssScale;
   }
 

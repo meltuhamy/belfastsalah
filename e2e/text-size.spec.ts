@@ -508,3 +508,73 @@ test.describe("on a 360px phone at the default size", () => {
     }
   });
 });
+
+test.describe("the toolbar on a narrow phone at twice the text size", () => {
+  // 1080 x 2400 at 560 dpi is 308px across. A wrapping title broke "Prayer
+  // Times" over four lines there, and the lantern and cog were 48px each.
+  test.use({
+    viewport: { width: 308, height: 686 },
+    permissions: ["notifications"],
+  });
+
+  test.beforeEach(async ({ page }) => {
+    await setTextSize(page, 2);
+    await pinDate(page, AFTERNOON);
+    await completeSetup(page);
+  });
+
+  async function toolbar(page: Page, title: string) {
+    return page.evaluate((title) => {
+      const shown = Array.from(
+        document.querySelectorAll<HTMLElement>(".PageTitle__text")
+      ).find((el) => el.textContent === title)!;
+      const toolbar = shown.closest("ion-toolbar")!;
+      const icons = Array.from(
+        toolbar.querySelectorAll<HTMLElement>(
+          ".KeepAwakeButton__icon, ion-icon[slot=icon-only]"
+        )
+      ).map((icon) => icon.getBoundingClientRect().width);
+      return {
+        text: shown.textContent,
+        lines: Math.round(
+          shown.getBoundingClientRect().height /
+            parseFloat(getComputedStyle(shown).lineHeight)
+        ),
+        size: parseFloat(getComputedStyle(shown).fontSize),
+        cut: shown.scrollWidth > shown.clientWidth + 1,
+        icons,
+        toolbarHeight: toolbar.getBoundingClientRect().height,
+      };
+    }, title);
+  }
+
+  test("keeps Home's title on one line, whole, and its icons usable", async ({
+    page,
+  }) => {
+    const bar = await toolbar(page, "Prayer Times");
+    expect(bar.lines).toBe(1);
+    expect(bar.cut).toBe(false);
+    expect(bar.size).toBeLessThanOrEqual(28);
+    expect(bar.icons).toHaveLength(2);
+    // 24 and 25.2px at the default size, and no more than 1.2x that.
+    for (const width of bar.icons) expect(width).toBeLessThanOrEqual(30.3);
+    expect(bar.toolbarHeight).toBeLessThan(80);
+  });
+
+  test("keeps the longest title on one line too", async ({ page }) => {
+    await openSettings(page);
+    await page
+      .locator("ion-toggle")
+      .filter({ hasText: "Prayer Notifications" })
+      .click();
+    await page.getByTestId("notification-settings-row").click();
+    await expect(
+      page.locator(".PageTitle__text", { hasText: "Notification Settings" })
+    ).toBeVisible();
+    await page.waitForTimeout(500);
+    const bar = await toolbar(page, "Notification Settings");
+    expect(bar.cut).toBe(false);
+    expect(bar.lines).toBe(1);
+    expect(bar.size).toBeLessThanOrEqual(28);
+  });
+});

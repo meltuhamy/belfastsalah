@@ -194,6 +194,10 @@ object SeaGl {
             v3("uDisc", disc[0], disc[1], disc[2])
             f("uAzC", moment.bearing.toFloat())
             f("uDegPx", RealSky.degreesPerPixel(width.toDouble(), height - horizon).toFloat())
+            f(
+                "uSeaDegPx",
+                RealSky.seaDegreesPerPixel(width.toDouble(), height - horizon, horizon).toFloat()
+            )
             f("uHorizon", horizon.toFloat())
             f("uExposure", moment.exposure.toFloat())
             f("uSunR", moment.sunRadius.toFloat())

@@ -386,6 +386,18 @@ enum RealSky {
 
     static let maxLookUp = 55.0
 
+    /**
+     * The sea's own scale, down the picture: the sky's, unless that would
+     * look past `maxLookDown` below the horizon, as a tall widget's sea did -
+     * almost straight down, to near-black water by day. RealSky.kt's
+     * seaDegreesPerPixel.
+     */
+    static func seaDegreesPerPixel(_ width: Double, _ skyHeight: Double, _ seaHeight: Double) -> Double {
+        min(degreesPerPixel(width, skyHeight), maxLookDown / max(seaHeight, 1))
+    }
+
+    static let maxLookDown = 25.0
+
     static func clamp(_ x: Double, _ lo: Double, _ hi: Double) -> Double {
         min(hi, max(lo, x))
     }
@@ -436,11 +448,16 @@ enum SeaPainter {
     private static let ozone = [0.650e-3, 1.881e-3, 0.085e-3]
     private static let sunI = 22.0
 
+    /**
+     * The stars, as Android's SeaPainter draws them: radii in points, as
+     * Android's are in dp. They were half that here, under a point across,
+     * and the night sky looked empty.
+     */
     private static let stars: [(x: Double, y: Double, r: Double, o: Double)] = [
-        (0.06, 0.14, 0.5, 0.9), (0.14, 0.38, 0.38, 0.6), (0.22, 0.09, 0.38, 0.7),
-        (0.31, 0.26, 0.5, 0.8), (0.40, 0.12, 0.38, 0.5), (0.48, 0.34, 0.38, 0.6),
-        (0.57, 0.08, 0.5, 0.9), (0.64, 0.22, 0.38, 0.6), (0.72, 0.40, 0.38, 0.5),
-        (0.79, 0.13, 0.5, 0.8), (0.87, 0.30, 0.38, 0.6), (0.94, 0.10, 0.38, 0.7),
+        (0.06, 0.14, 1.0, 0.9), (0.14, 0.38, 0.75, 0.6), (0.22, 0.09, 0.75, 0.7),
+        (0.31, 0.26, 1.0, 0.8), (0.40, 0.12, 0.75, 0.5), (0.48, 0.34, 0.75, 0.6),
+        (0.57, 0.08, 1.0, 0.9), (0.64, 0.22, 0.75, 0.6), (0.72, 0.40, 0.75, 0.5),
+        (0.79, 0.13, 1.0, 0.8), (0.87, 0.30, 0.75, 0.6), (0.94, 0.10, 0.75, 0.7),
     ]
 
     private static let queue = DispatchQueue(label: "SeaPainter")
@@ -674,8 +691,11 @@ enum SeaPainter {
         // Degrees straight by pixels, as the shader draws the card and
         // Android's widgets (RealSky.degreesPerPixel).
         let degPerPx = RealSky.degreesPerPixel(Double(width), horizonPx)
+        // Down the sea, its own scale (RealSky.seaDegreesPerPixel).
+        let seaDegPerPx = RealSky.seaDegreesPerPixel(Double(width), horizonPx, Double(height) - horizonPx)
         for y in 0..<height {
-            let el = (horizonPx - (Double(y) + 0.5)) * degPerPx
+            let below = Double(y) + 0.5 > horizonPx
+            let el = (horizonPx - (Double(y) + 0.5)) * (below ? seaDegPerPx : degPerPx)
             let rayEl = min(el, 89.5)
             let e = rayEl * Double.pi / 180
             let cosEl = cos(e)
@@ -689,7 +709,7 @@ enum SeaPainter {
                     add(&colour, dawn(e, a, sunDir, moment.fajrAge))
                     add(&colour, shafaq(e, a, sunDir, moment.dusk))
                 } else {
-                    colour = sea(rd, degPerPx, moment, sunDir, glowDir)
+                    colour = sea(rd, degPerPx, seaDegPerPx, moment, sunDir, glowDir)
                 }
                 let lit = tonemap(colour)
                 let floor = nightFloor(1 - (Double(y) + 0.5) / Double(height), el < 0)
@@ -836,6 +856,7 @@ enum SeaPainter {
     private static func sea(
         _ rd: [Double],
         _ degPerPx: Double,
+        _ seaDegPerPx: Double,
         _ moment: SkyMoment,
         _ sunDir: [Double],
         _ glowDir: [Double]
@@ -849,7 +870,7 @@ enum SeaPainter {
         let rightX = -forward[1]
         let rightZ = forward[0]
         let across = dist * degPerPx * Double.pi / 180
-        let along = across / max(-rd[1], 1e-3)
+        let along = dist * seaDegPerPx * Double.pi / 180 / max(-rd[1], 1e-3)
         let sig2 = (0.003 + 0.00512 * RealSky.wind) * 0.5
         let amp = (2 * sig2 / 5).squareRoot()
         var slopeX = 0.0

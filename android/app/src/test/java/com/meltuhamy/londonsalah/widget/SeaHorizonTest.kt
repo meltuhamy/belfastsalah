@@ -8,6 +8,7 @@ import org.junit.runner.RunWith
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.io.File
 import kotlin.math.abs
 
 /**
@@ -66,6 +67,54 @@ class SeaHorizonTest {
         }
         assertTrue(off.joinToString("\n"), off.isEmpty())
     }
+
+    /**
+     * On Sea a tall box keeps the six rows together at its foot and opens the
+     * rest up (WidgetRenderer.tallPackDp): two thirds sky, a third sea, so
+     * the horizon is a third of the way up from the rows to the heading.
+     */
+    @Test
+    fun `on Sea a tall box packs its rows at the foot, under sky and sea`() {
+        val json = File(fixtures, "london-2026-01-15.json").readText()
+        val off = mutableListOf<String>()
+        for (size in WidgetHarness.SIZES.getValue(WidgetKind.TALL)) {
+            val drawn = WidgetHarness.draw(
+                WidgetKind.TALL, size, WidgetConfig(palette = WidgetPalette.SKY),
+                payload = json
+            )
+            val root = drawn.root
+            val density = root.resources.displayMetrics.density
+            fun topOf(id: Int) = IntArray(2).also { root.findViewById<View>(id).getLocationInWindow(it) }[1] -
+                IntArray(2).also { root.getLocationInWindow(it) }[1]
+            val first = topOf(R.id.prayer_col_0)
+            val last = root.findViewById<View>(R.id.prayer_col_5)
+            val rowsDp = (topOf(R.id.prayer_col_5) + last.height - first) / density
+            val footDp = (root.height - topOf(R.id.prayer_col_5) - last.height) / density
+            val extraLine = listOf(R.id.widget_date_above, R.id.widget_date_other).any {
+                root.findViewById<View>(it)?.visibility == View.VISIBLE
+            }
+            val pad = WidgetRenderer.tallPackDp(size, extraLine, 1f)
+            val horizon = WidgetRenderer.seaHorizon(WidgetKind.TALL, size, extraLine, 1f)
+            val rowsTop = 1 - first.toDouble() / root.height
+            val openTop = rowsTop + pad / size.second
+            println("Sea tall $size: rows %.0fdp, foot %.0fdp, open %.0fdp, horizon %.3f"
+                .format(rowsDp, footDp, pad, horizon))
+            if (abs(footDp - 12) > 2) off += "$size: the rows end ${footDp}dp from the foot"
+            if (pad > 0 && abs(rowsDp - 240) > 3) off += "$size: the rows are ${rowsDp}dp, not 240"
+            val wanted = rowsTop + (openTop - rowsTop) / 3
+            if (abs(horizon - wanted) > TOLERANCE) {
+                off += "$size: the horizon is at %.2f, a third of the way up is %.2f"
+                    .format(horizon, wanted)
+            }
+        }
+        assertTrue(off.joinToString("\n"), off.isEmpty())
+        // The Samsung 2 x 4 has room to spare: it is packed.
+        assertTrue(WidgetRenderer.tallPackDp(WidgetHarness.SAMSUNG_TALL, false, 1f) > 100)
+    }
+
+    private val fixtures: File = generateSequence(File("").absoluteFile) { it.parentFile }
+        .map { File(it, "fixtures/widget-payload") }
+        .first { it.isDirectory }
 
     private companion object {
         /** About a line of small text in the smallest widgets. */

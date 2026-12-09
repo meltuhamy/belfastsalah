@@ -106,7 +106,13 @@
             android:textSize="12sp"
             android:visibility="gone" />
 
+        <!--
+          The list of times. On Sea a tall box packs it at the foot, under
+          sky and open sea, with a top padding the renderer sets
+          (WidgetRenderer.tallPackDp); elsewhere its rows share the height.
+        -->
         <LinearLayout
+            android:id="@+id/prayer_list"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"

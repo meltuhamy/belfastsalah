@@ -382,6 +382,18 @@ object RealSky {
 
     const val MAX_LOOK_UP = 55.0
 
+    /**
+     * The sea's own scale, down the picture: the sky's, unless that would
+     * look past [MAX_LOOK_DOWN] below the horizon, as a tall widget's sea
+     * did - almost straight down, to near-black water by day and a seam
+     * where the view crossed the nadir. The card's sea goes about 22 degrees
+     * down. Across, the sea keeps the sky's scale (the shader's uSeaDegPx).
+     */
+    fun seaDegreesPerPixel(width: Double, skyHeight: Double, seaHeight: Double): Double =
+        min(degreesPerPixel(width, skyHeight), MAX_LOOK_DOWN / max(seaHeight, 1.0))
+
+    const val MAX_LOOK_DOWN = 25.0
+
     fun clamp(x: Double, lo: Double, hi: Double): Double = min(hi, max(lo, x))
 
     fun smoothstep(a: Double, b: Double, x: Double): Double {

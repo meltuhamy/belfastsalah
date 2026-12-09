@@ -24,13 +24,61 @@ ion-range::part(label) {
 */
 
 /*
-  Toolbar titles, likewise (PageTitle.tsx): on Android "Notification Settings"
-  became "Notification S...". iOS's titles stop growing at 20.4px, as the
-  system's own navigation bars do (Ionic's min(1.0625rem, 20.4px)), and fit.
+  Toolbar titles (PageTitle.tsx) are one line at every size. They follow the
+  system text size up to 1.4x Android's 20px, then PageTitle shrinks them to
+  the room the toolbar leaves (--page-title-fit), and past that they end in
+  an ellipsis. Wrapped, "Prayer Times" broke over four lines at 2x on a
+  narrow phone. iOS's titles stop growing at 20.4px anyway, as the system's
+  own navigation bars do (Ionic's min(1.0625rem, 20.4px)).
 */
 .PageTitle {
-  display: block;
-  white-space: normal;
-  overflow-wrap: break-word;
+  position: relative;
+  display: flex;
+  align-items: center;
+  /* As tall as the unshrunk line, so shrinking the words does not resize
+     what PageTitle observes. */
+  height: 1.2em;
+  font-size: min(1em, 28px);
   line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* Ionic's 0.5px in em, so it shrinks with the words and the fit holds. Set
+   on each, since an inherited em is already a length. */
+.PageTitle__text,
+.PageTitle__probe {
+  letter-spacing: 0.025em;
+}
+
+.PageTitle__text {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: calc(1em * var(--page-title-fit, 1));
+}
+
+.PageTitle__probe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/*
+  Toolbar icons grow with the text only to 1.2x: at 2x the cog was 50px on a
+  96px button and, with the lantern, crowded the title out. Ionic sizes the
+  button in rem (3rem, 48px) and the icon at 1.8em of its 14px; both are
+  held to that here, at specificity enough to beat Ionic's scoped rules. The
+  lantern (KeepAwakeButton.css) has the same cap.
+*/
+ion-toolbar ion-buttons .button-has-icon-only ion-icon[slot="icon-only"] {
+  font-size: min(1.8em, 30.24px);
+}
+
+ion-toolbar ion-buttons.sc-ion-buttons-md-h .button-has-icon-only.button-clear {
+  width: min(3rem, 48px);
+  height: min(3rem, 48px);
+  font-size: min(0.875rem, 14px);
 }

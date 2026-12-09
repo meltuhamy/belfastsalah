@@ -386,7 +386,11 @@ Text follows the phone's text size (MEL-105) through one number,
   either, MEL-359), the month screen's table scrolls sideways. Measure content widths, which the
   layout chosen does not change, or it flips back and forth. Settings' selects
   put their label above their value from 1.3 (`useLargeText`, `text-large` on
-  `<html>`), and the toolbar titles wrap (`PageTitle`).
+  `<html>`). Toolbar titles never wrap (`PageTitle`): they grow to 28px,
+  then shrink to the room the toolbar leaves, measured against a probe of
+  the same words, and only then end in an ellipsis; "Prayer Times" broke
+  over four lines at 2x on a 308dp phone. The toolbar's icons, the lantern
+  and the cog, stop growing at 1.2x (`theme/text-size.css`).
 - **Widgets have caps of their own**, the largest size at which nothing is
   cut off: `WidgetTextScale` on Android (written in dp, so the launcher does
   not scale them again; `WidgetFontScaleTest` runs the fit check at 2x) and
@@ -1089,14 +1093,25 @@ draws the real sky and its sea when the app is on `skyV2`.
 - **One geometry**: degrees straight by pixels, as the shader maps the card,
   the card's 130 degrees across unless that would look more than 55 degrees
   up (`RealSky.degreesPerPixel`), as the one-column widget would - over the
-  zenith and down the other side. The painters and the shader must agree,
-  or the fallback is a different sky.
+  zenith and down the other side. The sea has a scale of its own down the
+  picture (`RealSky.seaDegreesPerPixel`, the shader's `uSeaDegPx`, which the
+  card sets to `uDegPx`): never more than 25 degrees down, about what the
+  card shows. A tall widget's sea used to look nearly straight down - black
+  water by day, and a seam where the view crossed the nadir - and capping
+  the shared scale instead squeezed the sky to a white band. The painters
+  and the shader must agree, or the fallback is a different sky.
+- **On Sea the tall widget packs its rows at the foot** (`tallPackDp`, a top
+  padding on `prayer_list`): six rows of 40dp, grown with the text, and the
+  space left above them is two thirds sky, a third sea, so the horizon is
+  no longer the rows' top there. Other palettes still spread the rows.
 - **The horizon is the top of the prayers' row**, or each layout's
   equivalent (`WidgetRenderer.seaHorizon`, `SeaPainter.horizon(for:)`): the
   timetable's grows with the box (WidgetGrowth), the one row's runs between
   names and times, the column's is behind its last row. A RemoteViews cannot
   be measured, so `SeaHorizonTest` holds each to the laid-out widget at every
-  harness size; move a layout's row and that test says where to.
+  harness size; move a layout's row and that test says where to. It also
+  holds the tall widget's packing on Sea, at the Pixel's and the Samsung's
+  2 x 4.
 - **The words are judged on the picture drawn** (`SeaText.settle`), in two
   groups - on the sky above the horizon and on the sea below it - in one
   colour, and the sky gives way behind each group with the shader's formula

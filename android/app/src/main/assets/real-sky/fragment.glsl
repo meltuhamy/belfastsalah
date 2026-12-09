@@ -7,7 +7,7 @@ uniform vec3 uSun;
    words (MEL-405), so the glow stays about the disc while the sky keeps the real sun's colours. */
 uniform vec3 uGlow;
 uniform vec3 uDisc;
-uniform float uAzC, uDegPx, uHorizon, uExposure, uSunR, uHaze, uBloom, uGive, uWind, uTime, uFajrAge, uDusk, uPass;
+uniform float uAzC, uDegPx, uSeaDegPx, uHorizon, uExposure, uSunR, uHaze, uBloom, uGive, uWind, uTime, uFajrAge, uDusk, uPass;
 uniform sampler2D uMask;
 uniform sampler2D uMaskPrev;
 uniform float uMaskFade;
@@ -182,7 +182,7 @@ vec2 noiseGrad(vec2 p) {
 void main() {
   vec2 f = gl_FragCoord.xy / (uPass < 0.5 ? uSkyScale : 1.0);
   float az = (uAzC + (f.x - uRes.x * 0.5) * uDegPx) * PI / 180.0;
-  float el = (f.y - uHorizon) * uDegPx * PI / 180.0;
+  float el = (f.y - uHorizon) * (f.y < uHorizon ? uSeaDegPx : uDegPx) * PI / 180.0;
   if (uPass < 0.5) {
     gl_FragColor = enc(sky(dirOf(max(el, 0.0008), az)) * uExposure + dawn(max(el, 0.0), az) + shafaq(max(el, 0.0), az));
     return;
@@ -202,7 +202,7 @@ void main() {
     vec2 P = rd.xz * dist;
     vec2 fw = normalize(rd.xz); vec2 rt = vec2(-fw.y, fw.x);
     float across = dist * uDegPx * PI / 180.0;
-    float along = across / max(-rd.y, 1e-3);
+    float along = dist * uSeaDegPx * PI / 180.0 / max(-rd.y, 1e-3);
     float sig2 = (0.003 + 0.00512 * uWind) * 0.5;
     float amp = sqrt(2.0 * sig2 / 5.0);
     vec2 sl = vec2(0.0);

@@ -166,11 +166,6 @@ object WidgetRenderer {
                 payload?.skyAt(nowMillis)
             else null
 
-        // For Sea this is the painted sky's tone, sampled by the painter: the
-        // text and the highlight are judged against what is actually drawn.
-        val skyTone =
-            paintSky(context, views, kind, config, sky, sea, boxDp, pictures, extraDateLine)
-
         // The font scale, as far as this kind has room for (WidgetTextScale),
         // and then as far as the launcher's box is bigger than the one the
         // layout was drawn for (WidgetGrowth) - a Samsung 4 x 2 is half as tall
@@ -185,6 +180,22 @@ object WidgetRenderer {
             textScale * (if (id in HEADING_IDS) growth.heading else growth.body)
         }
         spaceOut(context, views, kind, growth.body * growth.room)
+
+        // On Sea a tall box keeps its rows together at the foot and gives the
+        // rest to the sky and the sea (tallPackDp); the horizon follows.
+        val rowScale =
+            if (sea != null && kind == WidgetKind.TALL) textScale * growth.body else null
+        if (rowScale != null) {
+            val pad = tallPackDp(boxDp ?: usualBoxDp(kind), extraDateLine, rowScale)
+            val density = context.resources.displayMetrics.density
+            views.setViewPadding(R.id.prayer_list, 0, (pad * density).roundToInt(), 0, 0)
+        }
+
+        // For Sea this is the painted sky's tone, sampled by the painter: the
+        // text and the highlight are judged against what is actually drawn.
+        val skyTone = paintSky(
+            context, views, kind, config, sky, sea, boxDp, pictures, extraDateLine, rowScale
+        )
 
         val drawn = when (kind) {
             WidgetKind.TILE ->
@@ -379,7 +390,8 @@ object WidgetRenderer {
         sea: SeaScene?,
         boxDp: Pair<Int, Int>?,
         pictures: Int,
-        extraDateLine: Boolean
+        extraDateLine: Boolean,
+        rowScale: Float?
     ): SkyState? {
         if (sea == null && sky == null) {
             views.setViewVisibility(R.id.sky_background, View.GONE)
@@ -397,7 +409,7 @@ object WidgetRenderer {
             // where that cannot run - a device with no GLES 3, and the JVM
             // tests. Then its words are judged on what was drawn, and the
             // sky gives way behind them (SeaText).
-            val horizon = seaHorizon(kind, widthDp to heightDp, extraDateLine)
+            val horizon = seaHorizon(kind, widthDp to heightDp, extraDateLine, rowScale)
             // The disc kept under this box's ceiling, as the card keeps it
             // under its own (MEL-405, RealSky.inBox).
             val boxed = sea.copy(
@@ -456,6 +468,8 @@ object WidgetRenderer {
      *   (WidgetGrowth), so it is the row's height in the design box, grown;
      * - the tall one: the top of the list of times, under a heading of fixed
      *   height, and a line more when it shows the Hijri date (`extraDateLine`);
+     *   or, packed at the foot of a tall box (`rowScale`, tallPackDp), a third
+     *   of the way up the open space above them, the rest being sky;
      * - one row: between the names and the times, as the card's horizon runs
      *   through the middle of its row;
      * - the column, six rows and no heading: behind the last row;
@@ -464,7 +478,8 @@ object WidgetRenderer {
     internal fun seaHorizon(
         kind: WidgetKind,
         boxDp: Pair<Int, Int>,
-        extraDateLine: Boolean = false
+        extraDateLine: Boolean = false,
+        rowScale: Float? = null
     ): Double {
         val heightDp = boxDp.second.coerceAtLeast(1).toDouble()
         val share = when (kind) {
@@ -472,8 +487,11 @@ object WidgetRenderer {
                 val growth = WidgetGrowth.of(kind, boxDp)
                 WIDE_ROW_DP * growth.body * growth.room / heightDp
             }
-            WidgetKind.TALL ->
-                1 - (TALL_HEADING_DP + if (extraDateLine) TALL_DATE_LINE_DP else 0.0) / heightDp
+            WidgetKind.TALL -> {
+                val top = 1 - (TALL_HEADING_DP + if (extraDateLine) TALL_DATE_LINE_DP else 0.0) / heightDp
+                if (rowScale == null) top
+                else top - tallPackDp(boxDp, extraDateLine, rowScale) * (1 - TALL_SEA_SHARE) / heightDp
+            }
             WidgetKind.COMPACT -> 0.53
             WidgetKind.COLUMN -> 0.19
             // The place under it is shown from 120dp (renderTile); without it
@@ -491,6 +509,28 @@ object WidgetRenderer {
 
     /** The tall widget's line for the Hijri date, when it shows one. */
     private const val TALL_DATE_LINE_DP = 16.0
+
+    /**
+     * How much of the tall widget's height, on Sea, opens up above its list
+     * of times: whatever its six rows of [TALL_ROW_DP] (grown with the text)
+     * leave under the heading. Its rows used to share the whole height, and
+     * on a Samsung 2 x 4 they spread a row's height apart with a strip of
+     * sky above them. Zero in a box they fill.
+     */
+    internal fun tallPackDp(boxDp: Pair<Int, Int>, extraDateLine: Boolean, rowScale: Float): Double {
+        val heading = TALL_HEADING_DP + if (extraDateLine) TALL_DATE_LINE_DP else 0.0
+        val rows = 6 * TALL_ROW_DP * rowScale
+        return (boxDp.second - heading - TALL_FOOT_DP - rows).coerceAtLeast(0.0)
+    }
+
+    /** A row of the tall widget's list, packed: the highlight's height. */
+    private const val TALL_ROW_DP = 40.0
+
+    /** The tall widget's padding under its list. */
+    private const val TALL_FOOT_DP = 12.0
+
+    /** The share of the open space packing makes that is sea; the rest is sky. */
+    private const val TALL_SEA_SHARE = 1.0 / 3
 
     /**
      * The sun's diameter on a widget: 12% of its shorter side, from 26dp up to
