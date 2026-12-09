@@ -407,15 +407,15 @@ struct SeaLensFlare: View {
                 .position(sun)
                 .blendMode(.screen)
             // The disc's core, white-hot to warm at its edge, above the
-            // horizon only; low down it reddens, as the shader's disc does.
+            // horizon only; low down its edge warms a little.
             if radius > 0 {
-                let high = min(1, max(0, elevation / 12))
+                let high = min(1, max(0, elevation / 8))
                 let mix = { (a: (Double, Double, Double), b: (Double, Double, Double)) in
                     Color(red: a.0 + (b.0 - a.0) * high, green: a.1 + (b.1 - a.1) * high,
                           blue: a.2 + (b.2 - a.2) * high)
                 }
-                let centre = mix((1, 0.86, 0.55), (1, 1, 1))
-                let rim = mix((1, 0.55, 0.22), (1, 0.93, 0.82))
+                let centre = mix((1, 0.97, 0.88), (1, 1, 1))
+                let rim = mix((1, 0.8, 0.6), (1, 0.93, 0.82))
                 Circle()
                     .fill(RadialGradient(
                         stops: [
