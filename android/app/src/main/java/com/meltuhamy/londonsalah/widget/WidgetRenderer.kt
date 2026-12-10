@@ -417,7 +417,7 @@ object WidgetRenderer {
                     sea.moment, widthDp.toDouble(), (1 - horizon) * heightDp
                 )
             )
-            val drawn = SeaGl.paint(
+            val gl = SeaGl.paint(
                 context, boxed, widthDp, heightDp, density,
                 horizonY = horizon, maxPixels = maxPixels
             )?.also {
@@ -425,17 +425,26 @@ object WidgetRenderer {
                     Canvas(it), it.width, it.height, (1 - horizon) * it.height,
                     boxed.moment.stars, it.width.toFloat() / widthDp
                 )
-            } ?: SeaPainter.paint(
+            }
+            val drawn = gl ?: SeaPainter.paint(
                 boxed, widthDp, heightDp, density,
                 horizonY = horizon, sunDp = sunDp, maxPixels = maxPixels
             ).bitmap
-            // The card's lens flare, still, about wherever the disc was drawn.
-            val (sunX, sunY) = SeaPainter.sunOnPicture(boxed, drawn.width, drawn.height, horizon)
-            SkyPainter.stillFlare(
-                drawn, sunX, sunY, widthDp, heightDp,
-                RealSky.discShowing(boxed.moment.sun.discEl, boxed.moment.sunRadius)
-            )
             val (settled, judgement) = SeaText.settle(drawn, horizon)
+            // Sea's own lens flare, still, about wherever the disc was drawn,
+            // over the give-way so the sun is not left grey under it; and the
+            // disc's core again where the shader drew it (the painter draws
+            // its own bloom).
+            val (sunX, sunY) = SeaPainter.sunOnPicture(boxed, settled.width, settled.height, horizon)
+            val skyPx = (1 - horizon) * settled.height
+            SeaFlare.draw(
+                settled, sunX, sunY, widthDp,
+                on = RealSky.discShowing(boxed.moment.sun.discEl, boxed.moment.sunRadius),
+                radius = if (gl == null) 0f else (boxed.moment.sunRadius /
+                    RealSky.degreesPerPixel(settled.width.toDouble(), skyPx)).toFloat(),
+                horizon = skyPx.toFloat(),
+                elevation = boxed.moment.sun.el
+            )
             settled to SeaPainter.toneOfBitmap(settled).copy(
                 lightText = judgement.tone == SeaText.Tone.WHITE,
                 stripFade = judgement.dim

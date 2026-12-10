@@ -1109,8 +1109,14 @@ draws the real sky and its sea when the app is on `skyV2`.
   is the same across a picture worked out once (`SeaLight`). Both add the
   card's bloom for the disc they do not draw, and the painter's stars over
   it (the GL and Metal pictures get the same stars: on the card they are a
-  layer of their own, not the shader's). Then the card's lens flare, still,
-  about the disc.
+  layer of their own, not the shader's).
+- **Sea's lens flare is its own** (`SeaFlare.kt`, `SeaLensFlare` in
+  `PrayerWidgetView.swift`), drawn after the words are judged, over the
+  give-way: fewer, blurred ghosts sized from the widget, a glow about the
+  sun, and on the GL and Metal pictures the disc's core again, white-hot
+  with a warm edge low down, above the horizon only. The give-way darkens
+  the whole sky, and left under it the disc was a flat grey. Sky's flare
+  (`SkyPainter`, `LensFlare`) is unchanged.
 - **One geometry**: degrees straight by pixels, as the shader maps the card,
   the card's 130 degrees across unless that would look more than 55 degrees
   up (`RealSky.degreesPerPixel`), as the one-column widget would - over the
