@@ -41,6 +41,14 @@ internal object SeaFlare {
         Ghost(2.1f, 0.34f, 0.05, Kind.RING)
     )
 
+    /**
+     * The core's strength and reach (of the disc's radius): part see-through
+     * and fading softly past the disc's edge, so the shader's sun shows
+     * through it. Opaque with a crisp edge it looked pasted on.
+     */
+    private const val CORE = 0.7
+    private const val CORE_REACH = 1.2f
+
     private val WARM = doubleArrayOf(1.0, 0.93, 0.82)
     private val BLUE = doubleArrayOf(0.62, 0.82, 1.0)
     private val ROSE = doubleArrayOf(1.0, 0.74, 0.62)
@@ -74,10 +82,10 @@ internal object SeaFlare {
 
         // The glow the disc sits in, so it reads as light.
         radial(
-            canvas, paint, sunX, sunY, short * 0.4f,
+            canvas, paint, sunX, sunY, short * 0.28f,
             intArrayOf(
-                colour(WARM, 0.55 * on), colour(WARM, 0.2 * on),
-                colour(WARM, 0.06 * on), colour(WARM, 0.0)
+                colour(WARM, 0.22 * on), colour(WARM, 0.07 * on),
+                colour(WARM, 0.015 * on), colour(WARM, 0.0)
             ),
             floatArrayOf(0f, 0.25f, 0.6f, 1f)
         )
@@ -92,12 +100,15 @@ internal object SeaFlare {
             canvas.save()
             canvas.clipRect(0f, 0f, bitmap.width.toFloat(), horizon)
             core.shader = RadialGradient(
-                sunX, sunY, radius * 1.08f,
-                intArrayOf(colour(centre, on), colour(centre, on), colour(rim, on), colour(rim, 0.0)),
-                floatArrayOf(0f, 0.55f, 0.9f, 1f),
+                sunX, sunY, radius * CORE_REACH,
+                intArrayOf(
+                    colour(centre, CORE * on), colour(centre, CORE * 0.85 * on),
+                    colour(rim, CORE * 0.35 * on), colour(rim, 0.0)
+                ),
+                floatArrayOf(0f, 0.45f, 0.78f, 1f),
                 Shader.TileMode.CLAMP
             )
-            canvas.drawCircle(sunX, sunY, radius * 1.08f, core)
+            canvas.drawCircle(sunX, sunY, radius * CORE_REACH, core)
             canvas.restore()
         }
 
