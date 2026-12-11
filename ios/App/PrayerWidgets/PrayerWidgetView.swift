@@ -392,32 +392,32 @@ struct SeaLensFlare: View {
         let middle = CGPoint(x: size.width / 2, y: size.height / 2)
         ZStack {
             // No glow about the sun: it looked fake.
-            // The disc's core, white-hot to warm at its edge, above the
-            // horizon only; low down its edge warms a little.
+            // The disc's core, solid white with a short soft edge that
+            // warms a little low down, above the horizon only.
             if radius > 0 {
                 let high = min(1, max(0, elevation / 8))
                 let mix = { (a: (Double, Double, Double), b: (Double, Double, Double)) in
                     Color(red: a.0 + (b.0 - a.0) * high, green: a.1 + (b.1 - a.1) * high,
                           blue: a.2 + (b.2 - a.2) * high)
                 }
-                let centre = mix((1, 0.97, 0.88), (1, 1, 1))
                 let rim = mix((1, 0.8, 0.6), (1, 0.93, 0.82))
                 Circle()
                     .fill(RadialGradient(
-                        // Part see-through and fading softly past the
-                        // disc's edge, so the shader's sun shows through:
-                        // opaque with a crisp edge it looked pasted on.
+                        // Solid across the disc: part see-through, the
+                        // give-way's grey showed through and it looked beige.
+                        // A crisp edge looked cut out, so it softens just
+                        // past the disc.
                         stops: [
-                            .init(color: centre, location: 0),
-                            .init(color: centre.opacity(0.85), location: 0.45),
-                            .init(color: rim.opacity(0.35), location: 0.78),
+                            .init(color: .white, location: 0),
+                            .init(color: .white, location: 0.72),
+                            .init(color: rim.opacity(0.6), location: 0.83),
                             .init(color: rim.opacity(0), location: 1),
                         ],
                         center: .center, startRadius: 0, endRadius: radius * 1.2
                     ))
                     .frame(width: radius * 2.4, height: radius * 2.4)
                     .position(sun)
-                    .opacity(0.7 * on)
+                    .opacity(on)
                     .mask(alignment: .top) {
                         Rectangle().frame(height: max(0, horizon))
                     }

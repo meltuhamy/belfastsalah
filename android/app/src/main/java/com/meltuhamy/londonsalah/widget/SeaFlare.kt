@@ -43,11 +43,11 @@ internal object SeaFlare {
     )
 
     /**
-     * The core's strength and reach (of the disc's radius): part see-through
-     * and fading softly past the disc's edge, so the shader's sun shows
-     * through it. Opaque with a crisp edge it looked pasted on.
+     * The core's reach, of the disc's radius: solid white across the disc,
+     * then a short soft edge just past it, so it reads as a white disc
+     * without the hard cut-out look of a crisp one. Part see-through, the
+     * give-way's grey showed through and the disc looked beige.
      */
-    private const val CORE = 0.7
     private const val CORE_REACH = 1.2f
 
     private val WARM = doubleArrayOf(1.0, 0.93, 0.82)
@@ -84,7 +84,6 @@ internal object SeaFlare {
         // The disc's core, above the horizon only.
         if (radius > 0 && horizon > 0) {
             val high = (elevation / 8).coerceIn(0.0, 1.0)
-            val centre = mix(doubleArrayOf(1.0, 0.97, 0.88), WHITE, high)
             val rim = mix(doubleArrayOf(1.0, 0.8, 0.6), WARM, high)
             val core = Paint(Paint.ANTI_ALIAS_FLAG)
             core.alpha = 255
@@ -93,10 +92,10 @@ internal object SeaFlare {
             core.shader = RadialGradient(
                 sunX, sunY, radius * CORE_REACH,
                 intArrayOf(
-                    colour(centre, CORE * on), colour(centre, CORE * 0.85 * on),
-                    colour(rim, CORE * 0.35 * on), colour(rim, 0.0)
+                    colour(WHITE, on), colour(WHITE, on),
+                    colour(rim, 0.6 * on), colour(rim, 0.0)
                 ),
-                floatArrayOf(0f, 0.45f, 0.78f, 1f),
+                floatArrayOf(0f, 0.72f, 0.83f, 1f),
                 Shader.TileMode.CLAMP
             )
             canvas.drawCircle(sunX, sunY, radius * CORE_REACH, core)
