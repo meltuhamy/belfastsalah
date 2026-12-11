@@ -390,22 +390,8 @@ struct SeaLensFlare: View {
     var body: some View {
         let short = min(size.width, size.height)
         let middle = CGPoint(x: size.width / 2, y: size.height / 2)
-        let warm = Color(red: 1, green: 0.93, blue: 0.82)
         ZStack {
-            // The glow the disc sits in, so it reads as light.
-            Circle()
-                .fill(RadialGradient(
-                    stops: [
-                        .init(color: warm.opacity(0.22 * on), location: 0),
-                        .init(color: warm.opacity(0.07 * on), location: 0.25),
-                        .init(color: warm.opacity(0.015 * on), location: 0.6),
-                        .init(color: warm.opacity(0), location: 1),
-                    ],
-                    center: .center, startRadius: 0, endRadius: short * 0.28
-                ))
-                .frame(width: short * 0.56, height: short * 0.56)
-                .position(sun)
-                .blendMode(.screen)
+            // No glow about the sun: it looked fake.
             // The disc's core, white-hot to warm at its edge, above the
             // horizon only; low down its edge warms a little.
             if radius > 0 {

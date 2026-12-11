@@ -22,7 +22,8 @@ import kotlin.math.min
  *
  * Fewer ghosts than Sky's row of discs, of different kinds and blurred,
  * sized from the widget: specks, rings whose rim runs blue to rose, a faint
- * green haze and a soft iris. The core is white-hot, its edge warming a
+ * green haze and a soft iris. No glow about the sun: it looked fake.
+ * The core is white-hot, its edge warming a
  * little as the sun gets low, and drawn above the horizon only.
  */
 internal object SeaFlare {
@@ -79,16 +80,6 @@ internal object SeaFlare {
         val middleY = bitmap.height / 2f
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         paint.xfermode = PorterDuffXfermode(PorterDuff.Mode.SCREEN)
-
-        // The glow the disc sits in, so it reads as light.
-        radial(
-            canvas, paint, sunX, sunY, short * 0.28f,
-            intArrayOf(
-                colour(WARM, 0.22 * on), colour(WARM, 0.07 * on),
-                colour(WARM, 0.015 * on), colour(WARM, 0.0)
-            ),
-            floatArrayOf(0f, 0.25f, 0.6f, 1f)
-        )
 
         // The disc's core, above the horizon only.
         if (radius > 0 && horizon > 0) {
