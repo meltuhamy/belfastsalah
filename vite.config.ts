@@ -22,6 +22,19 @@ function commit(): string {
   }
 }
 
+/**
+ * The zones test:zones runs the suite in: the timetables' own, UTC, and
+ * three far from them on either side.
+ */
+const TEST_ZONES = [
+  "Europe/London",
+  "UTC",
+  "Pacific/Auckland",
+  "America/Los_Angeles",
+  "Asia/Dubai",
+  "Europe/Istanbul",
+];
+
 export default defineConfig({
   plugins: [react()],
   define: {
@@ -53,5 +66,17 @@ export default defineConfig({
     // own zone, so the suite has to pass wherever the machine happens to be -
     // run it under several with npm run test:zones.
     env: { TZ: process.env.TZ ?? "Europe/London" },
+    // npm run test:zones: the whole suite once per zone, as one run, so the
+    // zones share vitest's workers instead of queueing one after another.
+    // A worker takes its zone from its project's TZ, which Node applies as
+    // soon as it is set.
+    ...(process.env.TEST_ZONES
+      ? {
+          projects: TEST_ZONES.map((zone) => ({
+            extends: true,
+            test: { name: zone, env: { TZ: zone } },
+          })),
+        }
+      : {}),
   },
 });
