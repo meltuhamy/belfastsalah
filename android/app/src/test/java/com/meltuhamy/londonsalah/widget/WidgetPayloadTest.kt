@@ -163,6 +163,30 @@ class WidgetPayloadTest {
     }
 
     @Test
+    fun `still reads a version 6 payload, with no notices`() {
+        val json = PayloadFixture.forJan15().replace(
+            "\"version\": ${WidgetPayload.SUPPORTED_VERSION}",
+            "\"version\": ${WidgetPayload.HIJRI_VERSION}"
+        )
+        val payload = WidgetPayload.parse(json)!!
+        assertTrue(payload.hasHijri)
+        assertTrue(payload.notices.isEmpty())
+        assertNull(payload.noticeAt(PayloadFixture.ONE_PM))
+    }
+
+    @Test
+    fun `redraws at a notice's start and end, and shows it only between them`() {
+        val from = PayloadFixture.ONE_PM + 1_000
+        val to = PayloadFixture.THREE_PM - 1_000
+        val payload = WidgetPayload.parse(PayloadFixture.withNotice(from = from, to = to))!!
+        assertEquals(from, payload.nextRedrawAfter(PayloadFixture.ONE_PM))
+        assertEquals(to, payload.nextRedrawAfter(from))
+        assertNull(payload.noticeAt(from - 1))
+        assertEquals("Dhul Hijjah tomorrow? ›", payload.noticeAt(from + 1)?.text)
+        assertNull(payload.noticeAt(to))
+    }
+
+    @Test
     fun `reads the fixture the render tests draw from`() {
         // If this fails, every render test fails with it for a reason that
         // has nothing to do with drawing - so it is worth saying so here.

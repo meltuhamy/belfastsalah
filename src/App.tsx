@@ -1,5 +1,5 @@
 import React, { useContext, useEffect, useRef, useState } from "react";
-import { Route } from "react-router-dom";
+import { Route, useHistory } from "react-router-dom";
 import { IonApp, IonRouterOutlet, IonToast } from "@ionic/react";
 import { IonReactRouter } from "@ionic/react-router";
 import { Capacitor } from "@capacitor/core";
@@ -90,6 +90,28 @@ import SetupPage from "./pages/SetupPage";
 
 import { setupIonicReact } from "@ionic/react";
 setupIonicReact();
+
+/** A widget notice's tap. `belfastsalah://home` opens Home, where the card is. */
+const HomeLink: React.FC = () => {
+  const history = useHistory();
+  useEffect(() => {
+    const open = (url: string) => {
+      if (url.startsWith("belfastsalah://home")) history.push("/");
+    };
+    const pending = CapacitorApp.addListener("appUrlOpen", (event) => open(event.url));
+    if (typeof CapacitorApp.getLaunchUrl === "function") {
+      void CapacitorApp.getLaunchUrl()
+        .then((launch) => {
+          if (launch?.url != null) open(launch.url);
+        })
+        .catch(() => {});
+    }
+    return () => {
+      void pending.then((handle) => handle.remove()).catch(() => {});
+    };
+  }, [history]);
+  return null;
+};
 
 const App: React.FC = () => {
   const [settings, setSettings, hydrated] = useSettings();
@@ -379,6 +401,7 @@ const App: React.FC = () => {
     settings?.hijriCalendar,
     settings?.hijriDayStart,
     settings?.hijriAdjustment,
+    JSON.stringify(settings?.hijriAnnouncements ?? null),
     sunSizeKey,
     sunSinkKey,
   ]);
@@ -413,6 +436,7 @@ const App: React.FC = () => {
   } else {
     contents = (
       <IonReactRouter>
+        <HomeLink />
         <IonRouterOutlet>
           <Route path="/" component={HomePage} exact={true} />
           <Route path="/month" component={MonthPage} exact={true} />

@@ -85,17 +85,24 @@ describe("debugPresets", () => {
       AsrMethod.Shafi
     );
     expect(presets.map((preset) => preset.id)).toEqual([
+      "london-ramadan-ask",
+      "london-dhul-qadah",
+      "london-adha-eve",
+      "istanbul-eid",
+      // 18:30 is not the same instant as a minute after Maghrib, so the
+      // place's own 29 Ramadan stays. The eve is the same instant as
+      // london-adha-eve, so it is not listed twice.
       "ramadan-29",
-      "eid-adha-eve",
     ]);
+    expect(presets.find((preset) => preset.id === "london-ramadan-ask")?.at).toBe(
+      parseWallClock("2027-03-08T18:30", UK_TIME_ZONE)
+    );
 
     const calendar = defaultHijriCalendar(PrayerLocation.London);
-    const expected = [
-      { year: 1448, month: 9, day: 29 },
-      { year: 1448, month: 12, day: 9 },
-    ];
-    for (const [index, preset] of presets.entries()) {
-      const wanted = expected[index];
+    const expected = [{ id: "ramadan-29", year: 1448, month: 9, day: 29 }];
+    for (const wanted of expected) {
+      const preset = presets.find((item) => item.id === wanted.id);
+      expect(preset).toBeDefined();
       const span = hijriMonthSpan(
         wanted.year,
         wanted.month,
@@ -114,7 +121,7 @@ describe("debugPresets", () => {
         PrayerLocation.London,
         AsrMethod.Shafi
       ).getDay(midday);
-      expect(preset.at).toBe(times[Prayer.Maghrib].time.getTime() + 60_000);
+      expect(preset!.at).toBe(times[Prayer.Maghrib].time.getTime() + 60_000);
       expect(
         hijriDate(
           {
@@ -125,7 +132,7 @@ describe("debugPresets", () => {
           calendar,
           0
         )
-      ).toEqual(wanted);
+      ).toEqual({ year: wanted.year, month: wanted.month, day: wanted.day });
     }
   });
 });

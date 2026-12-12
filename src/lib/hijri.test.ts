@@ -8,6 +8,7 @@ import {
   hijriDateShortLabel,
   hijriDay,
   hijriMonthName,
+  hijriMonthStart,
   HIJRI_MONTH_NAMES,
   nextDay,
   supportsHijri,
@@ -200,6 +201,48 @@ describe("hijriDate", () => {
     const day = { year: 2036, month: 1, day: 5 };
     expect(hijriDate(day, "diyanet", 0)).toEqual(
       hijriDate(day, "umalqura", 0)
+    );
+  });
+});
+
+describe("an announcement override", () => {
+  it("shifts exactly one boundary, and the months either side keep their own", () => {
+    const shawwal = hijriMonthStart(1448, 10, "umalqura");
+    const ramadan = hijriMonthStart(1448, 9, "umalqura");
+    const dhulQadah = hijriMonthStart(1448, 11, "umalqura");
+    const shaban = hijriMonthStart(1448, 8, "umalqura");
+    expect(shawwal).not.toBeNull();
+    const overrides = { "1448-10": 1 };
+
+    expect(hijriMonthStart(1448, 10, "umalqura", overrides)).toEqual(
+      nextDay(shawwal!, 1)
+    );
+    expect(hijriMonthStart(1448, 9, "umalqura", overrides)).toEqual(ramadan);
+    expect(hijriMonthStart(1448, 11, "umalqura", overrides)).toEqual(dhulQadah);
+    expect(hijriMonthStart(1448, 8, "umalqura", overrides)).toEqual(shaban);
+
+    // The day Shawwal used to start is 30 Ramadan. The day after is 1 Shawwal.
+    expect(hijriDate(shawwal!, "umalqura", 0, overrides)).toEqual({
+      year: 1448,
+      month: 9,
+      day: 30,
+    });
+    expect(hijriDate(nextDay(shawwal!, 1), "umalqura", 0, overrides)).toEqual({
+      year: 1448,
+      month: 10,
+      day: 1,
+    });
+    // Dhu al-Qaʿdah still begins on its own day, and Shaʿban's first is untouched.
+    expect(hijriDate(dhulQadah!, "umalqura", 0, overrides)).toEqual(
+      hijriDate(dhulQadah!, "umalqura", 0)
+    );
+    expect(hijriDate(shaban!, "umalqura", 0, overrides)).toEqual(
+      hijriDate(shaban!, "umalqura", 0)
+    );
+    // Diyanet's own delta still applies, and the override sits on top of it.
+    const jumada = hijriMonthStart(1448, 6, "diyanet");
+    expect(hijriMonthStart(1448, 6, "diyanet", { "1448-06": 1 })).toEqual(
+      nextDay(jumada!, 1)
     );
   });
 });

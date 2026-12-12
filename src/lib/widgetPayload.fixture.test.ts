@@ -60,6 +60,31 @@ describe("widget payload fixtures", () => {
       ).toEqual(json);
     });
   }
+
+  // 8 March 2027, the day the app asks about Eid. Two days is enough for the
+  // notice's window, from that Maghrib to the next.
+  const EID_EVE = new Date("2027-03-08T12:00:00Z");
+  for (const [file, location] of [
+    ["london-2027-03-08-ask.json", PrayerLocation.London],
+    ["istanbul-2027-03-08-eid.json", PrayerLocation.Istanbul],
+  ] as const) {
+    it(`${file} carries the announcement notices`, async () => {
+      const settings = { ...getDefaultSettings(), location };
+      const payload = await buildWidgetPayload(settings, EID_EVE, HORIZON_DAYS);
+      const json = JSON.stringify(payload, null, 2) + "\n";
+      const path = join(DIR, file);
+      if (process.env.UPDATE_FIXTURES) writeFileSync(path, json);
+      expect(existsSync(path), `${file} is missing; run with UPDATE_FIXTURES=1`).toBe(true);
+      expect(readFileSync(path, "utf8")).toEqual(json);
+      const notices = payload?.notices ?? [];
+      if (location === PrayerLocation.Istanbul) {
+        expect(notices.some((notice) => notice.kind === "ask")).toBe(false);
+        expect(notices.some((notice) => notice.kind === "greeting")).toBe(true);
+      } else {
+        expect(notices.some((notice) => notice.kind === "ask")).toBe(true);
+      }
+    });
+  }
 });
 
 /**

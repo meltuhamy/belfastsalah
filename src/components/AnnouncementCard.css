@@ -1,0 +1,77 @@
+/*
+  The announcement under the day card (MEL-393). A plain element, not an
+  ion-card: ion-card's paint containment clips anything that leaves its box,
+  and this card has nothing that needs to. The corners and the side margins
+  are the day card's.
+*/
+.AnnouncementCard {
+  margin: 4px 16px 12px;
+  padding: 14px 16px 16px;
+  border-radius: 22px;
+  background: var(--ion-card-background, var(--ion-background-color));
+  color: var(--ion-text-color, inherit);
+  box-shadow: rgba(0, 0, 0, 0.18) 0 4px 16px;
+}
+
+.AnnouncementCard__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.AnnouncementCard__badge {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: calc(40px * var(--text-scale, 1));
+  height: calc(40px * var(--text-scale, 1));
+  border-radius: 50%;
+  color: var(--ion-color-primary, #6d7cff);
+  background: rgba(var(--ion-color-primary-rgb, 109, 124, 255), 0.16);
+}
+
+.AnnouncementCard__title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: calc(18px * var(--text-scale, 1));
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.AnnouncementCard__actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.AnnouncementCard__actions--stacked {
+  flex-direction: column;
+}
+
+.AnnouncementCard__actions ion-button {
+  flex: 1;
+  margin: 0;
+  min-height: calc(44px * var(--text-scale, 1));
+  font-weight: 650;
+  letter-spacing: 0;
+  text-transform: none;
+  --border-radius: 999px;
+  --border-width: 1.5px;
+}
+
+.AnnouncementCard__text-button {
+  flex: none;
+  margin: 0;
+  padding: 8px 4px;
+  border: 0;
+  background: none;
+  color: var(--ion-color-primary, #6d7cff);
+  font: inherit;
+  font-size: calc(16px * var(--text-scale, 1));
+  font-weight: 650;
+  cursor: pointer;
+}

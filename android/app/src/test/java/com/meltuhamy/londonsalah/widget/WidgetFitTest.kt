@@ -124,6 +124,27 @@ class WidgetFitTest {
     }
 
     @Test
+    fun `every dated widget fits the ask notice, the widest line there is`() {
+        val problems = mutableListOf<String>()
+        val payload = PayloadFixture.withNotice()
+        for ((kind, sizes) in WidgetHarness.SIZES) {
+            if (kind != WidgetKind.WIDE && kind != WidgetKind.TALL) continue
+            for (size in sizes) {
+                for (palette in listOf(WidgetPalette.LIGHT, WidgetPalette.SKY)) {
+                    val widget = draw(
+                        kind, size, WidgetConfig(palette = palette),
+                        com.meltuhamy.londonsalah.widget.PayloadFixture.ONE_PM, payload
+                    )
+                    TextFit.problems(widget.root).forEach {
+                        problems += "$kind $palette at ${size.first}x${size.second}dp: $it"
+                    }
+                }
+            }
+        }
+        assertTrue(report(problems), problems.isEmpty())
+    }
+
+    @Test
     fun `every widget fits its text before the app has run`() {
         // "No times" and "Open the app" are not the lines the layouts were
         // sized around, and a widget in this state has to be readable more

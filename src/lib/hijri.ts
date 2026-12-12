@@ -226,12 +226,34 @@ function precedingMonth(month: HijriMonth): HijriMonth | null {
   return monthOf(month.start - 1);
 }
 
-function deltaFor(month: HijriMonth, calendar: HijriCalendar): number {
-  if (calendar !== "diyanet") {
-    return 0;
-  }
-  const key = `${month.year}-${String(month.month).padStart(2, "0")}`;
-  return DIANET_DELTAS[key] ?? 0;
+/** "1448-10" is Shawwal 1448. Announcement overrides are keyed the same way. */
+export function hijriMonthKey(year: number, month: number): string {
+  return `${year}-${String(month).padStart(2, "0")}`;
+}
+
+/**
+ * Days a month's start is moved from the calendar's own, one boundary at a
+ * time (MEL-393). "1448-10": 1 means Shawwal 1448 begins a day later than
+ * Umm al-Qura, or than Diyanet where that calendar already differs. A missing
+ * month is not moved. The months on either side keep their own starts.
+ */
+export type HijriOverrides = Readonly<Record<string, number>>;
+
+function deltaFor(
+  month: HijriMonth,
+  calendar: HijriCalendar,
+  overrides: HijriOverrides = {}
+): number {
+  const key = hijriMonthKey(month.year, month.month);
+  const base = calendar === "diyanet" ? (DIANET_DELTAS[key] ?? 0) : 0;
+  return base + (overrides[key] ?? 0);
+}
+
+function overridesKey(overrides: HijriOverrides): string {
+  const keys = Object.keys(overrides);
+  if (keys.length === 0) return "";
+  keys.sort();
+  return keys.map((key) => `${key}=${overrides[key]}`).join(",");
 }
 
 /**
@@ -271,23 +293,18 @@ export type HijriMonthSpan = {
 };
 
 /**
- * The Gregorian days a Hijri month is made of, in a place's calendar (MEL-392).
- *
- * A Hijri month is not a Gregorian one, so the month screen builds it from the
- * timetable's own days: the first is the Gregorian day its 1st falls on, and
- * the next month's 1st ends it. The adjustment moves the Gregorian day before
- * the lookup, as it does everywhere else, so a corrected date shows the month
- * a day on.
+ * The Gregorian day a Hijri month's 1st falls on, after the calendar's own
+ * delta and any announcement overrides, before Settings' ±day adjustment.
  *
  * Null on an engine without Umm al-Qura, and for a month the calendar cannot
  * place.
  */
-export function hijriMonthSpan(
+export function hijriMonthStart(
   year: number,
   month: number,
   calendar: HijriCalendar,
-  adjustment: number
-): HijriMonthSpan | null {
+  overrides: HijriOverrides = {}
+): ZonedDateParts | null {
   if (!supportsHijri() || !(month >= 1 && month <= 12)) {
     return null;
   }
@@ -295,18 +312,36 @@ export function hijriMonthSpan(
   if (base == null) {
     return null;
   }
-  // Its 30th day is the next month's first, whether it has 29 days or 30.
-  const next = monthOf(base.start + 30);
+  return dateOfDayNumber(base.start + deltaFor(base, calendar, overrides));
+}
+
+/**
+ * The Gregorian days a Hijri month is made of (MEL-392). The next month's
+ * 1st ends it. The adjustment moves the first day, as it does everywhere
+ * else. An override on either start changes the length of just that boundary.
+ */
+export function hijriMonthSpan(
+  year: number,
+  month: number,
+  calendar: HijriCalendar,
+  adjustment: number,
+  overrides: HijriOverrides = {}
+): HijriMonthSpan | null {
+  const started = hijriMonthStart(year, month, calendar, overrides);
+  if (started == null) {
+    return null;
+  }
+  const nextMonth = month === 12 ? 1 : month + 1;
+  const nextYear = month === 12 ? year + 1 : year;
+  const next = hijriMonthStart(nextYear, nextMonth, calendar, overrides);
   if (next == null) {
     return null;
   }
-  const start = base.start + deltaFor(base, calendar);
-  const end = next.start + deltaFor(next, calendar);
-  const days = end - start;
+  const days = dayNumber(next) - dayNumber(started);
   if (days < 28 || days > 31) {
     return null;
   }
-  return { start: dateOfDayNumber(start - adjustment), days };
+  return { start: dateOfDayNumber(dayNumber(started) - adjustment), days };
 }
 
 const dateCache = new Map<string, HijriDate | null>();
@@ -320,24 +355,31 @@ const dateCache = new Map<string, HijriDate | null>();
 export function hijriDate(
   day: ZonedDateParts,
   calendar: HijriCalendar,
-  adjustment: number
+  adjustment: number,
+  overrides: HijriOverrides = {}
 ): HijriDate | null {
+  // supportsHijri, not the formatter's name: an engine can claim the calendar
+  // and still count the Gregorian one, and those numbers must not be shown
+  // as a Hijri date.
+  if (!supportsHijri()) return null;
   // The adjustment moves the day before the lookup, as the designs' "+1 day"
   // shows the next day's date: a month's start is never moved, so a day is
-  // never read out of a month that has it.
+  // never read out of a month that has it. An announcement override is the
+  // exception, and it moves exactly one month's start (MEL-393).
   const number = dayNumber(day) + adjustment;
-  const key = `${number}-${calendar}`;
+  const key = `${number}-${calendar}-${overridesKey(overrides)}`;
   if (dateCache.has(key)) {
     return dateCache.get(key) ?? null;
   }
-  const date = calculateHijriDate(number, calendar);
+  const date = calculateHijriDate(number, calendar, overrides);
   dateCache.set(key, date);
   return date;
 }
 
 function calculateHijriDate(
   number: number,
-  calendar: HijriCalendar
+  calendar: HijriCalendar,
+  overrides: HijriOverrides
 ): HijriDate | null {
   const base = monthOf(number);
   if (base == null) {
@@ -355,7 +397,7 @@ function calculateHijriDate(
   let chosen: HijriMonth | null = null;
   let first = 0;
   for (const month of months) {
-    const start = month.start + deltaFor(month, calendar);
+    const start = month.start + deltaFor(month, calendar, overrides);
     if (start <= number) {
       chosen = month;
       first = start;

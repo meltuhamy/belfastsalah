@@ -49,6 +49,16 @@ export type AppSettings = {
   hijriDayStart: HijriDayStart;
   // Days the calculated date is moved, -2 to 2: a sighting corrected.
   hijriAdjustment: number;
+  // Announced month starts, per place (MEL-393): a boundary's delta, and the
+  // greetings the reader has closed. Missing in older settings, which is no
+  // answers. The place decides sighting or calculated; this only stores what
+  // was answered there.
+  hijriAnnouncements?: Partial<
+    Record<
+      PrayerLocation,
+      { boundaries: Record<string, number>; dismissed: string[] }
+    >
+  >;
   // How big the sun is drawn at each of Shuruq, Duhr, Asr and Maghrib, 1 being
   // its usual size: a prototype, set from the day card preview (MEL-405).
   // Missing in older settings, which reads as DEFAULT_SUN_SIZE, huge at the

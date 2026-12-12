@@ -35,6 +35,14 @@ final class WidgetFitTests: XCTestCase {
             cases.append(("sea-\(moment)", Fixture.entry(at: at, settings: WidgetSettings(palette: .sky))))
         }
         cases.append(("no-highlight", Fixture.entry(at: Fixture.threePM, settings: WidgetSettings(accent: nil))))
+        // The ask notice, held to the same fit check as the widest Hijri date.
+        cases.append(("notice-ask", Fixture.entry(
+            built: Fixture.noticed("Dhul Hijjah tomorrow? ›", kind: "ask")
+        )))
+        cases.append(("notice-greeting", Fixture.entry(
+            settings: WidgetSettings(palette: .sky),
+            built: Fixture.noticed("Eid Mubarak", kind: "greeting")
+        )))
         // The widest dates there are, with their weekday and years: the
         // Gregorian alone, the Hijri under it, over it, and alone (MEL-394).
         for (name, calendar, app) in [

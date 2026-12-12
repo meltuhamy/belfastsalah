@@ -684,6 +684,44 @@ private struct EmptyContent: View {
 
 // MARK: - Home screen
 
+/**
+ * A date line, or the ask notice's pill when this slot is carrying it
+ * (MEL-393). On Sky and Sea the words stay white and the pill is glass.
+ * A greeting is the crescent and the words, with no pill.
+ */
+private struct DateLine: View {
+    let text: String
+    let slot: String
+    let times: PrayerEntry.Times
+    let colors: WidgetColors
+    let probe: String
+    let minimumScale: Double
+
+    var body: some View {
+        let asking = times.askSlot == slot
+        let line = Text(text)
+            .font(.caption.weight(asking ? .semibold : .regular))
+            .foregroundStyle(asking ? ink : colors.secondary)
+            .lineLimit(1)
+            .shrinkable(probe, minimumScale: minimumScale)
+        if asking {
+            line
+                .padding(.horizontal, 8)
+                .padding(.vertical, 1)
+                .background(Capsule().fill(fill))
+                .widgetURL(URL(string: "belfastsalah://home"))
+        } else {
+            line
+        }
+    }
+
+    private var ink: Color { colors.sky == nil ? colors.onAccent : .white }
+    private var fill: Color {
+        if colors.sky != nil { return Color.white.opacity(0.22) }
+        return colors.accent ?? Color.white.opacity(0.22)
+    }
+}
+
 private struct SmallContent: View {
     let times: PrayerEntry.Times
     let settings: WidgetSettings
@@ -710,11 +748,15 @@ private struct SmallContent: View {
             if settings.showDate {
                 // The weekday and years can make a date wider than there is
                 // room for (MEL-394): it shrinks rather than being cut.
-                Text(times.dateLabel).font(.caption).foregroundStyle(colors.secondary)
-                    .shrinkable("date", minimumScale: smallDateMinimumScale)
+                DateLine(
+                    text: times.dateLabel, slot: "main", times: times, colors: colors,
+                    probe: "date", minimumScale: smallDateMinimumScale
+                )
                 if let other = times.otherDate {
-                    Text(other).font(.caption).foregroundStyle(colors.secondary)
-                        .shrinkable("date.other", minimumScale: smallDateMinimumScale)
+                    DateLine(
+                        text: other, slot: "other", times: times, colors: colors,
+                        probe: "date.other", minimumScale: smallDateMinimumScale
+                    )
                 }
             }
         }
@@ -748,13 +790,15 @@ private struct Header: View {
                         .foregroundStyle(colors.primary).fitProbe("location")
                 }
                 if settings.showDate {
-                    Text(times.dateLabel).font(.caption)
-                        .foregroundStyle(colors.secondary)
-                        .shrinkable("date", minimumScale: dateMinimumScale)
+                    DateLine(
+                        text: times.dateLabel, slot: "main", times: times, colors: colors,
+                        probe: "date", minimumScale: dateMinimumScale
+                    )
                     if let other = times.otherDate {
-                        Text(other).font(.caption)
-                            .foregroundStyle(colors.secondary)
-                            .shrinkable("date.other", minimumScale: dateMinimumScale)
+                        DateLine(
+                            text: other, slot: "other", times: times, colors: colors,
+                            probe: "date.other", minimumScale: dateMinimumScale
+                        )
                     }
                 }
             }
