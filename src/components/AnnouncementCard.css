@@ -7,7 +7,7 @@
 .AnnouncementCard {
   margin: 4px 16px 12px;
   padding: 14px 16px 16px;
-  border-radius: 22px;
+  border-radius: 24px;
   background: var(--ion-card-background, var(--ion-background-color));
   color: var(--ion-text-color, inherit);
   box-shadow: rgba(0, 0, 0, 0.18) 0 4px 16px;
@@ -25,8 +25,9 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: calc(40px * var(--text-scale, 1));
-  height: calc(40px * var(--text-scale, 1));
+  /* Stops at 1.2x, as the toolbar's icons do: the words need the room. */
+  width: min(calc(40px * var(--text-scale, 1)), 48px);
+  height: min(calc(40px * var(--text-scale, 1)), 48px);
   border-radius: 50%;
   color: var(--ion-color-primary, #6d7cff);
   background: rgba(var(--ion-color-primary-rgb, 109, 124, 255), 0.16);
@@ -65,7 +66,10 @@
 
 .AnnouncementCard__text-button {
   flex: none;
-  margin: 0;
+  /* 44px to tap, the "×" included, without making the row any taller. */
+  min-width: 44px;
+  min-height: 44px;
+  margin: -4px 0;
   padding: 8px 4px;
   border: 0;
   background: none;

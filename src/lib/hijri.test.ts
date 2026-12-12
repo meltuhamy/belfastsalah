@@ -7,12 +7,15 @@ import {
   hijriDateLabel,
   hijriDateShortLabel,
   hijriDay,
+  hijriMonthKey,
   hijriMonthName,
+  hijriMonthSpan,
   hijriMonthStart,
   HIJRI_MONTH_NAMES,
   nextDay,
   supportsHijri,
 } from "./hijri";
+import type { ZonedDateParts } from "./timeZone";
 import { getMonthNames } from "./dateUtils";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -244,6 +247,54 @@ describe("an announcement override", () => {
     expect(hijriMonthStart(1448, 6, "diyanet", { "1448-06": 1 })).toEqual(
       nextDay(jumada!, 1)
     );
+  });
+});
+
+describe("a month after an announced one", () => {
+  // 1452 is 29 days of Sha'ban and 29 of Ramadan in Umm al-Qura. Ramadan
+  // announced a day late would leave it 28 days long.
+  it("starts a day late too, rather than leave 28 days", () => {
+    const eid = hijriMonthStart(1452, 10, "umalqura")!;
+    const late = { "1452-09": 1 };
+    expect(hijriMonthStart(1452, 10, "umalqura", late)).toEqual(nextDay(eid, 1));
+    expect(hijriDate(eid, "umalqura", 0, late)).toEqual({
+      year: 1452,
+      month: 9,
+      day: 29,
+    });
+    // Shawwal has 30 days, so it takes up the difference: no further.
+    expect(hijriMonthStart(1452, 11, "umalqura", late)).toEqual(
+      hijriMonthStart(1452, 11, "umalqura")
+    );
+  });
+
+  it("leaves every month 29 or 30 days, whatever was answered", () => {
+    for (const calendar of ["umalqura", "diyanet"] as const) {
+      for (let year = 1448; year <= 1457; year++) {
+        for (const month of [9, 10, 12]) {
+          // The two days a question on the 29th allows.
+          const own = hijriMonthStart(year, month, calendar)!;
+          const before = hijriMonthStart(year, month - 1, calendar)!;
+          const day = (parts: ZonedDateParts) =>
+            Date.UTC(parts.year, parts.month - 1, parts.day) / 86_400_000;
+          const yes = day(before) + 29 - day(own);
+          for (const delta of [yes, yes + 1]) {
+            const overrides = { [hijriMonthKey(year, month)]: delta };
+            for (let ahead = -1; ahead < 5; ahead++) {
+              const at = month - 1 + ahead;
+              const span = hijriMonthSpan(
+                year + Math.floor(at / 12),
+                (at % 12) + 1,
+                calendar,
+                0,
+                overrides
+              )!;
+              expect([29, 30]).toContain(span.days);
+            }
+          }
+        }
+      }
+    }
   });
 });
 

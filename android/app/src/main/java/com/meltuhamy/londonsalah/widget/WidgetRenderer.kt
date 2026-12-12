@@ -787,7 +787,12 @@ object WidgetRenderer {
             }
             val glass = sky != null
             if (dates.noticeKind == "ask") {
-                val background = if (glass) R.drawable.widget_notice_glass
+                // White on glass reads on a sky that has white text. A notice
+                // lasts until the next Maghrib, though, and on a pale daytime
+                // sky it needs the highlight's darker block behind it.
+                val background = if (glass && primary == android.graphics.Color.WHITE)
+                    R.drawable.widget_notice_glass
+                else if (glass) R.drawable.widget_accent_sky_dark
                 else config.accentDrawable(context, sky).let {
                     if (it == 0) R.drawable.widget_notice_glass else it
                 }
@@ -808,7 +813,7 @@ object WidgetRenderer {
             } else {
                 views.setInt(id, "setBackgroundResource", 0)
                 views.setViewPadding(id, 0, 0, 0, 0)
-                if (glass) views.setTextColor(id, android.graphics.Color.WHITE)
+                if (glass) views.setTextColor(id, primary)
             }
             views.setOnClickPendingIntent(id, openHome(context))
         }

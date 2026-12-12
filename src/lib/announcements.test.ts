@@ -10,7 +10,12 @@ import {
   EMPTY_ANNOUNCEMENTS,
   noticeAt,
 } from "./announcements";
-import { hijriDate, hijriDateLabel, supportsHijri } from "./hijri";
+import {
+  hijriDate,
+  hijriDateLabel,
+  hijriMonthStart,
+  supportsHijri,
+} from "./hijri";
 import { AppSettings, getDefaultSettings } from "./settings";
 import { AsrMethod, Prayer, PrayerLocation, createPrayerTimes } from "./PrayerTimes";
 import { timetableZoneFor } from "./PrayerTimeData";
@@ -69,6 +74,7 @@ describe("the card", () => {
       location: PrayerLocation.London,
       timeZone: LONDON,
       calendar: "umalqura",
+      adjustment: 0,
       stored,
       maghribOn,
     });
@@ -79,6 +85,7 @@ describe("the card", () => {
       location: PrayerLocation.London,
       timeZone: LONDON,
       calendar: "umalqura",
+      adjustment: 0,
       stored,
       maghribOn,
     });
@@ -100,6 +107,7 @@ describe("the card", () => {
       location: settings.location,
       timeZone: LONDON,
       calendar: "umalqura",
+      adjustment: 0,
       stored: EMPTY_ANNOUNCEMENTS,
       maghribOn,
     });
@@ -112,6 +120,7 @@ describe("the card", () => {
       location: settings.location,
       timeZone: LONDON,
       calendar: "umalqura",
+      adjustment: 0,
       stored: {
         boundaries: settings.hijriAnnouncements!.london!.boundaries,
         dismissed: [],
@@ -132,6 +141,7 @@ describe("the card", () => {
       location: settings.location,
       timeZone: LONDON,
       calendar: "umalqura",
+      adjustment: 0,
       stored: {
         boundaries: settings.hijriAnnouncements!.london!.boundaries,
         dismissed: [],
@@ -161,6 +171,7 @@ describe("the card", () => {
       location: settings.location,
       timeZone: LONDON,
       calendar: "umalqura",
+      adjustment: 0,
       stored: EMPTY_ANNOUNCEMENTS,
       maghribOn,
     });
@@ -176,6 +187,7 @@ describe("the card", () => {
       location: PrayerLocation.London,
       timeZone: LONDON,
       calendar: "umalqura",
+      adjustment: 0,
       stored: EMPTY_ANNOUNCEMENTS,
       maghribOn,
     });
@@ -195,6 +207,7 @@ describe("the card", () => {
       location: PrayerLocation.London,
       timeZone: LONDON,
       calendar: "umalqura",
+      adjustment: 0,
       stored: EMPTY_ANNOUNCEMENTS,
       maghribOn,
     });
@@ -217,6 +230,7 @@ describe("the card", () => {
       location: PrayerLocation.London,
       timeZone: LONDON,
       calendar: "umalqura",
+      adjustment: 0,
       stored: {
         boundaries: settings.hijriAnnouncements!.london!.boundaries,
         dismissed: [],
@@ -237,6 +251,7 @@ describe("the card", () => {
       location: PrayerLocation.London,
       timeZone: LONDON,
       calendar: "umalqura",
+      adjustment: 0,
       stored: {
         boundaries: settings.hijriAnnouncements!.london!.boundaries,
         dismissed: [],
@@ -262,6 +277,7 @@ describe("the card", () => {
       location: PrayerLocation.Istanbul,
       timeZone: ISTANBUL,
       calendar: "diyanet",
+      adjustment: 0,
       stored: EMPTY_ANNOUNCEMENTS,
       maghribOn,
     });
@@ -277,6 +293,7 @@ describe("the card", () => {
       location: PrayerLocation.Istanbul,
       timeZone: ISTANBUL,
       calendar: "diyanet",
+      adjustment: 0,
       stored: {
         boundaries: {},
         dismissed: settings.hijriAnnouncements!.istanbul!.dismissed,
@@ -294,10 +311,65 @@ describe("the card", () => {
       location: PrayerLocation.Belfast,
       timeZone: zone,
       calendar: "umalqura",
+      adjustment: 0,
       stored: EMPTY_ANNOUNCEMENTS,
       maghribOn,
     });
     expect(card).toMatchObject({ kind: "ask", title: "Eid tomorrow?" });
+  });
+});
+
+describe("the evening it asks on", () => {
+  const cardOn = async (
+    day: ZonedDateParts,
+    adjustment: number,
+    boundaries: Record<string, number>
+  ) => {
+    const maghribOn = await maghribs(PrayerLocation.London, around(day));
+    return announcementCard({
+      now: new Date(maghribOn(day)!.getTime() + 60_000),
+      location: PrayerLocation.London,
+      timeZone: LONDON,
+      calendar: "umalqura",
+      adjustment,
+      stored: { boundaries, dismissed: [] },
+      maghribOn,
+    });
+  };
+
+  it("is the 29th the reader sees, once Settings' ±day has corrected it", async () => {
+    // A day behind the calendar: 8 March is the 28th, and the 29th is the 9th.
+    expect(await cardOn(march8, -1, {})).toBeNull();
+    const ninth = nextDay(march8, 1);
+    const card = await cardOn(ninth, -1, {});
+    expect(card).toMatchObject({ kind: "ask", title: "Eid tomorrow?" });
+    if (card?.kind !== "ask") return;
+    const tenth = nextDay(march8, 2);
+    expect(
+      hijriDate(tenth, "umalqura", -1, { [card.monthKey]: card.yesDelta })
+    ).toEqual({ year: 1448, month: 10, day: 1 });
+    expect(
+      hijriDate(tenth, "umalqura", -1, { [card.monthKey]: card.noDelta })
+    ).toEqual({ year: 1448, month: 9, day: 30 });
+  });
+
+  it("still asks about Eid when Ramadan was announced a day late", async () => {
+    // Ramadan 1452 has 29 days in the calendar, so a late start would have
+    // left 28, and no 29th to ask on.
+    const late = { "1452-09": 1 };
+    const start = hijriMonthStart(1452, 9, "umalqura", late)!;
+    expect(await cardOn(nextDay(start, 27), 0, late)).toBeNull();
+    const card = await cardOn(nextDay(start, 28), 0, late);
+    expect(card).toMatchObject({ kind: "ask", title: "Eid tomorrow?" });
+    if (card?.kind !== "ask") return;
+    for (const [delta, day] of [
+      [card.yesDelta, 29],
+      [card.noDelta, 30],
+    ]) {
+      expect(
+        hijriMonthStart(1452, 10, "umalqura", { ...late, [card.monthKey]: delta })
+      ).toEqual(nextDay(start, day));
+    }
   });
 });
 
@@ -332,6 +404,7 @@ describe("widget notices", () => {
       location: PrayerLocation.London,
       timeZone: LONDON,
       calendar: "umalqura",
+      adjustment: 0,
       stored: EMPTY_ANNOUNCEMENTS,
       maghribOn,
     });
@@ -353,6 +426,7 @@ describe("widget notices", () => {
       location: PrayerLocation.London,
       timeZone: LONDON,
       calendar: "umalqura",
+      adjustment: 0,
       stored: { boundaries: { "1448-10": 0 }, dismissed: [] },
       maghribOn,
     });
@@ -372,6 +446,7 @@ describe("widget notices", () => {
       location: PrayerLocation.Istanbul,
       timeZone: ISTANBUL,
       calendar: "diyanet",
+      adjustment: 0,
       stored: EMPTY_ANNOUNCEMENTS,
       maghribOn,
     });

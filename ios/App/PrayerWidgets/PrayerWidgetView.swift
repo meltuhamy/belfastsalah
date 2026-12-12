@@ -686,7 +686,9 @@ private struct EmptyContent: View {
 
 /**
  * A date line, or the ask notice's pill when this slot is carrying it
- * (MEL-393). On Sky and Sea the words stay white and the pill is glass.
+ * (MEL-393). On Sky and Sea the pill is glass and the words are the sky's
+ * own colour: white from Maghrib, and black on a pale daytime sky, since a
+ * notice lasts until the next Maghrib.
  * A greeting is the crescent and the words, with no pill.
  */
 private struct DateLine: View {
@@ -715,9 +717,9 @@ private struct DateLine: View {
         }
     }
 
-    private var ink: Color { colors.sky == nil ? colors.onAccent : .white }
+    private var ink: Color { colors.sky == nil ? colors.onAccent : colors.primary }
     private var fill: Color {
-        if colors.sky != nil { return Color.white.opacity(0.22) }
+        if let sky = colors.sky { return Color.white.opacity(sky.lightText ? 0.22 : 0.55) }
         return colors.accent ?? Color.white.opacity(0.22)
     }
 }

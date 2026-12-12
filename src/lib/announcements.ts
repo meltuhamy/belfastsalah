@@ -47,7 +47,7 @@ export function announcementPolicy(
 }
 
 export type LocationAnnouncements = {
-  /** "1448-10" -> days the month's start moved, -1, 0 or 1. 0 is an answer. */
+  /** "1448-10" -> days from the calendar's own start, -2 to 2. 0 is an answer. */
   boundaries: Record<string, number>;
   /** Greeting windows the reader closed, "shawwal-1448" and the like. */
   dismissed: string[];
@@ -158,6 +158,8 @@ type When = {
   now: Date;
   timeZone: string;
   calendar: HijriCalendar;
+  /** Settings' ±days, which moves every date the app shows. */
+  adjustment: number;
   stored: LocationAnnouncements;
   maghribOn: MaghribLookup;
 };
@@ -216,6 +218,21 @@ function answerWords(
   return month === RAMADAN ? `Ramadan on ${when}` : `Eid on ${when}`;
 }
 
+/**
+ * The day a month's 1st is shown on: Settings' ±days included, so the 29th
+ * the question is asked on is the 29th the reader sees.
+ */
+function shownStart(
+  year: number,
+  month: number,
+  calendar: HijriCalendar,
+  adjustment: number,
+  overrides: HijriOverrides
+): ZonedDateParts | null {
+  const start = hijriMonthStart(year, month, calendar, overrides);
+  return start == null ? null : nextDay(start, -adjustment);
+}
+
 type AskWindow = {
   kind: "ask";
   monthKey: string;
@@ -264,6 +281,7 @@ function askWindow(
   year: number,
   month: number,
   calendar: HijriCalendar,
+  adjustment: number,
   overrides: HijriOverrides,
   timeZone: string,
   maghribOn: MaghribLookup
@@ -271,8 +289,10 @@ function askWindow(
   const monthKey = hijriMonthKey(year, month);
   const bare = without(overrides, monthKey);
   const prev = previousMonth(year, month);
-  const prevStart = hijriMonthStart(prev.year, prev.month, calendar, bare);
-  const calendarStart = hijriMonthStart(year, month, calendar, bare);
+  const prevStart = shownStart(prev.year, prev.month, calendar, adjustment, bare);
+  // The calendar's own start, which is what a stored delta is counted from:
+  // not one an earlier month's answer has pushed along.
+  const calendarStart = shownStart(year, month, calendar, adjustment, {});
   if (prevStart == null || calendarStart == null) return null;
   const twentyNinth = nextDay(prevStart, 28);
   const from = maghribOn(twentyNinth);
@@ -282,7 +302,6 @@ function askWindow(
   const noDay = nextDay(twentyNinth, 2);
   const yesDelta = daysBetween(calendarStart, yesDay);
   const noDelta = daysBetween(calendarStart, noDay);
-  if (Math.abs(yesDelta) > 1 || Math.abs(noDelta) > 1) return null;
   const stacked = month === DHUL_HIJJAH;
   const yesLabel = stacked
     ? `Yes, Eid ${civil(nextDay(yesDay, 9), timeZone)}`
@@ -311,12 +330,13 @@ function monthEve(
   year: number,
   month: number,
   calendar: HijriCalendar,
+  adjustment: number,
   overrides: HijriOverrides,
   maghribOn: MaghribLookup,
   id: string,
   text: string
 ): GreetingWindow | null {
-  const start = hijriMonthStart(year, month, calendar, overrides);
+  const start = shownStart(year, month, calendar, adjustment, overrides);
   if (start == null) return null;
   const from = maghribOn(nextDay(start, -1));
   const to = maghribOn(start);
@@ -327,10 +347,11 @@ function monthEve(
 function adhaEve(
   year: number,
   calendar: HijriCalendar,
+  adjustment: number,
   overrides: HijriOverrides,
   maghribOn: MaghribLookup
 ): GreetingWindow | null {
-  const start = hijriMonthStart(year, DHUL_HIJJAH, calendar, overrides);
+  const start = shownStart(year, DHUL_HIJJAH, calendar, adjustment, overrides);
   if (start == null) return null;
   const from = maghribOn(nextDay(start, 8));
   const to = maghribOn(nextDay(start, 9));
@@ -354,6 +375,7 @@ function collect(when: When): { asks: Array<AskWindow>; greetings: Array<Greetin
         year,
         month,
         when.calendar,
+        when.adjustment,
         overrides,
         when.timeZone,
         when.maghribOn
@@ -364,6 +386,7 @@ function collect(when: When): { asks: Array<AskWindow>; greetings: Array<Greetin
       year,
       RAMADAN,
       when.calendar,
+      when.adjustment,
       overrides,
       when.maghribOn,
       `ramadan-${year}`,
@@ -373,12 +396,19 @@ function collect(when: When): { asks: Array<AskWindow>; greetings: Array<Greetin
       year,
       SHAWWAL,
       when.calendar,
+      when.adjustment,
       overrides,
       when.maghribOn,
       `shawwal-${year}`,
       greetingWords(SHAWWAL)
     );
-    const adha = adhaEve(year, when.calendar, overrides, when.maghribOn);
+    const adha = adhaEve(
+      year,
+      when.calendar,
+      when.adjustment,
+      overrides,
+      when.maghribOn
+    );
     for (const greeting of [ramadan, shawwal, adha]) {
       if (greeting != null) greetings.push(greeting);
     }
@@ -519,6 +549,7 @@ export function boundaryRows(
   if (!supportsHijri() || settings.location == null) return [];
   const stored = announcementsFor(settings);
   const calendar = hijriCalendarFor(settings);
+  const adjustment = settings.hijriAdjustment;
   const rows: Array<BoundaryRow> = [];
   const keys = Object.keys(stored.boundaries).sort();
   for (const key of keys) {
@@ -528,9 +559,9 @@ export function boundaryRows(
     const month = Number(match[2]);
     const delta = stored.boundaries[key];
     const bare = without(stored.boundaries, key);
-    const calendarStart = hijriMonthStart(year, month, calendar, bare);
+    const calendarStart = shownStart(year, month, calendar, adjustment, {});
     const prev = previousMonth(year, month);
-    const prevStart = hijriMonthStart(prev.year, prev.month, calendar, bare);
+    const prevStart = shownStart(prev.year, prev.month, calendar, adjustment, bare);
     if (calendarStart == null || prevStart == null) continue;
     const yesDay = nextDay(nextDay(prevStart, 28), 1);
     const yesDelta = daysBetween(calendarStart, yesDay);
@@ -557,6 +588,7 @@ export function announcementDays(
   now: Date,
   timeZone: string,
   calendar: HijriCalendar,
+  adjustment: number,
   overrides: HijriOverrides = {}
 ): Array<ZonedDateParts> {
   if (!supportsHijri()) return [];
@@ -573,19 +605,19 @@ export function announcementDays(
     for (const month of ASK_MONTHS) {
       const bare = without(overrides, hijriMonthKey(year, month));
       const prev = previousMonth(year, month);
-      const prevStart = hijriMonthStart(prev.year, prev.month, calendar, bare);
+      const prevStart = shownStart(prev.year, prev.month, calendar, adjustment, bare);
       if (prevStart != null) {
         const twentyNinth = nextDay(prevStart, 28);
         add(twentyNinth);
         add(nextDay(twentyNinth, 1));
       }
-      const start = hijriMonthStart(year, month, calendar, overrides);
+      const start = shownStart(year, month, calendar, adjustment, overrides);
       if (start != null) {
         add(nextDay(start, -1));
         add(start);
       }
     }
-    const dhul = hijriMonthStart(year, DHUL_HIJJAH, calendar, overrides);
+    const dhul = shownStart(year, DHUL_HIJJAH, calendar, adjustment, overrides);
     if (dhul != null) {
       add(nextDay(dhul, 8));
       add(nextDay(dhul, 9));

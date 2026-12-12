@@ -734,7 +734,11 @@ generated but Diyanet's few deltas.
   calculated. At Maghrib on the 29th of Sha'ban, Ramadan and Dhu al-Qaʿdah a
   sighting place is asked once, until the next Maghrib. Yes or No stores one
   month-start delta (`hijriAnnouncements`, read by `hijri.ts` on top of
-  Diyanet's own). The months on either side keep their starts. No answer
+  Diyanet's own). The months on either side keep their starts, unless that
+  would leave a month of 28 or 31 days: then the next start is carried along
+  (`startOf`), or a Ramadan announced late would end after 28 days with no
+  29th to ask on. The 29th is the one the reader sees, so Settings' ±days
+  moves the question and the greetings with the date. No answer
   stores nothing, and the calendar's date stands. Undo returns to the
   question until that next Maghrib; after it, the answer is changed or
   cleared on the Hijri date screen. Calculated places are never asked.
@@ -772,8 +776,10 @@ too (MEL-394), from text in the payload: no Hijri maths in Kotlin or Swift.
   entirely in `buildWidgetPayload`. While the app is asking, the Hijri
   date's line reads "Eid tomorrow? ›" (or "Ramadan tomorrow? ›", "Dhul Hijjah
   tomorrow? ›") on a frosted pill, and a tap opens Home. On Sky and Sea the
-  words stay white and the pill is the glass highlight; other palettes use
-  their own highlight. From Maghrib on the eve until Maghrib on the day the
+  words are white and the pill is the glass highlight; other palettes use
+  their own highlight. A notice lasts until the next Maghrib, so on a pale
+  daytime sky Android puts the darker block behind the white words, and iOS
+  has the sky's black words on stronger glass. From Maghrib on the eve until Maghrib on the day the
   same line reads "Eid Mubarak" or "Ramadan Mubarak" with the crescent. The
   line replaces the Hijri date on every widget that shows one — Android wide
   and tall, iOS small, medium and large, and the lock screen's rectangular

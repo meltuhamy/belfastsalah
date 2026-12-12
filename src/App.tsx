@@ -96,7 +96,9 @@ const HomeLink: React.FC = () => {
   const history = useHistory();
   useEffect(() => {
     const open = (url: string) => {
-      if (url.startsWith("belfastsalah://home")) history.push("/");
+      if (!url.startsWith("belfastsalah://home")) return;
+      // Not a second Home on top of the one already open, for Back to undo.
+      if (history.location.pathname !== "/") history.push("/");
     };
     const pending = CapacitorApp.addListener("appUrlOpen", (event) => open(event.url));
     if (typeof CapacitorApp.getLaunchUrl === "function") {
@@ -385,6 +387,7 @@ const App: React.FC = () => {
   // them, and Show dates for "Match the app" (MEL-394). And the sun size
   // prototype and the sunset, which the payload carries (MEL-405): by value,
   // so saving the same ones again does not redraw them.
+  const announcementsKey = JSON.stringify(settings?.hijriAnnouncements ?? null);
   const sunSizeKey = JSON.stringify(settings?.sunSize);
   const sunSinkKey = JSON.stringify(settings?.sunSink);
   useEffect(() => {
@@ -401,7 +404,7 @@ const App: React.FC = () => {
     settings?.hijriCalendar,
     settings?.hijriDayStart,
     settings?.hijriAdjustment,
-    JSON.stringify(settings?.hijriAnnouncements ?? null),
+    announcementsKey,
     sunSizeKey,
     sunSinkKey,
   ]);

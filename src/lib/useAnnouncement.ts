@@ -41,6 +41,7 @@ export function useAnnouncement(): {
   const todayKey = `${today.year}-${today.month}-${today.day}`;
   const asr = settings?.asrMethod;
   const calendar = settings == null ? null : hijriCalendarFor(settings);
+  const adjustment = settings?.hijriAdjustment ?? 0;
   const overridesKey = settings == null ? "" : JSON.stringify(overridesFor(settings));
   const [lookup, setLookup] = useState<MaghribLookup>(() => () => null);
 
@@ -54,6 +55,7 @@ export function useAnnouncement(): {
       state.tick,
       zone,
       calendar,
+      adjustment,
       overridesFor(settings)
     ).filter((day) => Math.abs(dayNumber(day) - dayNumber(today)) <= 4);
     const times = createPrayerTimes(location, asr);
@@ -77,7 +79,7 @@ export function useAnnouncement(): {
     // The day, the place and the answers. Not the once-a-second tick: the
     // Maghrib times of these days do not change during one.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [location, asr, calendar, todayKey, overridesKey, zone]);
+  }, [location, asr, calendar, adjustment, todayKey, overridesKey, zone]);
 
   const card =
     settings == null || location == null || calendar == null
@@ -87,6 +89,7 @@ export function useAnnouncement(): {
           location,
           timeZone: zone,
           calendar,
+          adjustment,
           stored: announcementsFor(settings),
           maghribOn: lookup,
         });

@@ -544,7 +544,13 @@ async function widgetNotices(
   const zone = locationTimeZones[settings.location];
   const calendar = hijriCalendarFor(settings);
   const overrides = overridesFor(settings);
-  const days = announcementDays(now, zone, calendar, overrides);
+  const days = announcementDays(
+    now,
+    zone,
+    calendar,
+    settings.hijriAdjustment,
+    overrides
+  );
   const maghrib = new Map<string, Date>();
   for (const day of days) {
     const midday = zonedTime(day.year, day.month, day.day, 12 * 60, zone);
@@ -558,6 +564,7 @@ async function widgetNotices(
     location: settings.location,
     timeZone: zone,
     calendar,
+    adjustment: settings.hijriAdjustment,
     stored: announcementsFor(settings),
     maghribOn: (day) => maghrib.get(`${day.year}-${day.month}-${day.day}`) ?? null,
   });

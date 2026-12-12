@@ -162,8 +162,23 @@ export function nextDay(day: ZonedDateParts, days: number): ZonedDateParts {
   return dateOfDayNumber(dayNumber(day) + days);
 }
 
-/** Umm al-Qura's date for a day, read off Intl rather than generated. */
+const umalquraCache = new Map<number, HijriDate | null>();
+
+/**
+ * Umm al-Qura's date for a day, read off Intl rather than generated. Kept once
+ * read: the announcements look up the same few month starts on every render,
+ * which is once a second.
+ */
 function umalquraDay(number: number): HijriDate | null {
+  let date = umalquraCache.get(number);
+  if (date === undefined) {
+    date = readUmalquraDay(number);
+    umalquraCache.set(number, date);
+  }
+  return date;
+}
+
+function readUmalquraDay(number: number): HijriDate | null {
   const reading = hijriFormatter();
   if (reading == null) {
     return null;
@@ -235,18 +250,36 @@ export function hijriMonthKey(year: number, month: number): string {
  * Days a month's start is moved from the calendar's own, one boundary at a
  * time (MEL-393). "1448-10": 1 means Shawwal 1448 begins a day later than
  * Umm al-Qura, or than Diyanet where that calendar already differs. A missing
- * month is not moved. The months on either side keep their own starts.
+ * month is not moved. The months on either side keep their own starts, unless
+ * that would leave a month of 28 or 31 days (`startOf`).
  */
 export type HijriOverrides = Readonly<Record<string, number>>;
 
-function deltaFor(
+/** How many months back an announcement can still push a start along. */
+const CARRY_MONTHS = 4;
+
+/**
+ * The day a month starts: where its announcement put it, or the calendar's
+ * own day. A month is always 29 or 30 days, so when the month before was
+ * announced a day late and has only 29 in the calendar, this one starts a day
+ * late too, rather than end Ramadan after 28 days.
+ */
+function startOf(
   month: HijriMonth,
   calendar: HijriCalendar,
-  overrides: HijriOverrides = {}
+  overrides: HijriOverrides,
+  carry = CARRY_MONTHS
 ): number {
   const key = hijriMonthKey(month.year, month.month);
-  const base = calendar === "diyanet" ? (DIANET_DELTAS[key] ?? 0) : 0;
-  return base + (overrides[key] ?? 0);
+  const own =
+    month.start + (calendar === "diyanet" ? (DIANET_DELTAS[key] ?? 0) : 0);
+  const announced = overrides[key];
+  if (announced != null) return own + announced;
+  if (carry === 0 || Object.keys(overrides).length === 0) return own;
+  const before = precedingMonth(month);
+  if (before == null) return own;
+  const previous = startOf(before, calendar, overrides, carry - 1);
+  return Math.min(Math.max(own, previous + 29), previous + 30);
 }
 
 function overridesKey(overrides: HijriOverrides): string {
@@ -312,7 +345,7 @@ export function hijriMonthStart(
   if (base == null) {
     return null;
   }
-  return dateOfDayNumber(base.start + deltaFor(base, calendar, overrides));
+  return dateOfDayNumber(startOf(base, calendar, overrides));
 }
 
 /**
@@ -397,7 +430,7 @@ function calculateHijriDate(
   let chosen: HijriMonth | null = null;
   let first = 0;
   for (const month of months) {
-    const start = month.start + deltaFor(month, calendar, overrides);
+    const start = startOf(month, calendar, overrides);
     if (start <= number) {
       chosen = month;
       first = start;

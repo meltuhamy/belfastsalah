@@ -157,8 +157,6 @@ data class WidgetNotice(
     val link: String?
 ) {
     fun shown(): String = if (kind == "greeting") "☾ $text" else text
-
-    val opensHome: Boolean get() = link != null
 }
 
 /**
@@ -260,12 +258,6 @@ data class WidgetPayload(
     }
 
     /**
-     * When the widgets next have to be redrawn: the next prayer, or before it
-     * an instant its row's date turns at - the midnight a night row's date
-     * turns over at, or the Hijri date's midnight. (Its Maghrib is a prayer
-     * already.) Null once the written window runs out.
-     */
-    /**
      * The notice to draw at this instant. An ask hides a greeting it overlaps.
      * Null outside every window, and in a payload that has none.
      */
@@ -279,6 +271,12 @@ data class WidgetPayload(
         return greeting
     }
 
+    /**
+     * When the widgets next have to be redrawn: the next prayer, or before it
+     * an instant its row's date turns at - the midnight a night row's date
+     * turns over at, or the Hijri date's midnight. (Its Maghrib is a prayer
+     * already.) Null once the written window runs out.
+     */
     fun nextRedrawAfter(nowMillis: Long): Long? {
         val next = nextAfter(nowMillis) ?: return null
         val turn = dayOf(next)?.dateTurns()?.filter { it > nowMillis && it < next.at }?.minOrNull()

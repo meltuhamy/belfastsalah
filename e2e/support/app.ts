@@ -236,3 +236,23 @@ export async function highlightedDays(page: Page): Promise<Array<string>> {
       rows.map((row) => row.getAttribute("data-day")!.trim())
     );
 }
+
+/**
+ * Opens the link the way the phone does: as Capacitor's appUrlOpen event, to
+ * the app's own listener. Through the plugin registry rather than a module
+ * import, which only Vite's dev server can serve; CI runs on the built bundle.
+ */
+export async function openDebugLink(page: Page, url: string) {
+  await page.evaluate(async (link) => {
+    const app = (
+      window as unknown as {
+        Capacitor: {
+          Plugins: {
+            App: { notifyListeners: (event: string, data: object) => Promise<void> };
+          };
+        };
+      }
+    ).Capacitor.Plugins.App;
+    await app.notifyListeners("appUrlOpen", { url: link });
+  }, url);
+}

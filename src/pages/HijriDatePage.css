@@ -92,7 +92,6 @@
   opacity: 0.85;
 }
 
-/* The two choices set in from the screen's sides, as the card is. */
 .HijriDatePage__boundary {
   margin: 0 16px;
   padding: 10px 0;
@@ -125,6 +124,7 @@
   margin: 0;
 }
 
+/* The two choices set in from the screen's sides, as the card is. */
 .HijriDatePage__segment {
   margin: 0 16px 16px;
   width: auto;
