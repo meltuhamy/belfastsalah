@@ -42,11 +42,24 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
-      pull-requests: read # whether the branch's pull request is ready
+      contents: read
+      pull-requests: read # whether the branch's pull request is ready, and its files
     outputs:
-      native: ${{ steps.plan.outputs.native }}
+      ios: ${{ steps.plan.outputs.ios }}
+      android_tests: ${{ steps.plan.outputs.android_tests }}
       sha: ${{ steps.plan.outputs.sha }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/ci
+
+      # Two questions. Is the work ready for iOS: a pull request ready for
+      # review, or labelled ci:full, or a release branch? And does it change
+      # anything the native tests can see (scripts/ci/touches.mjs)? Android's
+      # widget tests run on the second alone, iOS on both. ci:full, release
+      # branches and a run by hand run everything, whatever changed; so does
+      # a push with no pull request yet, which has no base to compare.
       - name: Plan
         id: plan
         env:
@@ -59,43 +72,70 @@ jobs:
           DRAFT: ${{ github.event.pull_request.draft }}
           HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
-          native=false hint=
+          ready=false all=false hint='' pr=''
           if [ "$WORKFLOW" != CI ]; then
             # Inside release.yml or ci-fork.yml, which name themselves here.
-            native=true why="called by $WORKFLOW"
+            ready=true all=true why="called by $WORKFLOW"
           elif [ "$EVENT" = workflow_dispatch ]; then
-            native=true why="run by hand"
+            ready=true all=true why="run by hand"
           elif [ "$GITHUB_REF" = refs/heads/master ] || [[ "$GITHUB_REF" == refs/heads/release/* ]]; then
-            native=true why="a release branch"
+            ready=true all=true why="a release branch"
           elif [ "$EVENT" = pull_request ]; then
+            pr="$PR_NUMBER"
             if [ "$HEAD_REPO" != "$GITHUB_REPOSITORY" ]; then
-              why="a fork's pull request, which ci-fork.yml runs"
+              why="a fork's pull request, which ci-fork.yml runs" pr=''
             elif [ "$ACTION" = labeled ]; then
-              if [ "$LABEL" = ci:full ]; then native=true why="labelled ci:full"; else why="labelled $LABEL"; fi
-            elif [ "$DRAFT" = false ]; then
-              native=true why="the pull request is ready for review"
+              if [ "$LABEL" = ci:full ]; then ready=true all=true why="labelled ci:full"; else why="labelled $LABEL"; fi
             elif jq -e 'index("ci:full")' <<<"$LABELS" >/dev/null; then
-              native=true why="the pull request is labelled ci:full"
+              ready=true all=true why="the pull request is labelled ci:full"
+            elif [ "$DRAFT" = false ]; then
+              ready=true why="the pull request is ready for review"
             else
               why="the pull request is a draft" hint=true
             fi
           else
-            ready="$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&head=$GITHUB_REPOSITORY_OWNER:$GITHUB_REF_NAME" \
-              --jq '[.[] | select(.draft == false or any(.labels[]; .name == "ci:full"))] | length')"
-            if [ "$ready" -gt 0 ]; then
-              native=true why="the branch's pull request is ready or labelled ci:full"
+            prs="$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&head=$GITHUB_REPOSITORY_OWNER:$GITHUB_REF_NAME" \
+              --jq '[.[] | {number, ready: (.draft == false), full: any(.labels[]; .name == "ci:full")}]')"
+            pr="$(jq -r '.[0].number // empty' <<<"$prs")"
+            if jq -e 'any(.full)' <<<"$prs" >/dev/null; then
+              ready=true all=true why="the branch's pull request is labelled ci:full"
+            elif jq -e 'any(.ready)' <<<"$prs" >/dev/null; then
+              ready=true why="the branch's pull request is ready for review"
+            elif [ -z "$pr" ]; then
+              all=true why="no pull request for this branch yet" hint=true
             else
-              why="no pull request for this branch is ready for review" hint=true
+              why="the branch's pull request is a draft" hint=true
             fi
           fi
-          if [ "$native" = true ]; then
-            echo "iOS runs: $why." >> "$GITHUB_STEP_SUMMARY"
+
+          if [ "$all" = true ] || [ -z "$pr" ]; then
+            android=true ios=true
           else
-            echo "iOS is skipped: $why.${hint:+ Mark the pull request ready for review, or label it ci:full, to run it.}" >> "$GITHUB_STEP_SUMMARY"
+            eval "$(node scripts/ci/touches.mjs "$pr")"
           fi
-          echo "native=$native" >> "$GITHUB_OUTPUT"
-          echo "sha=${HEAD_SHA:-$GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+
+          {
+            if [ "$android" = true ]; then
+              echo "Android's widget tests run."
+            else
+              echo "Android's widget tests are skipped: the pull request changes nothing they read. The APK is still built."
+            fi
+            if [ "$ready" = true ] && [ "$ios" = true ]; then
+              echo "iOS runs: $why."
+            elif [ "$ready" = true ]; then
+              echo "iOS is skipped: the pull request changes nothing iOS reads."
+            else
+              echo "iOS is skipped: $why.${hint:+ Mark the pull request ready for review, or label it ci:full, to run it.}"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          [ "$ready" = true ] && [ "$ios" = true ] && run_ios=true || run_ios=false
+          {
+            echo "android_tests=$android"
+            echo "ios=$run_ios"
+            echo "sha=${HEAD_SHA:-$GITHUB_SHA}"
+          } >> "$GITHUB_OUTPUT"
 
   workflows:
     name: Workflows
@@ -254,6 +294,7 @@ jobs:
 
   android:
     name: Android debug build
+    needs: plan
     # Not on a pull request's own runs, which are for iOS alone; the push
     # has already run this.
     if: github.event_name != 'pull_request' || github.workflow != 'CI'
@@ -307,12 +348,20 @@ jobs:
         working-directory: android
         env:
           RECORDING: ${{ contains(github.event.head_commit.message, '[record screenshots]') && github.ref != 'refs/heads/master' && !startsWith(github.ref, 'refs/heads/release/') }}
+          TESTS: ${{ needs.plan.outputs.android_tests }}
         run: |
-          tests=verifyRoborazziDebug
-          if [ "$RECORDING" = "true" ] || [ ! -d app/src/test/screenshots ]; then
-            tests=testDebugUnitTest
+          # The APK always: it carries the web app. The tests and the release
+          # bundle only when the change reaches them (the Plan job).
+          tasks=(assembleDebug)
+          if [ "$TESTS" = true ]; then
+            if [ "$RECORDING" = "true" ] || [ ! -d app/src/test/screenshots ]; then
+              tasks+=(testDebugUnitTest)
+            else
+              tasks+=(verifyRoborazziDebug)
+            fi
+            tasks+=(bundleRelease)
           fi
-          ./gradlew assembleDebug "$tests" bundleRelease --no-daemon
+          ./gradlew "${tasks[@]}" --no-daemon
 
       # What a failure looks like: the test report, and for a screenshot that
       # changed, the new image and a diff against the reference.
@@ -334,7 +383,7 @@ jobs:
   ios:
     name: iOS build and widget tests
     needs: plan
-    if: needs.plan.outputs.native == 'true'
+    if: needs.plan.outputs.ios == 'true'
     # macOS runners are free and unmetered on public repositories.
     runs-on: macos-26
     timeout-minutes: 60

@@ -9,8 +9,8 @@ name: Android device tests
 # adds the tile through its own dialog (LauncherPinTest).
 #
 # An emulator adds several minutes, so this runs nightly and on pull requests
-# that are ready for review or labelled ci:full - not on drafts, as ci.yml's
-# iOS job (MEL-424).
+# that are ready for review and change something Android's tests read, or
+# that are labelled ci:full - not on drafts, as ci.yml's iOS job (MEL-424).
 
 on:
   pull_request:
@@ -28,14 +28,48 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # A ready pull request runs the emulator only if it changes something the
+  # widgets' tests can see (scripts/ci/touches.mjs, as ci.yml's Plan job).
+  # ci:full, the nightly run and a run by hand always run it.
+  changes:
+    name: Android changes
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.action != 'labeled' &&
+      !github.event.pull_request.draft &&
+      !contains(github.event.pull_request.labels.*.name, 'ci:full')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read # the pull request's files
+    outputs:
+      android: ${{ steps.touches.outputs.android }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/ci
+      - id: touches
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          node scripts/ci/touches.mjs "$PR_NUMBER" >> "$GITHUB_OUTPUT"
+          if grep -q '^android=false' "$GITHUB_OUTPUT"; then
+            echo "Skipped: the pull request changes nothing the widgets' tests read." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
   device:
     name: Widgets on an emulator
+    needs: changes
     if: >-
-      github.event_name != 'pull_request' ||
-      (github.event.action == 'labeled' && github.event.label.name == 'ci:full') ||
-      (github.event.action != 'labeled' &&
-       (!github.event.pull_request.draft ||
-        contains(github.event.pull_request.labels.*.name, 'ci:full')))
+      !cancelled() && (
+        github.event_name != 'pull_request' ||
+        (github.event.action == 'labeled' && github.event.label.name == 'ci:full') ||
+        contains(github.event.pull_request.labels.*.name, 'ci:full') ||
+        needs.changes.outputs.android == 'true' ||
+        needs.changes.result == 'failure')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:

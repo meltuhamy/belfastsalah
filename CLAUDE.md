@@ -201,7 +201,7 @@ The home screen widgets are native (Kotlin, in `android/app/src/main/java/.../wi
 and have three layers of tests of their own. None of them run in this sandbox —
 Gradle cannot reach Google's Maven here — so CI is the only place they run.
 
-1. **JVM, every push** (`android/app/src/test`, the Android job in `ci.yml`).
+1. **JVM, every push that changes Android** (`android/app/src/test`, the Android job in `ci.yml`).
    Robolectric with native graphics renders each widget the way a launcher
    does: `WidgetRenderer`'s RemoteViews, applied into real Views.
    - `WidgetRenderTest` — what each widget shows: the highlight, the countdown
@@ -213,7 +213,7 @@ Gradle cannot reach Google's Maven here — so CI is the only place they run.
      its Isha row on its first run.
    - `WidgetScreenshotTest` — Roborazzi images compared against the
      references in `android/app/src/test/screenshots`.
-2. **Emulator, ready pull requests and nightly** (`android/app/src/androidTest`,
+2. **Emulator, ready pull requests that change Android, and nightly** (`android/app/src/androidTest`,
    `android-device-tests.yml`). `HostedWidgetTest` is its own widget host,
    granted binding with `appwidget grantbind`: the system accepts all five
    widgets, binding runs the provider, a resize reaches
@@ -346,19 +346,30 @@ The targets were added by `scripts/ios/add-widget-targets.rb`.
 
 ## CI and pull requests
 
-`ci.yml` runs on every push, but iOS - the slowest job by far, and the one a
-work-in-progress push needs least - only once there is something to finish
-(MEL-424). Its Plan job decides, and says why in the run's summary.
+`ci.yml` runs on every push, but the native tests only when they can tell
+something (MEL-424): iOS - the slowest job by far - once there is something
+to finish, and both phones' tests only when the pull request changes what
+they read. Its Plan job decides, and says why in the run's summary.
 
 - **A draft pull request gets the fast lane**: lint, typecheck, unit tests in
-  every zone, the browser tests, and the Android build with its widget tests
-  and the APK. About five minutes.
-- **Everything runs** - iOS in `ci.yml`, and `android-device-tests.yml` - on a
-  pull request that is ready for review or labelled `ci:full`, on
-  `release/*`, on master (inside `release.yml`) and when run by hand.
-  Marking a pull request ready, or labelling it, is not a push, so `ci.yml`
-  also runs on those `pull_request` events, doing iOS alone. The label is
-  for a draft that touches native code and wants the full check early.
+  every zone, the browser tests, and the APK, with Android's widget tests if
+  the pull request changes anything they read. A few minutes.
+- **What the native tests read** is `scripts/ci/touches.mjs`: `android/` or
+  `ios/`, the payload and sky fixtures (`fixtures/`, which is how a
+  TypeScript change to what the widgets are given reaches them), the
+  packages, `capacitor.config.ts`, and the CI that runs them. It is the
+  pull request's whole diff against its base, not the last push. A change
+  to the widgets' TypeScript that does not change a fixture does not reach
+  the native tests - which is why the fixture tests fail when a fixture is
+  out of date.
+- **iOS and the emulator tests** (`android-device-tests.yml`) run on a pull
+  request that is ready for review and changes what they read. Marking a
+  pull request ready, or labelling it, is not a push, so `ci.yml` also runs
+  on those `pull_request` events, doing iOS alone.
+- **Everything runs, whatever changed,** with the `ci:full` label, on
+  `release/*`, on master (inside `release.yml`), when run by hand, and on a
+  push with no pull request yet, which has no base to compare. The label is
+  for a draft that wants the full check early, or a change the paths miss.
 - **Open pull requests as drafts, and mark them ready when the work is
   done.** Ready means finished: iOS has to pass before a merge, and merging
   ships to testers.
