@@ -112,4 +112,16 @@ describe("side by side", () => {
     expect(tally(quiz).sizes.reduce((n, r) => n + r.of, 0)).toBe(20);
     expect(sanitizeQuiz(JSON.parse(JSON.stringify(quiz)))).toEqual(quiz);
   });
+
+  it("goes back from the results to the short last screen whole", () => {
+    let quiz = startSideBySide(quizOptions(), 1, 5);
+    if (quiz.phase === "setup") throw new Error("not started");
+    const last = quiz.queue.slice(14);
+    quiz = nextScreen(nextScreen(nextScreen(quiz)));
+    expect(quiz.phase).toBe("results");
+    quiz = back(quiz);
+    expect(onScreen(quiz)).toEqual(last);
+    quiz = back(quiz);
+    expect(quiz.phase === "playing" && quiz.index).toBe(7);
+  });
 });

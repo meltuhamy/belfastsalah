@@ -41,7 +41,10 @@ const PageTitle: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     observer.observe(outer);
     observer.observe(words);
     return () => observer.disconnect();
-  }, [children]);
+    // Once: the observer watches the probe, which resizes when the words
+    // change. Keyed on `children`, a title built from parts is a new array
+    // every render, and the once-a-second tick rebuilt the observer.
+  }, []);
 
   return (
     <IonTitle>

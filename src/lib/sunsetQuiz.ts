@@ -138,7 +138,10 @@ export function answer(state: QuizState, yes: boolean): QuizState {
 /** Back to the option before, its answer kept until it is answered again. */
 export function back(state: QuizState): QuizState {
   if (state.phase === "setup" || state.index === 0) return state;
-  return { ...state, phase: "playing", index: Math.max(0, state.index - (state.per ?? 1)) };
+  // To the start of the screen before: the last screen can be short, so
+  // `index` after it need not be a multiple of `per`.
+  const per = state.per ?? 1;
+  return { ...state, phase: "playing", index: Math.max(0, Math.floor((state.index - 1) / per) * per) };
 }
 
 /** The yeses, in the order they were shown. */

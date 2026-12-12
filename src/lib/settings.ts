@@ -51,7 +51,8 @@ export type AppSettings = {
   hijriAdjustment: number;
   // How big the sun is drawn at each of Shuruq, Duhr, Asr and Maghrib, 1 being
   // its usual size: a prototype, set from the day card preview (MEL-405).
-  // Missing in older settings, which reads as 1 everywhere.
+  // Missing in older settings, which reads as DEFAULT_SUN_SIZE, huge at the
+  // horizon, as a new install gets.
   sunSize: SunSize;
   // How Sea's sun sets: kept above the sea, then sinking over the last
   // `seconds` before Maghrib (sunSink.ts, MEL-405). A prototype; missing

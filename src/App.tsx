@@ -358,9 +358,10 @@ const App: React.FC = () => {
   // the payload's skyStyle is whether they draw Sea (MEL-377). And the Hijri
   // settings: the payload carries each row's Hijri date, worked out from
   // them, and Show dates for "Match the app" (MEL-394). And the sun size
-  // prototype, which the payload carries (MEL-405): by value, so saving the
-  // same size again does not redraw them.
+  // prototype and the sunset, which the payload carries (MEL-405): by value,
+  // so saving the same ones again does not redraw them.
   const sunSizeKey = JSON.stringify(settings?.sunSize);
+  const sunSinkKey = JSON.stringify(settings?.sunSink);
   useEffect(() => {
     refreshWidgets(settings, undefined, uses24Hour);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -376,6 +377,7 @@ const App: React.FC = () => {
     settings?.hijriDayStart,
     settings?.hijriAdjustment,
     sunSizeKey,
+    sunSinkKey,
   ]);
 
   useEffect(() => {

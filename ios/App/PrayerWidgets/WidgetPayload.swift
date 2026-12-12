@@ -277,6 +277,12 @@ struct WidgetPayload: Codable, Equatable {
     static let sunStep: TimeInterval = 60
 
     /**
+     * The shortest step: a short sink is stepped no finer than this, since
+     * every Sea entry carries a picture and a timeline holds few of them.
+     */
+    static let sunStepMin: TimeInterval = 15
+
+    /**
      * The next moment Sea's disc wants an entry for its own sake (MEL-405):
      * a step at a time through the rise after Shuruq and the sink before
      * Maghrib, which the sky's quarter-hour entries would otherwise miss.
@@ -289,7 +295,7 @@ struct WidgetPayload: Codable, Equatable {
         else { return nil }
         let t = now.timeIntervalSince1970
         let span = sink.seconds
-        let step = min(WidgetPayload.sunStep, max(1, span / 5))
+        let step = min(WidgetPayload.sunStep, max(WidgetPayload.sunStepMin, span / 5))
         let shuruq = Double(times.shuruq) / 1000, maghrib = Double(times.maghrib) / 1000
         let next = [(shuruq, shuruq + span), (maghrib - span, maghrib)].compactMap { from, to -> Double? in
             if t < from { return from }
@@ -438,6 +444,22 @@ struct WidgetSunSize: Codable, Equatable {
     var duhr: Double = 1
     var asr: Double = 1
     var maghrib: Double = 1
+
+    init(shuruq: Double = 1, duhr: Double = 1, asr: Double = 1, maghrib: Double = 1) {
+        self.shuruq = shuruq
+        self.duhr = duhr
+        self.asr = asr
+        self.maghrib = maghrib
+    }
+
+    /** A missing prayer reads as 1, as in TypeScript and Kotlin. */
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        shuruq = try c.decodeIfPresent(Double.self, forKey: .shuruq) ?? 1
+        duhr = try c.decodeIfPresent(Double.self, forKey: .duhr) ?? 1
+        asr = try c.decodeIfPresent(Double.self, forKey: .asr) ?? 1
+        maghrib = try c.decodeIfPresent(Double.self, forKey: .maghrib) ?? 1
+    }
 
     /** Each scale kept to the app's own range, 0.5 to 4. */
     var clamped: WidgetSunSize {

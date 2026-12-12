@@ -243,7 +243,7 @@ data class WidgetPayload(
         val sink = sunSink ?: return null
         val times = skyTimesAt(nowMillis) ?: return null
         val span = (sink.seconds * 1000).toLong()
-        val step = min(SUN_STEP_MILLIS, max(1_000L, span / 5))
+        val step = min(SUN_STEP_MILLIS, max(SUN_STEP_MIN_MILLIS, span / 5))
         return listOf(times.shuruq to times.shuruq + span, times.maghrib - span to times.maghrib)
             .mapNotNull { (from, to) ->
                 when {
@@ -270,6 +270,12 @@ data class WidgetPayload(
     companion object {
         /** How often Sea's disc is redrawn while it rises or sinks. */
         const val SUN_STEP_MILLIS = 60_000L
+
+        /**
+         * The shortest step: a short sink is stepped no finer than this, since
+         * every Sea redraw costs a shader pass per box.
+         */
+        const val SUN_STEP_MIN_MILLIS = 15_000L
 
         /** A day's sky points: SKY_PHASES in src/lib/sky.ts. */
         const val SKY_POINTS = 10
