@@ -326,8 +326,10 @@ like Android's they cannot run in this sandbox:
   `fixtures/widget-payload/*.json`, which `src/lib/widgetPayload.fixture.test.ts`
   writes with the real `buildWidgetPayload` and fails on when they are out of
   date (`UPDATE_FIXTURES=1 npx vitest run widgetPayload.fixture`). A change to
-  the payload therefore reaches the Swift tests as a changed file. CI runs
-  them in three more zones.
+  the payload therefore reaches the Swift tests as a changed file. Both
+  run again in three more zones in the same run: a subclass per zone at the
+  foot of each file sets the zone in `setUp` (`useTimeZone`, Support.swift).
+  A new test there runs in every zone by itself.
 - `AppGroupTests` runs inside the app and checks it is entitled to the group.
 - `WidgetFitTests` is `WidgetFitTest`'s counterpart: `fitProbe` records each
   text's given and natural width, at the Pro Max and SE sizes.

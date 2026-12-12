@@ -55,9 +55,9 @@ export async function completeSetup(
   });
   await page.goto(`/?${link}`);
   await expect(page.locator(PRAYER_STRIP)).toBeVisible();
-  // Settings are written through a 500ms debounce: wait until they are
-  // stored, so a spec that navigates away straight after does not land on
-  // setup again.
+  // Settings from a link are written at once, but asynchronously: wait
+  // until they are stored, so a spec that navigates away straight after
+  // does not land on setup again.
   await expect
     .poll(() => page.evaluate(() => localStorage.getItem("CapacitorStorage.settings")))
     .not.toBeNull();

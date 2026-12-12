@@ -282,6 +282,16 @@ jobs:
       #   not an APK, and that is a different Gradle task with its own way of
       #   failing, so a broken release build surfaces on an ordinary push
       #   rather than on the merge that was meant to ship it.
+      # Gradle's build cache (org.gradle.caching): the last run's task
+      # outputs, so unchanged modules and tests come from it. setup-java's
+      # own cache is saved only when the build files change, so it would
+      # keep the first run's outputs for good; this one is saved every run.
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~/.gradle/caches/build-cache-1
+          key: gradle-build-cache-${{ runner.os }}-${{ github.sha }}
+          restore-keys: gradle-build-cache-${{ runner.os }}-
+
       - name: Build and test
         working-directory: android
         env:
@@ -390,26 +400,6 @@ jobs:
             -resultBundlePath "$RUNNER_TEMP/PrayerWidgetsTests.xcresult" \
             -xcconfig AdHocSigning.xcconfig \
             "${skip[@]}"
-
-      # The logic again in zones far from London. Nothing on the native side
-      # should do calendar arithmetic, and this is what would catch it if it
-      # started to - as test:zones does for the TypeScript.
-      - name: Widget logic in other time zones
-        working-directory: ios/App
-        env:
-          UDID: ${{ steps.sim.outputs.udid }}
-        run: |
-          for zone in Pacific/Auckland America/Los_Angeles Asia/Dubai; do
-            echo "--- TZ=$zone ---"
-            TEST_RUNNER_TZ="$zone" xcodebuild test-without-building \
-              -project App.xcodeproj \
-              -scheme PrayerWidgetsTests \
-              -destination "id=$UDID" \
-              -derivedDataPath build \
-              -only-testing:PrayerWidgetsTests/WidgetPayloadTests \
-              -only-testing:PrayerWidgetsTests/PrayerTimelineTests \
-              -xcconfig AdHocSigning.xcconfig
-          done
 
       # What a failure looks like: the result bundle, and for a snapshot that
       # changed, the new image beside the reference.

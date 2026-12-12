@@ -171,6 +171,10 @@ export type SaveOptions = {
   // A change that announces itself, like the keep-awake toggle, skips the
   // "Your settings have been saved" toast so two toasts do not stack.
   quiet?: boolean;
+  // Written at once rather than after the debounce: settings that arrive
+  // whole, set up from a link, where nothing else is coming to batch with
+  // and a link opened and closed straight away would otherwise be lost.
+  now?: boolean;
 };
 
 async function saveSettingsToStorage(
@@ -193,6 +197,10 @@ export async function saveSettings(
   options: SaveOptions = {}
 ) {
   settingsCache = appSettings;
+  if (options.now) {
+    saveSettingsToStorageDebounced.cancel();
+    return saveSettingsToStorage(appSettings, options);
+  }
   return saveSettingsToStorageDebounced(appSettings, options);
 }
 
