@@ -62,6 +62,8 @@
   width: 0;
   height: 0;
   mix-blend-mode: screen;
+  /* As big as the disc is drawn (MEL-405): --sun-size, set each frame. */
+  transform: scale(var(--sun-size, 1));
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -36,6 +36,8 @@ export const MASK_FADE_MS = 500;
 /** The atmosphere's inputs: what pass 0 is drawn from, about once a minute. */
 export type SkyScene = {
   sun: ShownSun;
+  /** The height the sun's glow is centred at, if not the sun's: the disc's, squeezed under the words (MEL-405). */
+  glowEl?: number;
   bearing: number;
   exposure: number;
   fajrAge: number;
@@ -44,8 +46,11 @@ export type SkyScene = {
   horizon: number;
 };
 
-/** Where the card faces and where the disc is, this frame. */
-export type SkyView = { discEl: number; az: number; bearing: number };
+/**
+ * Where the card faces and where the disc is, this frame, and the disc's
+ * angular radius (the sun size prototype, MEL-405; SKY_LOOK's when absent).
+ */
+export type SkyView = { discEl: number; az: number; bearing: number; sunR?: number };
 
 function direction(el: number, az: number, out: Vector3): Vector3 {
   const e = el * RAD;
@@ -122,9 +127,11 @@ export class RealSkyRenderer {
     uRes: { value: new Vector2() },
     uSkyScale: { value: SKY_SCALE },
     uSun: { value: new Vector3() },
+    uGlow: { value: new Vector3() },
     uDisc: { value: new Vector3() },
     uAzC: { value: 0 },
     uDegPx: { value: 1 },
+    uSeaDegPx: { value: 1 },
     uHorizon: { value: 0 },
     uExposure: { value: 1 },
     uSunR: { value: SKY_LOOK.sunRadius as number },
@@ -301,6 +308,7 @@ export class RealSkyRenderer {
     const scene = this.current!;
     u.uRes.value.set(w, h);
     u.uDegPx.value = SKY_LOOK.fieldOfView / w;
+    u.uSeaDegPx.value = u.uDegPx.value;
     u.uHorizon.value = scene.horizon * cssScale;
   }
 
@@ -310,7 +318,7 @@ export class RealSkyRenderer {
     const u = this.uniforms;
     const horizon = scene.horizon * scale;
     const key = [
-      scene.sun.el, scene.sun.az, scene.bearing, scene.exposure, horizon, w, h,
+      scene.sun.el, scene.glowEl, scene.sun.az, scene.bearing, scene.exposure, horizon, w, h,
       scene.fajrAge.toFixed(2), scene.dusk.toFixed(4), this.skyScale,
     ].join("|");
     if (key === this.skyKey) return;
@@ -331,6 +339,7 @@ export class RealSkyRenderer {
     this.sized(w, h, scale);
     u.uSkyScale.value = this.skyScale;
     direction(scene.sun.el, scene.sun.az, u.uSun.value);
+    direction(scene.glowEl ?? scene.sun.el, scene.sun.az, u.uGlow.value);
     u.uAzC.value = scene.bearing;
     u.uExposure.value = scene.exposure;
     u.uFajrAge.value = scene.fajrAge;
@@ -367,6 +376,7 @@ export class RealSkyRenderer {
     u.uSkyFade.value = this.fadeMs > 0 ? ease((now - this.skyFadeFrom) / this.fadeMs) : 1;
     u.uAzC.value = view.bearing;
     direction(view.discEl, view.az, u.uDisc.value);
+    u.uSunR.value = view.sunR ?? SKY_LOOK.sunRadius;
     u.uExposure.value = scene.exposure;
     u.uMask.value = this.mask;
     u.uMaskPrev.value = this.maskPrev;

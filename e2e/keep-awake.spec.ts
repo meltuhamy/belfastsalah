@@ -284,7 +284,7 @@ async function setTextSize(page: Page, scale: number) {
 
 /** Whether every word of the toolbar's title is on one line. */
 async function titleIsWhole(page: Page) {
-  return page.locator(".PageTitle").first().evaluate((el) => {
+  return page.locator(".PageTitle__text").first().evaluate((el) => {
     const range = document.createRange();
     const text = el.firstChild!;
     let offset = 0;
@@ -346,7 +346,9 @@ test("at a large text size the open pill lies over the title, never squeezing it
   const state = await pillState(page);
   expect(state.tinted).toBe(true);
   expect(state.width).toBeCloseTo(state.height, 0);
-  expect(state.width).toBeGreaterThan(50);
+  // 24px at the default, and at most 1.2x that (text-size.css): 28.8 + 12.
+  expect(state.width).toBeGreaterThan(38);
+  expect(state.width).toBeLessThan(42);
   await expect.poll(async () => (await wakeLock(page)).held).toBe(1);
 });
 

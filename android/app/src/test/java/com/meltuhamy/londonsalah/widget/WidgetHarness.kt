@@ -49,6 +49,12 @@ object WidgetHarness {
     val SAMSUNG_COMPACT = 374 to 105
 
     /**
+     * The tall widget as a 2 x 4 on the same phone, read off a screenshot of
+     * its home screen (MEL-405): there its rows spread apart.
+     */
+    val SAMSUNG_TALL = 183 to 452
+
+    /**
      * The Pixel launcher's 4 x 2 and 4 x 1 on a Pixel 9 Pro XL (Android 16),
      * upright and turned, as it reports them in OPTION_APPWIDGET_SIZES. Each
      * is drawn for separately (WidgetBoxes): grown upright, not turned.
@@ -85,7 +91,7 @@ object WidgetHarness {
             295 to 139, 390 to 139, SAMSUNG_WIDE, 374 to 330, 330 to 200,
             PIXEL_XL_WIDE, PIXEL_XL_WIDE_TURNED
         ),
-        WidgetKind.TALL to listOf(138 to 225)
+        WidgetKind.TALL to listOf(138 to 225, 196 to 369, 196 to 492, SAMSUNG_TALL)
     )
 
     /** Where each widget is drawn for the screenshots: its size on that phone. */

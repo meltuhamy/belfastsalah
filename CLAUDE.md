@@ -386,7 +386,11 @@ Text follows the phone's text size (MEL-105) through one number,
   either, MEL-359), the month screen's table scrolls sideways. Measure content widths, which the
   layout chosen does not change, or it flips back and forth. Settings' selects
   put their label above their value from 1.3 (`useLargeText`, `text-large` on
-  `<html>`), and the toolbar titles wrap (`PageTitle`).
+  `<html>`). Toolbar titles never wrap (`PageTitle`): they grow to 28px,
+  then shrink to the room the toolbar leaves, measured against a probe of
+  the same words, and only then end in an ellipsis; "Prayer Times" broke
+  over four lines at 2x on a 308dp phone. The toolbar's icons, the lantern
+  and the cog, stop growing at 1.2x (`theme/text-size.css`).
 - **Widgets have caps of their own**, the largest size at which nothing is
   cut off: `WidgetTextScale` on Android (written in dp, so the launcher does
   not scale them again; `WidgetFontScaleTest` runs the fit check at 2x) and
@@ -752,6 +756,89 @@ was built from - `__APP_COMMIT__`, defined in `vite.config.ts` from
   seconds per second).
 - e2e: `e2e/debug-mode.spec.ts`. Ionic keeps the home page, and its card,
   in the DOM behind the preview, so the spec tells the two cards apart.
+- **Sun size** (MEL-405, a prototype): the preview's last controls, presets
+  and a slider for each of Shuruq, Duhr, Asr and Maghrib. Unlike the rest of
+  the screen it is saved, as `settings.sunSize`, so Home and the widgets draw
+  it too; `?sun=<preset>` on a link shows a preset on the preview alone.
+  The default is Huge at the horizon (`DEFAULT_SUN_SIZE`, 3x rising and
+  setting, 2x through the day) with the 5-minute plunge
+  (`DEFAULT_SUN_SINK`); Normal is the size it always was, and only it is
+  left out of the payload (`isNormalSunSize`). The widget fixtures, both
+  phones', carry the default, so the Sea references show the huge sun.
+  `src/lib/sunSize.ts` eases between the prayers (`sunScaleAt`). It is
+  Sea's alone: the Sky theme's sun, card and widgets, keeps its size. Sea
+  scales the disc's
+  angular radius (`sunRadiusFor`) and places it (`discElFor`) so that at
+  every size its upper edge breaks the horizon the second Shuruq comes in
+  and has gone the second Maghrib does - a big sun just rises and sets more
+  slowly. The shader's glint and glare follow the radius, and the glare
+  only shows as far as the disc is up, so nothing of the sun is left in the
+  sky after Maghrib. The payload carries `sunSize` only when it is not 1 everywhere,
+  and the widgets port the easing (`WidgetSunSize` on both phones) into
+  Sea's `SkyMoment.sunRadius`. `e2e/sun-size.spec.ts`.
+- **Sunset on Sea** (MEL-405, a prototype, `src/lib/sunSink.ts`): under the
+  sun size, how the disc sets - kept wholly above the sea through the
+  afternoon (`maghribLift`, growing as the square of the time from Duhr so
+  the disc never goes back up), then sinking over the last 10 s to 5 min
+  (default 5 min, plunge), smooth, steady, plunge or linger, gone the second Maghrib
+  comes in. Saved as `settings.sunSink`; `?sink=60&ease=plunge` (or
+  `sink=off`) on a link. With a sink set, Shuruq mirrors it (`shuruqRise`):
+  the disc breaks the horizon on time and eases up over the same length -
+  a quarter of the way in the first minute, half a smoothstep and half an
+  ease-out - rather than leaping clear in the first minute, and keeps
+  its lift until Duhr - given back any sooner it outpaced the sun near noon
+  and a big disc crept back down. The widgets place the disc the same way
+  (the payload's `sunSink`, written whenever the sink is on;
+  `WidgetSunSink` and `RealSky.discElFor` on both phones, held to
+  `fixtures/real-sky/sink.json`) and, since they cannot animate, are
+  redrawn a minute at a time through the rise and the sink: Android's sky
+  tick becomes an exact non-waking alarm then (`sunStepAfter`), and iOS
+  adds an entry a minute (`sunStep(after:)`). Without them the huge disc
+  had gone under a minute before Maghrib on the widgets while the card
+  still showed it whole, and leapt clear at Shuruq.
+- **The disc's arc is squeezed under a ceiling** (`ceilingFor`,
+  `underCeiling`, every size): `SUN_CEILING` (0.75) of the card's sky, from
+  the horizon to its top, so the sun's path is a function of the time and
+  the card's size alone. Below a knee a couple of degrees over its radius
+  the disc is where it always was, so Shuruq and Maghrib do not move; above
+  it the arc is compressed towards the ceiling, never reaching it. The
+  disc passes behind the words at noon on a phone, on purpose. Ceilings
+  measured from the words came first - a hard cap that ran the disc flat
+  and pinned it, then the lowest word's foot - and held the sun too low and
+  jumped whenever the text changed. The sky is lit from the real sun, but
+  its glow is centred on the squeezed disc (`glowEl`, the shader's `uGlow`,
+  worked out at the sky's minute so the atmosphere still redraws once a
+  minute): the sun moved down whole turned the morning sky to sunset, and
+  left alone the glow was a second sun. The Sea widgets squeeze the same
+  way, under `SUN_CEILING` of each box's own sky, horizon to top
+  (`RealSky.inBox` on both phones, applied per box before either painter
+  or the shader), and centre their glow on the disc likewise
+  (`SkyMoment.squeeze`): a widget's sky is a few degrees to a few tens,
+  so the true arc left it by mid-morning. `underCeiling` is ported, held
+  to `fixtures/real-sky/ceiling.json`.
+  On a link, `?ceiling=0.6` tries another share and `?squeeze=off` draws
+  the true arc. The canvas writes the disc's height to `data-disc` every
+  frame; `sun-glide.spec.ts` (real clock: a pinned one stops the frame
+  loop) plays Duhr at ten minutes a second and fails on a step.
+- **The disc is round on the card** (`sunLight` in the shader): its edge and
+  glare are measured in the card's own degrees, laid straight by pixels, not
+  as an angle in the sky, which the card draws 1/cos(height) wider than tall
+  - a high disc came out squashed flat.
+- **Sunset quiz** (`/settings/debug/sunset-quiz`, `SunsetQuizPage`,
+  logic in `src/lib/sunsetQuiz.ts`): every Maghrib size crossed with every
+  way of sinking, each over 5 minutes, played unnamed and shuffled on the day
+  card on a Ramadan evening (25 February 2027). Side by side by default:
+  every card on one clock, lettered, a tap keeping one, at most
+  `MAX_SIDE_BY_SIDE` (8) a screen since each Sea sky is a WebGL context of its
+  own. It is made for a desktop: each card is a 390px column, laid out as
+  on a phone, never zoomed or scaled - the card measures itself partly with
+  `getBoundingClientRect`, and under a zoom its horizon and sun landed in
+  the wrong places. Or one at a time,
+  answered yes or no. What is kept is a shortlist that can be quizzed again;
+  "Use this" saves the pick.
+  The quiz is kept in localStorage (`sunsetQuiz.state`), so a reload carries
+  on. `usePreviewTimes` (src/lib) is shared with the day card preview.
+  `e2e/sunset-quiz.spec.ts`.
 
 ## Prayer reminders
 
@@ -998,23 +1085,67 @@ draws the real sky and its sea when the app is on `skyV2`.
   60-400ms a box after that on the emulator's software GPU. No GLES 3, or the
   JVM tests' stubbed GL, falls back to the CPU painter. `SeaGlWidgetTest`
   (a device test) checks the shader drew it, at five fixed moments.
-- **iOS, and Android's fallback, paint it on the CPU** (`SeaPainter.kt`,
+- **iOS draws it with the same shader in Metal** (`SeaMetal.swift`): the
+  fragment shader turned into MSL by text (`scripts/widgets/real-sky-metal.mjs`,
+  written into `SeaShaderSource.swift` by the same script as the GLSL, and
+  held to it by `realSkyShader.test.ts`). The whole shader goes into a C++
+  struct, its uniforms members, and a compute kernel runs both passes; only
+  `mod`, two-argument `atan`, `pow` of a negative base and texture rows
+  differ, and those are spelled out there. It is compiled from source at
+  run time (about 0.7s, once a process), so no build machine needs Metal's
+  toolchain. Drawn at the screen's scale, disc and glare included, a few ms
+  a picture; it matched WebGL to 1/255 on four moments. Then the painter's
+  stars, the words' judgement and the view's lens flare, as on Android.
+  **WidgetKit refuses a timeline whose archive is too big** ("too large
+  timeline archive" in chronod's log: 6.3MB passed on the simulator, 11MB
+  did not), and every entry carries its picture, so a Sea timeline holds
+  only as many entries as about 6MB allows (`SeaPainter.entryLimit`: about
+  11 for a large widget at 3x) and reloads at its end. The picture cache
+  keeps four: holding a whole timeline's took the extension past 100MB.
+- **Android's fallback, and iOS's, paint it on the CPU** (`SeaPainter.kt`,
   `SeaPainter` in `SeaSky.swift`): the same single scattering, dawn, shafaq
-  and sea, at most 96 pixels wide and scaled up, with the card's bloom and
-  the painter's stars over it (the GL picture gets the same stars: on the
-  card they are a layer of their own, not the shader's). Then the card's
-  lens flare, still, about the disc.
+  and sea. Android's works it out at most 96 pixels wide and scales it up;
+  iOS's draws every pixel at up to 2x (`maxPixels`), the atmosphere looked
+  up from a grid of directions (`SkyTable`), its pixel loop SIMD with what
+  is the same across a picture worked out once (`SeaLight`). Both add the
+  card's bloom for the disc they do not draw, and the painter's stars over
+  it (the GL and Metal pictures get the same stars: on the card they are a
+  layer of their own, not the shader's).
+- **Sea's lens flare is its own** (`SeaFlare.kt`, `SeaLensFlare` in
+  `PrayerWidgetView.swift`), drawn after the words are judged, over the
+  give-way: fewer, blurred ghosts sized from the widget, and on the GL and
+  Metal pictures the disc's core again, solid white with a short soft
+  edge that warms low down, above the horizon only. No glow about the sun: tried,
+  it looked fake. The give-way darkens
+  the whole sky, and left under it the disc was a flat grey. Sky's flare
+  (`SkyPainter`, `LensFlare`) is unchanged.
 - **One geometry**: degrees straight by pixels, as the shader maps the card,
   the card's 130 degrees across unless that would look more than 55 degrees
   up (`RealSky.degreesPerPixel`), as the one-column widget would - over the
-  zenith and down the other side. The painters and the shader must agree,
-  or the fallback is a different sky.
+  zenith and down the other side. The sea has a scale of its own down the
+  picture (`RealSky.seaDegreesPerPixel`, the shader's `uSeaDegPx`, which the
+  card sets to `uDegPx`): never more than 25 degrees down, about what the
+  card shows. A tall widget's sea used to look nearly straight down - black
+  water by day, and a seam where the view crossed the nadir - and capping
+  the shared scale instead squeezed the sky to a white band. The painters
+  and the shader must agree, or the fallback is a different sky.
+- **On Sea the tall widget packs its rows at the foot** (`tallPackDp`, a top
+  padding on `prayer_list`): six rows of 40dp, grown with the text, and the
+  space left above them is two thirds sky, a third sea, so the horizon is
+  no longer the rows' top there. Other palettes still spread the rows.
+- **On Sea the iOS large widget is the day card** (`SeaLargeContent`): the
+  six as two rows of three on the horizon, at 34% up, with open sky above
+  for the sun. As a list over the sea, the sea took two thirds of it and
+  the sun's path on the water ran down through every row. Other palettes
+  keep the list.
 - **The horizon is the top of the prayers' row**, or each layout's
   equivalent (`WidgetRenderer.seaHorizon`, `SeaPainter.horizon(for:)`): the
   timetable's grows with the box (WidgetGrowth), the one row's runs between
   names and times, the column's is behind its last row. A RemoteViews cannot
   be measured, so `SeaHorizonTest` holds each to the laid-out widget at every
-  harness size; move a layout's row and that test says where to.
+  harness size; move a layout's row and that test says where to. It also
+  holds the tall widget's packing on Sea, at the Pixel's and the Samsung's
+  2 x 4.
 - **The words are judged on the picture drawn** (`SeaText.settle`), in two
   groups - on the sky above the horizon and on the sea below it - in one
   colour, and the sky gives way behind each group with the shader's formula

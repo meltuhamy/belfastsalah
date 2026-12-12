@@ -1,5 +1,7 @@
 package com.meltuhamy.londonsalah.widget
 
+import kotlin.math.max
+import kotlin.math.min
 import org.json.JSONException
 import org.json.JSONObject
 
@@ -156,7 +158,11 @@ data class WidgetPayload(
     /** The timetable's reference point, where Sea's sky is seen from. */
     val place: Place? = null,
     /** Settings' Show dates, which "Match the app" follows (MEL-394). */
-    val appDates: DateOrder = DateOrder.GREGORIAN_FIRST
+    val appDates: DateOrder = DateOrder.GREGORIAN_FIRST,
+    /** The sun size prototype (MEL-405); null for the usual size. */
+    val sunSize: WidgetSunSize? = null,
+    /** How Sea's sun sets and rises (MEL-405); null for the timetable's path. */
+    val sunSink: WidgetSunSink? = null
 ) {
     /** Whether the payload has any Hijri date to show. */
     val hasHijri: Boolean get() = days.any { day -> day.dates.any { it.hijri != null } }
@@ -177,19 +183,40 @@ data class WidgetPayload(
      */
     fun seaAt(nowMillis: Long): SeaScene? {
         if (skyStyle != WidgetSkyStyle.SEA || place == null || days.isEmpty()) return null
+        val sky = skyTimesAt(nowMillis) ?: return null
+        val columns = RealSky.layoutColumns()
+        val now = nowMillis.toDouble()
+        val usual = RealSky.skyMoment(now, sky, place, columns)
+        // The sun size prototype (MEL-405): a bigger or smaller disc, placed
+        // so it breaks the horizon at Shuruq and has set at Maghrib; the
+        // sky's light is the usual sun's.
+        // With a sink it is held clear of the sea and sinks before Maghrib,
+        // rising slowly after Shuruq, as the card's does.
+        val moment = if (sunSize == null && sunSink == null) usual else {
+            val radius = RealSky.SUN_RADIUS * (sunSize?.scaleAt(now, sky) ?: 1.0)
+            usual.copy(
+                sun = usual.sun.copy(
+                    discEl = RealSky.discElFor(now, sky, usual.sun.el, radius, sunSink)
+                ),
+                sunRadius = radius
+            )
+        }
+        return SeaScene(
+            at = nowMillis,
+            moment = moment,
+            times = sky,
+            place = place
+        )
+    }
+
+    /** The real sky's plan for the calendar day this instant is in. */
+    private fun skyTimesAt(nowMillis: Long): SkyTimes? {
         val times = calendarSky(days.map { it.sky })
         var index = 0
         for (i in times.indices) {
             if (times[i].isNotEmpty() && times[i][0] <= nowMillis) index = i
         }
-        val sky = RealSky.skyTimesFor(times, index) ?: return null
-        val columns = RealSky.layoutColumns()
-        return SeaScene(
-            at = nowMillis,
-            moment = RealSky.skyMoment(nowMillis.toDouble(), sky, place, columns),
-            times = sky,
-            place = place
-        )
+        return RealSky.skyTimesFor(times, index)
     }
 
     /**
@@ -202,6 +229,30 @@ data class WidgetPayload(
         val next = nextAfter(nowMillis) ?: return null
         val turn = dayOf(next)?.dateTurns()?.filter { it > nowMillis && it < next.at }?.minOrNull()
         return turn ?: next.at
+    }
+
+    /**
+     * The next instant Sea's disc wants redrawing for its own sake (MEL-405):
+     * a step at a time through the rise after Shuruq and the sink before
+     * Maghrib, which the sky's quarter-hour redraws would otherwise miss.
+     * Null when the disc is not about to move on its own: not Sea, no sink,
+     * or past the day's last window.
+     */
+    fun sunStepAfter(nowMillis: Long): Long? {
+        if (skyStyle != WidgetSkyStyle.SEA || place == null) return null
+        val sink = sunSink ?: return null
+        val times = skyTimesAt(nowMillis) ?: return null
+        val span = (sink.seconds * 1000).toLong()
+        val step = min(SUN_STEP_MILLIS, max(SUN_STEP_MIN_MILLIS, span / 5))
+        return listOf(times.shuruq to times.shuruq + span, times.maghrib - span to times.maghrib)
+            .mapNotNull { (from, to) ->
+                when {
+                    nowMillis < from -> from
+                    nowMillis < to -> min(to, from + ((nowMillis - from) / step + 1) * step)
+                    else -> null
+                }
+            }
+            .minOrNull()
     }
 
     /** The first prayer still ahead, or null once the written window runs out. */
@@ -217,6 +268,15 @@ data class WidgetPayload(
     fun dayOf(next: WidgetUpcoming): WidgetDay? = days.getOrNull(next.day)
 
     companion object {
+        /** How often Sea's disc is redrawn while it rises or sinks. */
+        const val SUN_STEP_MILLIS = 60_000L
+
+        /**
+         * The shortest step: a short sink is stepped no finer than this, since
+         * every Sea redraw costs a shader pass per box.
+         */
+        const val SUN_STEP_MIN_MILLIS = 15_000L
+
         /** A day's sky points: SKY_PHASES in src/lib/sky.ts. */
         const val SKY_POINTS = 10
 
@@ -344,7 +404,9 @@ data class WidgetPayload(
                     place = place,
                     appDates = DateOrder.fromApp(
                         if (hasHijri) root.optString("hijriDates") else null
-                    )
+                    ),
+                    sunSize = WidgetSunSize.parse(root.optJSONObject("sunSize")),
+                    sunSink = WidgetSunSink.parse(root.optJSONObject("sunSink"))
                 )
             } catch (e: JSONException) {
                 null

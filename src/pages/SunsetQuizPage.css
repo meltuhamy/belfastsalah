@@ -1,0 +1,192 @@
+/* The sunset quiz (SunsetQuizPage), on the day card preview's controls. */
+.SunsetQuiz p {
+  margin: 0;
+}
+
+.SunsetQuiz__progress {
+  margin: 12px 16px 0;
+  text-align: center;
+  color: var(--ion-color-medium, #666);
+  font-size: calc(14px * var(--text-scale, 1));
+}
+
+.SunsetQuiz__clip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin: 0 16px 12px;
+  color: var(--ion-text-color, #000);
+  font-size: calc(14px * var(--text-scale, 1));
+}
+
+.SunsetQuiz__clip + .DayCardPreview__chips {
+  margin: 0 16px;
+  color: var(--ion-text-color, #000);
+  font-size: calc(14px * var(--text-scale, 1));
+}
+
+.SunsetQuiz__to-maghrib {
+  font-size: calc(28px * var(--text-scale, 1));
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.SunsetQuiz__clip-buttons {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.SunsetQuiz__clip button,
+.SunsetQuiz__clip + .DayCardPreview__chips button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--ion-color-step-250, #ccc);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+}
+
+.SunsetQuiz__clip + .DayCardPreview__chips button[aria-pressed="true"] {
+  border-color: var(--ion-color-primary);
+  background: var(--ion-color-primary);
+  color: var(--ion-color-primary-contrast);
+}
+
+.SunsetQuiz__question {
+  margin-top: 8px !important;
+  text-align: center;
+  font-size: calc(18px * var(--text-scale, 1));
+  font-weight: 500;
+}
+
+.SunsetQuiz__answers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.DayCardPreview .SunsetQuiz__answers button {
+  min-height: 64px;
+  font-size: calc(20px * var(--text-scale, 1));
+  border-radius: 20px;
+}
+
+.DayCardPreview .SunsetQuiz__yes,
+.DayCardPreview .SunsetQuiz__primary {
+  border-color: var(--ion-color-primary);
+  background: var(--ion-color-primary);
+  color: var(--ion-color-primary-contrast);
+}
+
+.SunsetQuiz__heading {
+  margin: 8px 0 0;
+  font-size: calc(20px * var(--text-scale, 1));
+}
+
+.SunsetQuiz__list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding-left: 1.4em;
+}
+
+.SunsetQuiz__list li > span {
+  display: block;
+  margin-bottom: 6px;
+}
+
+.SunsetQuiz__link {
+  color: var(--ion-color-primary);
+}
+
+.SunsetQuiz__tally {
+  color: var(--ion-color-medium, #666);
+}
+
+.SunsetQuiz__tally ul {
+  margin: 4px 0;
+  padding-left: 1.2em;
+}
+
+.SunsetQuiz[data-testid="sunset-quiz-setup"],
+.SunsetQuiz[data-testid="sunset-quiz-results"] {
+  margin-top: 16px;
+}
+
+/*
+  Side by side, for a desktop: every card in a column exactly as wide as a
+  phone, so it is laid out - text, strip, horizon and sun - just as Home lays
+  it out on one. Nothing is zoomed or scaled: the card measures itself, partly
+  through getBoundingClientRect, which a zoom or transform would put out of
+  step with its other measurements, and its sun and horizon would land in
+  the wrong places.
+*/
+.SunsetQuiz__wide {
+  max-width: 1600px;
+  margin: 0 auto;
+}
+
+.SunsetQuiz__desktop-only {
+  display: none;
+}
+
+@media (max-width: 799px) {
+  .SunsetQuiz__desktop-only {
+    display: block;
+  }
+}
+
+.SunsetQuiz__wide > .DayCardPreview {
+  max-width: 640px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.SunsetQuiz__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 390px);
+  justify-content: center;
+  gap: 12px 0;
+  margin: 8px 0 12px;
+}
+
+.SunsetQuiz__cell {
+  display: block;
+  min-width: 0;
+  padding: 0 0 6px;
+  border: 0;
+  border-radius: 28px;
+  outline: 3px solid transparent;
+  outline-offset: -3px;
+  background: transparent;
+  color: var(--ion-text-color, #000);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.SunsetQuiz__cell--kept {
+  outline-color: var(--ion-color-primary);
+}
+
+.SunsetQuiz__letter {
+  display: block;
+  text-align: center;
+  font-size: calc(20px * var(--text-scale, 1));
+  font-weight: 600;
+}
+
+.SunsetQuiz__cell--kept .SunsetQuiz__letter {
+  color: var(--ion-color-primary);
+}
+
+.SunsetQuiz__key {
+  margin: 6px 0 0;
+  padding-left: 1.2em;
+}
+

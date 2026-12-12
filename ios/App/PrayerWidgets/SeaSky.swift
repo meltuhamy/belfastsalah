@@ -1,4 +1,5 @@
 import Foundation
+import simd
 import UIKit
 import WidgetKit
 
@@ -59,6 +60,19 @@ struct SkyMoment: Equatable {
     let fajrAge: Double
     let dusk: Double
     let stars: Double
+    /**
+     * The disc's angular radius: `RealSky.sunRadius` unless the sun size
+     * prototype (MEL-405, WidgetSunSize) says otherwise. Not in realSky.ts's
+     * moment: the card works it out each frame.
+     */
+    var sunRadius: Double = RealSky.sunRadius
+    /**
+     * How far `RealSky.underCeiling` moved the disc for the box it is drawn
+     * in (MEL-405): the sky's glow is centred on the disc where it is drawn,
+     * `sun.el + squeeze`, as the card's `uGlow`, while its colours keep the
+     * real sun. 0 until a box is known.
+     */
+    var squeeze: Double = 0
 }
 
 /** The moment Sea draws, and where it is seen from. */
@@ -143,6 +157,103 @@ enum RealSky {
             az: real.az,
             trueEl: real.el
         )
+    }
+
+    /**
+     * Where a disc of `radius` is drawn (MEL-405, realSky.ts `discElFor`):
+     * its upper edge breaks the horizon at Shuruq and has gone under it at
+     * Maghrib whatever its size. The sky stays lit from `el`, the usual sun's.
+     * With a sink (`WidgetSunSink`) it rises slowly after Shuruq and is held
+     * clear of the sea until it sinks before Maghrib, as on the card.
+     */
+    static func discElFor(
+        _ now: Double, _ times: SkyTimes, el: Double, radius: Double, sink: WidgetSunSink? = nil
+    ) -> Double {
+        let rise = sink.map { shuruqRise(now, times, radius: radius, sink: $0) }
+            ?? shuruqLift((now - Double(times.shuruq)) / minute, radius: radius)
+        let lift = sink.map { maghribLift(now, times, radius: radius, sink: $0) } ?? 0
+        return el + sunRadius - radius + rise + lift
+    }
+
+    /**
+     * How far the disc is lifted after Shuruq when the sun sets slowly too
+     * (realSky.ts `shuruqRise`): Shuruq's lift eased in over as long as the
+     * sink takes, held until Duhr and given back over the hour after it.
+     */
+    static func shuruqRise(_ now: Double, _ times: SkyTimes, radius: Double, sink: WidgetSunSink) -> Double {
+        let minutes = (now - Double(times.shuruq)) / minute
+        if !(minutes > 0) { return 0 }
+        let lift = 2 * radius + 1
+        let rise = sink.seconds / 60
+        if minutes < rise {
+            let x = minutes / rise
+            return lift * (x * x * (3 - 2 * x) + x * (2 - x)) / 2
+        }
+        let afterDuhr = (now - Double(times.duhr)) / minute
+        return lift * min(1, max(0, 1 - afterDuhr / 60))
+    }
+
+    /**
+     * How far the disc is lifted before Maghrib (realSky.ts `maghribLift`):
+     * growing as the square of the time from Duhr to keep it wholly above
+     * the sea, then eased away over the sink to nothing at Maghrib.
+     */
+    static func maghribLift(_ now: Double, _ times: SkyTimes, radius: Double, sink: WidgetSunSink) -> Double {
+        let maghrib = Double(times.maghrib), duhr = Double(times.duhr)
+        if !(sink.seconds > 0) || now >= maghrib || now <= duhr { return 0 }
+        let lift = 2 * radius + 1
+        let start = maghrib - sink.seconds * 1000
+        if now >= start { return lift * sink.eased((maghrib - now) / (sink.seconds * 1000)) }
+        let u = max(0, (now - duhr) / max(1, start - duhr))
+        return lift * u * u
+    }
+
+    /**
+     * The share of the sky, from the horizon to the top, that the disc may
+     * reach (MEL-405, realSky.ts `SUN_CEILING`): a ceiling in degrees.
+     */
+    static let sunCeiling = 0.75
+
+    static func ceilingFor(_ skyHeight: Double, share: Double = sunCeiling) -> Double {
+        skyHeight * share
+    }
+
+    /**
+     * The disc's arc squeezed under its ceiling (realSky.ts `underCeiling`):
+     * where it always was up to a couple of degrees over its radius, so
+     * Shuruq and Maghrib do not move, and above that compressed towards a
+     * degree under the ceiling, never reaching it. A widget's sky is
+     * shallower than the card's, so without it the midday sun left the
+     * widget altogether.
+     */
+    static func underCeiling(_ discEl: Double, radius: Double, ceiling: Double?) -> Double {
+        guard let ceiling, ceiling.isFinite else { return discEl }
+        let limit = max(ceiling - 1 - radius, radius + 1.5)
+        let knee = min(radius + 2, limit - 0.5)
+        if discEl <= knee { return discEl }
+        let room = limit - knee
+        return knee + room * (1 - exp(-(discEl - knee) / room))
+    }
+
+    /**
+     * The moment as drawn in a box whose sky, horizon to top, is `width` x
+     * `skyHeight` (any unit, the same both ways): the disc under that sky's
+     * ceiling, and the glow following it. RealSky.kt's inBox.
+     */
+    static func inBox(_ moment: SkyMoment, width: Double, skyHeight: Double) -> SkyMoment {
+        let degrees = skyHeight * degreesPerPixel(width, skyHeight)
+        let shown = underCeiling(moment.sun.discEl, radius: moment.sunRadius, ceiling: ceilingFor(degrees))
+        var boxed = SkyMoment(
+            sun: ShownSun(el: moment.sun.el, discEl: shown, az: moment.sun.az, trueEl: moment.sun.trueEl),
+            bearing: moment.bearing,
+            exposure: moment.exposure,
+            fajrAge: moment.fajrAge,
+            dusk: moment.dusk,
+            stars: moment.stars
+        )
+        boxed.sunRadius = moment.sunRadius
+        boxed.squeeze = moment.squeeze + shown - moment.sun.discEl
+        return boxed
     }
 
     static func shuruqLift(_ minutes: Double, radius: Double = sunRadius) -> Double {
@@ -276,6 +387,18 @@ enum RealSky {
 
     static let maxLookUp = 55.0
 
+    /**
+     * The sea's own scale, down the picture: the sky's, unless that would
+     * look past `maxLookDown` below the horizon, as a tall widget's sea did -
+     * almost straight down, to near-black water by day. RealSky.kt's
+     * seaDegreesPerPixel.
+     */
+    static func seaDegreesPerPixel(_ width: Double, _ skyHeight: Double, _ seaHeight: Double) -> Double {
+        min(degreesPerPixel(width, skyHeight), maxLookDown / max(seaHeight, 1))
+    }
+
+    static let maxLookDown = 25.0
+
     static func clamp(_ x: Double, _ lo: Double, _ hi: Double) -> Double {
         min(hi, max(lo, x))
     }
@@ -313,8 +436,16 @@ enum RealSky {
  */
 enum SeaPainter {
 
-    /** The atmosphere is worked out at most this wide, then scaled up. */
-    private static let lowWidth = 96
+    /**
+     * The atmosphere is worked out on a small grid of directions, this many
+     * across and `skyRows` up, and looked up between them for every pixel:
+     * the sky is smooth, but the sea's ripples are not, and a whole picture
+     * worked out this small and scaled up came out in visible blocks.
+     */
+    private static let skyColumns = 96
+    private static let skyRows = 64
+    /** Pixels a point the picture is drawn at, at most this many in all. */
+    private static let maxPixels = 260_000
 
     private static let rg = 6360.0
     private static let rt = 6460.0
@@ -326,11 +457,16 @@ enum SeaPainter {
     private static let ozone = [0.650e-3, 1.881e-3, 0.085e-3]
     private static let sunI = 22.0
 
+    /**
+     * The stars, as Android's SeaPainter draws them: radii in points, as
+     * Android's are in dp. They were half that here, under a point across,
+     * and the night sky looked empty.
+     */
     private static let stars: [(x: Double, y: Double, r: Double, o: Double)] = [
-        (0.06, 0.14, 0.5, 0.9), (0.14, 0.38, 0.38, 0.6), (0.22, 0.09, 0.38, 0.7),
-        (0.31, 0.26, 0.5, 0.8), (0.40, 0.12, 0.38, 0.5), (0.48, 0.34, 0.38, 0.6),
-        (0.57, 0.08, 0.5, 0.9), (0.64, 0.22, 0.38, 0.6), (0.72, 0.40, 0.38, 0.5),
-        (0.79, 0.13, 0.5, 0.8), (0.87, 0.30, 0.38, 0.6), (0.94, 0.10, 0.38, 0.7),
+        (0.06, 0.14, 1.0, 0.9), (0.14, 0.38, 0.75, 0.6), (0.22, 0.09, 0.75, 0.7),
+        (0.31, 0.26, 1.0, 0.8), (0.40, 0.12, 0.75, 0.5), (0.48, 0.34, 0.75, 0.6),
+        (0.57, 0.08, 1.0, 0.9), (0.64, 0.22, 0.75, 0.6), (0.72, 0.40, 0.75, 0.5),
+        (0.79, 0.13, 1.0, 0.8), (0.87, 0.30, 0.75, 0.6), (0.94, 0.10, 0.75, 0.7),
     ]
 
     private static let queue = DispatchQueue(label: "SeaPainter")
@@ -346,7 +482,7 @@ enum SeaPainter {
         let sunDir = dirOf(moment.sun.el, moment.sun.az)
         func colour(el: Double) -> (String, Double) {
             let rd = dirOf(el, moment.bearing)
-            var c = atmosphere(rd, sunDir, moment.exposure)
+            var c = atmosphere(rd, sunDir, sunDir, moment.exposure)
             add(&c, dawn(el * Double.pi / 180, moment.bearing * Double.pi / 180, sunDir, moment.fajrAge))
             add(&c, shafaq(el * Double.pi / 180, moment.bearing * Double.pi / 180, sunDir, moment.dusk))
             let lit = tonemap(c)
@@ -389,6 +525,12 @@ enum SeaPainter {
         let judgement: SeaText.Judgement
         let sun: CGPoint
         let sunOn: Double
+        /** The disc's radius, in points. */
+        var sunRadius: Double = 0
+        /** The horizon, in points from the top. */
+        var horizon: Double = 0
+        /** The sun's real height in the sky, in degrees. */
+        var sunElevation: Double = 90
 
         var lightText: Bool { judgement.tone == .white }
 
@@ -400,15 +542,46 @@ enum SeaPainter {
         }
     }
 
-    private static var pictures = NSCache<NSString, Picture>()
+    /**
+     * A few, not every one: WidgetKit asks for a whole timeline at once, and
+     * the background and the words of an entry ask one after the other.
+     * Keeping all of them held a large widget's timeline in memory, well
+     * past what a widget extension is given.
+     */
+    private static var pictures: NSCache<NSString, Picture> = {
+        let cache = NSCache<NSString, Picture>()
+        cache.countLimit = 4
+        return cache
+    }()
 
     static func picture(for scene: SeaScene, size: CGSize, family: WidgetFamily) -> Picture? {
         guard size.width > 0, size.height > 0 else { return nil }
-        let key = "\(scene.at)-\(Int(size.width.rounded()))x\(Int(size.height.rounded()))-\(familyKey(family))" as NSString
+        // The moment's disc and view too, not the instant alone: a payload
+        // with another sun size, sink or place draws another picture at the
+        // same instant, and the process outlives a timeline reload.
+        let m = scene.moment
+        let key = "\(scene.at)-\(m.sun.el)-\(m.sun.discEl)-\(m.sunRadius)-\(m.bearing)-\(Int(size.width.rounded()))x\(Int(size.height.rounded()))-\(familyKey(family))" as NSString
         if let cached = pictures.object(forKey: key) { return cached }
         guard let picture = render(scene, size: size, family: family) else { return nil }
         pictures.setObject(picture, forKey: key)
         return picture
+    }
+
+    /**
+     * The most Sea entries one timeline may hold at `size`. WidgetKit
+     * archives every entry's view, pictures and all, and refuses a timeline
+     * whose archive is too large: on the simulator 6.3MB went through and
+     * 11MB did not, and the GPU's pictures, at the screen's scale with the
+     * sea's ripples a pixel apart, come to up to half a byte a pixel by day
+     * (a quarter at night). So about 6MB, at most `PrayerTimeline.maxEntries`,
+     * and never fewer than 6.
+     */
+    static func entryLimit(for size: CGSize) -> Int {
+        let scale = min(3, max(1, UIScreen.main.scale))
+        let pixels = Double(size.width * scale) * Double(size.height * scale)
+        guard pixels > 0 else { return PrayerTimeline.maxEntries }
+        let perEntry = pixels * 0.5
+        return min(PrayerTimeline.maxEntries, max(6, Int(6_000_000 / perEntry)))
     }
 
     /** The sky as the widget's words are read on it: toneState's, with the colour judged on the picture. */
@@ -433,26 +606,54 @@ enum SeaPainter {
         }
     }
 
-    private static func render(_ scene: SeaScene, size: CGSize, family: WidgetFamily) -> Picture? {
-        let scale: CGFloat = 2
-        let width = max(1, Int((size.width * scale).rounded()))
-        let height = max(1, Int((size.height * scale).rounded()))
+    private static func render(_ unboxed: SeaScene, size: CGSize, family: WidgetFamily) -> Picture? {
         let horizonY = horizon(for: family)
-        let lowW = max(2, min(width, lowWidth))
-        let lowH = max(2, Int((Double(height) * Double(lowW) / Double(width)).rounded()))
-
-        var low = [UInt8](repeating: 0, count: lowW * lowH * 4)
-        fill(scene, &low, lowW, lowH, (1 - horizonY) * Double(lowH))
-
+        // The disc kept under this box's ceiling, as the card keeps it under
+        // its own (MEL-405, RealSky.inBox).
+        let scene = SeaScene(
+            at: unboxed.at,
+            moment: RealSky.inBox(
+                unboxed.moment,
+                width: Double(size.width),
+                skyHeight: Double(size.height) * (1 - horizonY)
+            ),
+            times: unboxed.times,
+            place: unboxed.place
+        )
         let colourSpace = CGColorSpaceCreateDeviceRGB()
         let info = CGImageAlphaInfo.premultipliedLast.rawValue
-        let lowImage = low.withUnsafeMutableBytes { buffer -> CGImage? in
-            CGContext(
-                data: buffer.baseAddress, width: lowW, height: lowH, bitsPerComponent: 8,
-                bytesPerRow: lowW * 4, space: colourSpace, bitmapInfo: info
-            )?.makeImage()
+
+        // The GPU draws the card's own shader at the screen's scale, disc
+        // and glare included (SeaMetal); without it the CPU paints the sky
+        // at 2x and the bloom stands in for the disc.
+        let screenScale = min(3, max(1, UIScreen.main.scale))
+        let gpuW = max(1, Int((size.width * screenScale).rounded()))
+        let gpuH = max(1, Int((size.height * screenScale).rounded()))
+        let gpu = SeaMetal.draw(
+            width: gpuW, height: gpuH,
+            uniforms: shaderUniforms(scene.moment, width: gpuW, height: gpuH, horizonY: horizonY)
+        )
+        let scale: CGFloat = gpu == nil ? 2 : screenScale
+        let width = gpu == nil ? max(1, Int((size.width * scale).rounded())) : gpuW
+        let height = gpu == nil ? max(1, Int((size.height * scale).rounded())) : gpuH
+
+        var lowImage: CGImage?
+        if gpu == nil {
+            // Drawn at the full 2x where that is small enough, the sea's
+            // ripples a pixel apart; a large widget at a little less.
+            let shrink = min(1, (Double(maxPixels) / Double(width * height)).squareRoot())
+            let lowW = max(2, Int((Double(width) * shrink).rounded()))
+            let lowH = max(2, Int((Double(height) * shrink).rounded()))
+            var low = [UInt8](repeating: 0, count: lowW * lowH * 4)
+            fill(scene, &low, lowW, lowH, (1 - horizonY) * Double(lowH))
+            lowImage = low.withUnsafeMutableBytes { buffer -> CGImage? in
+                CGContext(
+                    data: buffer.baseAddress, width: lowW, height: lowH, bitsPerComponent: 8,
+                    bytesPerRow: lowW * 4, space: colourSpace, bitmapInfo: info
+                )?.makeImage()
+            }
+            guard lowImage != nil else { return nil }
         }
-        guard let lowImage else { return nil }
 
         // The horizon, in points from the top, and the sun on it, mapped as
         // the shader maps the sky.
@@ -467,16 +668,18 @@ enum SeaPainter {
             x: Double(size.width) / 2 + da / degPt,
             y: horizonTop - sun.discEl / degPt
         )
-        let showing = RealSky.discShowing(sun.discEl)
+        let showing = RealSky.discShowing(sun.discEl, radius: moment.sunRadius)
 
-        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        var pixels = gpu ?? [UInt8](repeating: 0, count: width * height * 4)
         let drawn = pixels.withUnsafeMutableBytes { buffer -> Bool in
             guard let cg = CGContext(
                 data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8,
                 bytesPerRow: width * 4, space: colourSpace, bitmapInfo: info
             ) else { return false }
-            cg.interpolationQuality = .high
-            cg.draw(lowImage, in: CGRect(x: 0, y: 0, width: width, height: height))
+            if let lowImage {
+                cg.interpolationQuality = .high
+                cg.draw(lowImage, in: CGRect(x: 0, y: 0, width: width, height: height))
+            }
             // From here on, points from the top-left, as the widget is laid out.
             cg.translateBy(x: 0, y: CGFloat(height))
             cg.scaleBy(x: scale, y: -scale)
@@ -493,10 +696,12 @@ enum SeaPainter {
                 }
                 cg.setAlpha(1)
             }
-            if showing > 0 {
+            // The shader draws its own disc and glare.
+            if gpu == nil, showing > 0 {
                 let sunDp = min(max(0.12 * Double(min(size.width, size.height)), 26), 40)
                 bloom(cg, x: Double(sunPoint.x), y: Double(sunPoint.y),
-                      k: sunDp / 40, el: sun.el, strength: showing)
+                      k: sunDp / 40 * moment.sunRadius / RealSky.sunRadius,
+                      el: sun.el, strength: showing)
             }
             return true
         }
@@ -510,12 +715,21 @@ enum SeaPainter {
             )?.makeImage()
         }
         guard let image else { return nil }
-        return Picture(
+        let picture = Picture(
             image: UIImage(cgImage: image, scale: scale, orientation: .up),
             judgement: judgement,
             sun: sunPoint,
             sunOn: showing
         )
+        // The view draws the disc's core again over the picture (SeaLensFlare):
+        // the words' give-way darkens the whole sky, the disc with it, and
+        // left so it was a flat grey coin.
+        if gpu != nil {
+            picture.sunRadius = moment.sunRadius / degPt
+            picture.horizon = horizonTop
+            picture.sunElevation = sun.el
+        }
+        return picture
     }
 
     /**
@@ -529,10 +743,50 @@ enum SeaPainter {
         case .systemMedium: return 0.34
         // Under the countdown, behind the next time and the place.
         case .systemSmall: return 0.42
-        // The list of times, under the heading.
-        case .systemLarge: return 0.64
+        // The strip of two rows of three along the foot, as on the day
+        // card (SeaLargeContent).
+        case .systemLarge: return 0.34
         default: return 0.34
         }
+    }
+
+    /**
+     * The shader's uniforms for a picture `width` x `height` px, as SeaGl
+     * sets them on Android: the moment, the view, and the fades settled.
+     */
+    static func shaderUniforms(_ moment: SkyMoment, width: Int, height: Int, horizonY: Double) -> [String: [Float]] {
+        func direction(_ el: Double, _ az: Double) -> [Float] {
+            dirOf(el, az).map { Float($0) }
+        }
+        let horizonPx = horizonY * Double(height)
+        let skyPx = Double(height) - horizonPx
+        let f = { (x: Double) in [Float(x)] }
+        return [
+            "uSun": direction(moment.sun.el, moment.sun.az),
+            // The glow follows the disc kept under the box's ceiling
+            // (SkyMoment.squeeze); the light is the real sun's.
+            "uGlow": direction(moment.sun.el + moment.squeeze, moment.sun.az),
+            "uDisc": direction(moment.sun.discEl, moment.sun.az),
+            "uAzC": f(moment.bearing),
+            "uDegPx": f(RealSky.degreesPerPixel(Double(width), skyPx)),
+            "uSeaDegPx": f(RealSky.seaDegreesPerPixel(Double(width), skyPx, horizonPx)),
+            // From the foot, as GL counts rows.
+            "uHorizon": f(horizonPx),
+            "uExposure": f(moment.exposure),
+            "uSunR": f(moment.sunRadius),
+            "uHaze": f(RealSky.haze),
+            "uBloom": f(RealSky.bloom),
+            "uGive": f(0),
+            "uWind": f(RealSky.wind),
+            // Still: a widget cannot animate the water.
+            "uTime": f(0),
+            "uFajrAge": f(moment.fajrAge),
+            "uDusk": f(moment.dusk),
+            "uMaskFade": f(1),
+            "uSkyFade": f(1),
+            "uAzSky": f(moment.bearing),
+            "uAzSkyPrev": f(moment.bearing),
+        ]
     }
 
     // MARK: The atmosphere
@@ -546,32 +800,51 @@ enum SeaPainter {
     ) {
         let moment = scene.moment
         let sunDir = dirOf(moment.sun.el, moment.sun.az)
+        // Where the glow is centred: on the disc as drawn (SkyMoment.squeeze).
+        let glowDir = dirOf(moment.sun.el + moment.squeeze, moment.sun.az)
         // Degrees straight by pixels, as the shader draws the card and
         // Android's widgets (RealSky.degreesPerPixel).
         let degPerPx = RealSky.degreesPerPixel(Double(width), horizonPx)
+        // Down the sea, its own scale (RealSky.seaDegreesPerPixel).
+        let seaDegPerPx = RealSky.seaDegreesPerPixel(Double(width), horizonPx, Double(height) - horizonPx)
+        let table = SkyTable(
+            moment: moment, sunDir: sunDir, glowDir: glowDir,
+            spread: Double(width) * degPerPx / 2 + 20
+        )
+        let light = SeaLight(moment)
+        let dawnLit = dawnOn(sunDir)
+        let duskLit = moment.dusk > 0 && moment.dusk < 1
         for y in 0..<height {
-            let el = (horizonPx - (Double(y) + 0.5)) * degPerPx
+            let below = Double(y) + 0.5 > horizonPx
+            let el = (horizonPx - (Double(y) + 0.5)) * (below ? seaDegPerPx : degPerPx)
             let rayEl = min(el, 89.5)
             let e = rayEl * Double.pi / 180
             let cosEl = cos(e)
+            let f = nightFloor(1 - (Double(y) + 0.5) / Double(height), el < 0)
+            let floor = SIMD3(f[0], f[1], f[2])
             for x in 0..<width {
                 let az = moment.bearing + (Double(x) + 0.5 - Double(width) / 2) * degPerPx
                 let a = az * Double.pi / 180
-                let rd = [cosEl * sin(a), sin(e), -cosEl * cos(a)]
-                var colour: [Double]
+                let rd = SIMD3(cosEl * sin(a), sin(e), -cosEl * cos(a))
+                var colour: SIMD3<Double>
                 if el >= 0 {
-                    colour = atmosphere(rd, sunDir, moment.exposure)
-                    add(&colour, dawn(e, a, sunDir, moment.fajrAge))
-                    add(&colour, shafaq(e, a, sunDir, moment.dusk))
+                    colour = table.look(rd)
+                    if dawnLit {
+                        let d = dawn(e, a, sunDir, moment.fajrAge)
+                        colour += SIMD3(d[0], d[1], d[2])
+                    }
+                    if duskLit {
+                        let d = shafaq(e, a, sunDir, moment.dusk)
+                        colour += SIMD3(d[0], d[1], d[2])
+                    }
                 } else {
-                    colour = sea(rd, degPerPx, moment, sunDir)
+                    colour = sea(rd, degPerPx, seaDegPerPx, light, table)
                 }
-                let lit = tonemap(colour)
-                let floor = nightFloor(1 - (Double(y) + 0.5) / Double(height), el < 0)
+                let lit = simd_clamp(simd_max(tonemap(colour), floor), SIMD3(repeating: 0), SIMD3(repeating: 1))
                 let k = (y * width + x) * 4
-                out[k] = UInt8(clamp(max(lit[0], floor[0]), 0, 1) * 255)
-                out[k + 1] = UInt8(clamp(max(lit[1], floor[1]), 0, 1) * 255)
-                out[k + 2] = UInt8(clamp(max(lit[2], floor[2]), 0, 1) * 255)
+                out[k] = UInt8(lit.x * 255)
+                out[k + 1] = UInt8(lit.y * 255)
+                out[k + 2] = UInt8(lit.z * 255)
                 out[k + 3] = 255
             }
         }
@@ -579,7 +852,64 @@ enum SeaPainter {
 
     private static let eye = [0.0, rg + 0.03, 0.0]
 
-    private static func atmosphere(_ rd: [Double], _ sun: [Double], _ exposure: Double) -> [Double] {
+    /**
+     * The atmosphere on a grid of directions about the view: `skyColumns`
+     * across `spread` degrees either side of the bearing, `skyRows` from the
+     * horizon to the zenith, closer together low down, where the colour
+     * changes fastest. Read between its points, bilinearly.
+     */
+    private struct SkyTable {
+        let bearing: Double
+        let spread: Double
+        var colours: [Double]
+
+        init(moment: SkyMoment, sunDir: [Double], glowDir: [Double], spread: Double) {
+            bearing = moment.bearing
+            self.spread = spread
+            colours = [Double](repeating: 0, count: skyColumns * skyRows * 3)
+            for j in 0..<skyRows {
+                let t = Double(j) / Double(skyRows - 1)
+                let el = 89.5 * t * t
+                for i in 0..<skyColumns {
+                    let az = bearing - spread + 2 * spread * Double(i) / Double(skyColumns - 1)
+                    let c = SeaPainter.atmosphere(SeaPainter.dirOf(el, az), sunDir, glowDir, moment.exposure)
+                    let k = (j * skyColumns + i) * 3
+                    colours[k] = c[0]
+                    colours[k + 1] = c[1]
+                    colours[k + 2] = c[2]
+                }
+            }
+        }
+
+        func look(_ rd: SIMD3<Double>) -> SIMD3<Double> {
+            let el = asin(RealSky.clamp(rd.y, 0, 1)) * 180 / Double.pi
+            var da = (atan2(rd.x, -rd.z) * 180 / Double.pi - bearing)
+                .truncatingRemainder(dividingBy: 360)
+            if da > 180 { da -= 360 }
+            if da < -180 { da += 360 }
+            let fx = RealSky.clamp((da + spread) / (2 * spread), 0, 1) * Double(skyColumns - 1)
+            let fy = RealSky.clamp(min(el, 89.5) / 89.5, 0, 1).squareRoot() * Double(skyRows - 1)
+            let x0 = min(Int(fx), skyColumns - 2)
+            let y0 = min(Int(fy), skyRows - 2)
+            let tx = fx - Double(x0)
+            let ty = fy - Double(y0)
+            func at(_ x: Int, _ y: Int) -> SIMD3<Double> {
+                let k = (y * skyColumns + x) * 3
+                return SIMD3(colours[k], colours[k + 1], colours[k + 2])
+            }
+            let top = at(x0, y0) + (at(x0 + 1, y0) - at(x0, y0)) * tx
+            let bottom = at(x0, y0 + 1) + (at(x0 + 1, y0 + 1) - at(x0, y0 + 1)) * tx
+            return top + (bottom - top) * ty
+        }
+    }
+
+    /**
+     * The sky along `rd`, lit by the sun at `sun`, its glow - the scattering's
+     * phase - centred on `glow` (realSkyShader.ts's `uGlow`).
+     */
+    fileprivate static func atmosphere(
+        _ rd: [Double], _ sun: [Double], _ glow: [Double], _ exposure: Double
+    ) -> [Double] {
         let tMax = hit(eye, rd, rt)[1]
         var od = [0.0, 0.0, 0.0]
         var sR = [0.0, 0.0, 0.0]
@@ -619,7 +949,7 @@ enum SeaPainter {
             }
         }
 
-        let mu = dot(rd, sun)
+        let mu = dot(rd, glow)
         let pR = 3 / (16 * Double.pi) * (1 + mu * mu)
         let g = 0.8
         let pM = 3 / (8 * Double.pi) * ((1 - g * g) * (1 + mu * mu)) /
@@ -650,6 +980,12 @@ enum SeaPainter {
         return expTau(od[0], od[1], od[2])
     }
 
+    /** Whether the dawn has anything to add, anywhere: false most of the day. */
+    private static func dawnOn(_ sun: [Double]) -> Bool {
+        let se = asin(clamp(sun[1], -1, 1)) * 180 / Double.pi
+        return sun[0] > -0.05 && se > -32 && se < -9
+    }
+
     private static func dawn(_ el: Double, _ az: Double, _ sun: [Double], _ age: Double) -> [Double] {
         let se = asin(clamp(sun[1], -1, 1)) * 180 / Double.pi
         let saz = atan2(sun[0], -sun[2])
@@ -658,6 +994,8 @@ enum SeaPainter {
         let morning = RealSky.smoothstep(-0.05, 0.05, sun[0])
         let td = morning * RealSky.smoothstep(-19.6, -17.7, se) *
             (1 - RealSky.smoothstep(-12.5, -9.0, se))
+        let zd = morning * RealSky.smoothstep(-32.0, -26.0, se) *
+            (1 - RealSky.smoothstep(-20.5, -18.3, se))
         let pulse = exp(-pow((age - 1.2) / 1.8, 2))
         let reach = 40 + 40 * RealSky.smoothstep(-18.5, -13.0, se)
         let spread = exp(-pow(a / reach, 2))
@@ -670,8 +1008,6 @@ enum SeaPainter {
         let scale = spread * td * (band + line)
         var out = tint.map { $0 * scale }
 
-        let zd = morning * RealSky.smoothstep(-32.0, -26.0, se) *
-            (1 - RealSky.smoothstep(-20.5, -18.3, se))
         let ax = 1.12
         let vx = a
         let vy = e - se
@@ -702,119 +1038,132 @@ enum SeaPainter {
         return tint.map { $0 * glow * strength }
     }
 
+    /** What the sea's light needs that is the same for every pixel of a picture. */
+    private struct SeaLight {
+        let disc: SIMD3<Double>
+        let trans: SIMD3<Double>
+        let sunRadius: Double
+        let exposure: Double
+        let amp: Double
+
+        init(_ moment: SkyMoment) {
+            let d = SeaPainter.dirOf(moment.sun.discEl, moment.sun.az)
+            disc = SIMD3(d[0], d[1], d[2])
+            let transIn = SeaPainter.sunTransmission(d)
+            // The shader's asin(uDisc.y) is the disc's height itself.
+            let seed = RealSky.clamp(moment.sun.discEl, -90, 90)
+            let covering = RealSky.clamp(
+                (seed + moment.sunRadius) / (2 * moment.sunRadius), 0, 1
+            )
+            trans = SIMD3(transIn[0], transIn[1], transIn[2]) * covering
+            sunRadius = moment.sunRadius * Double.pi / 180
+            exposure = moment.exposure
+            let sig2 = (0.003 + 0.00512 * RealSky.wind) * 0.5
+            amp = (2 * sig2 / 5).squareRoot()
+        }
+    }
+
+    /** The five trains of ripples: wavenumber, direction, and across it. */
+    private static let ripples: [(k: Double, d: SIMD2<Double>, p: SIMD2<Double>)] = (0..<5).map { i in
+        let k = 0.31 * pow(2.13, Double(i))
+        let th = 0.35 + 0.6 * sin(Double(i) * 2.39996)
+        return (k, SIMD2(cos(th), sin(th)), SIMD2(-sin(th), cos(th)))
+    }
+
+    /** The three trains of swell: wavenumber and direction. */
+    private static let swells: [(k: Double, d: SIMD2<Double>)] = (0..<3).map { i in
+        let k = 2 * Double.pi / (50 / pow(1.65, Double(i)))
+        let th = -1.25 + 0.55 * Double(i)
+        return (k, SIMD2(sin(th), -cos(th)))
+    }
+
     private static func sea(
-        _ rd: [Double],
+        _ rd: SIMD3<Double>,
         _ degPerPx: Double,
-        _ moment: SkyMoment,
-        _ sunDir: [Double]
-    ) -> [Double] {
-        let discDir = dirOf(moment.sun.discEl, moment.sun.az)
-        let transIn = sunTransmission(discDir)
-        let dist = 30 / max(-rd[1], 1e-4)
-        let px = rd[0] * dist
-        let pz = rd[2] * dist
-        let forward = normalize2(rd[0], rd[2])
-        let rightX = -forward[1]
-        let rightZ = forward[0]
+        _ seaDegPerPx: Double,
+        _ light: SeaLight,
+        _ table: SkyTable
+    ) -> SIMD3<Double> {
+        let dist = 30 / max(-rd.y, 1e-4)
+        let pos = SIMD2(rd.x * dist, rd.z * dist)
+        let fl = (rd.x * rd.x + rd.z * rd.z).squareRoot()
+        let forward = fl > 0 ? SIMD2(rd.x / fl, rd.z / fl) : SIMD2(0.0, 0.0)
+        let right = SIMD2(-forward.y, forward.x)
         let across = dist * degPerPx * Double.pi / 180
-        let along = across / max(-rd[1], 1e-3)
-        let sig2 = (0.003 + 0.00512 * RealSky.wind) * 0.5
-        let amp = (2 * sig2 / 5).squareRoot()
-        var slopeX = 0.0
-        var slopeZ = 0.0
+        let along = dist * seaDegPerPx * Double.pi / 180 / max(-rd.y, 1e-3)
+        let amp = light.amp
+        var slope = SIMD2(0.0, 0.0)
         var cxx = 1e-6
         var czz = 1e-6
         var cxz = 0.0
-        let time = 0.0
 
-        for i in 0..<5 {
-            let k = 0.31 * pow(2.13, Double(i))
-            let th = 0.35 + 0.6 * sin(Double(i) * 2.39996)
-            let dx = cos(th)
-            let dz = sin(th)
-            let pdx = -dz
-            let pdz = dx
-            let fp = hypot(
-                across * (dx * rightX + dz * rightZ),
-                along * (dx * forward[0] + dz * forward[1])
-            )
-            let g = 1 - RealSky.smoothstep(0.04, 0.16, fp * k / (2 * Double.pi))
+        for (i, w) in ripples.enumerated() {
+            let fp = hypot(across * (w.d * right).sum(), along * (w.d * forward).sum())
+            let g = 1 - RealSky.smoothstep(0.04, 0.16, fp * w.k / (2 * Double.pi))
             if g > 0.001 {
-                let qx = ((px * dx + pz * dz) - (9.8 / k).squareRoot() * time) *
-                    (k / (2 * Double.pi)) + Double(i) * 17.3
-                let qz = ((px * pdx + pz * pdz) * 0.6) * (k / (2 * Double.pi)) + Double(i) * 5.1
+                let qx = (pos * w.d).sum() * (w.k / (2 * Double.pi)) + Double(i) * 17.3
+                let qz = ((pos * w.p).sum() * 0.6) * (w.k / (2 * Double.pi)) + Double(i) * 5.1
                 let gr = noiseGrad(qx, qz)
-                slopeX += g * amp * 0.5 * (gr[0] * dx + 0.6 * gr[1] * pdx)
-                slopeZ += g * amp * 0.5 * (gr[0] * dz + 0.6 * gr[1] * pdz)
+                slope += g * amp * 0.5 * (gr.x * w.d + 0.6 * gr.y * w.p)
             }
             let v = (1 - g * 0.25) * amp * amp * 0.5
-            cxx += v * dx * dx
-            czz += v * dz * dz
-            cxz += v * dx * dz
+            cxx += v * w.d.x * w.d.x
+            czz += v * w.d.y * w.d.y
+            cxz += v * w.d.x * w.d.y
         }
 
-        for i in 0..<3 {
-            let k = 2 * Double.pi / (50 / pow(1.65, Double(i)))
-            let th = -1.25 + 0.55 * Double(i)
-            let dx = sin(th)
-            let dz = -cos(th)
-            let fp = hypot(
-                across * (dx * rightX + dz * rightZ),
-                along * (dx * forward[0] + dz * forward[1])
-            )
-            let g = 1 - RealSky.smoothstep(0.2, 0.45, fp * k / (2 * Double.pi))
+        for (i, w) in swells.enumerated() {
+            let fp = hypot(across * (w.d * right).sum(), along * (w.d * forward).sum())
+            let g = 1 - RealSky.smoothstep(0.2, 0.45, fp * w.k / (2 * Double.pi))
             let wander = noiseGrad(
-                px * (0.012 / (1 + Double(i))) + Double(i) * 7.1,
-                pz * (0.012 / (1 + Double(i))) + Double(i) * 3.7
-            )[0] * 1.4
-            let phase = (px * dx + pz * dz) * k - (9.8 * k).squareRoot() * time
-                + Double(i) * 2.1 + wander
-            slopeX += g * 0.02 * dx * cos(phase)
-            slopeZ += g * 0.02 * dz * cos(phase)
+                pos.x * (0.012 / (1 + Double(i))) + Double(i) * 7.1,
+                pos.y * (0.012 / (1 + Double(i))) + Double(i) * 3.7
+            ).x * 1.4
+            let phase = (pos * w.d).sum() * w.k + Double(i) * 2.1 + wander
+            slope += g * 0.02 * cos(phase) * w.d
         }
 
-        let n = normalize([-slopeX, 1, -slopeZ])
-        var r = [rd[0] - 2 * dot(rd, n) * n[0],
-                 rd[1] - 2 * dot(rd, n) * n[1],
-                 rd[2] - 2 * dot(rd, n) * n[2]]
-        r[1] = max(r[1], 0) + 0.04
-        r = normalize(r)
-        let reflected = atmosphere(r, sunDir, moment.exposure)
-        let floor = [0.014, 0.018, 0.07]
-        let refl = (0..<3).map { max(reflected[$0], floor[$0]) }
-        let f = 0.02 + 0.56 * pow(1 - RealSky.clamp(dot([-rd[0], -rd[1], -rd[2]], n), 0, 1), 5)
-        var col = [RealSky.lerp(refl[0] * 0.03, refl[0], f),
-                   RealSky.lerp(refl[1] * 0.075, refl[1], f),
-                   RealSky.lerp(refl[2] * 0.095, refl[2], f)]
+        let n = simd_normalize(SIMD3(-slope.x, 1, -slope.y))
+        var r = rd - 2 * simd_dot(rd, n) * n
+        r.y = max(r.y, 0) + 0.04
+        r = simd_normalize(r)
+        let refl = simd_max(table.look(r), SIMD3(0.014, 0.018, 0.07))
+        let f = 0.02 + 0.56 * pow(1 - RealSky.clamp(simd_dot(-rd, n), 0, 1), 5)
+        var col = refl * SIMD3(0.03, 0.075, 0.095) * (1 - f) + refl * f
 
-        // The shader's asin(uDisc.y) is the disc's height itself.
-        let seed = RealSky.clamp(moment.sun.discEl, -90, 90)
-        let covering = RealSky.clamp(
-            (seed + RealSky.sunRadius) / (2 * RealSky.sunRadius), 0, 1
-        )
-        let trans = transIn.map { $0 * covering }
-        if trans[0] + trans[1] + trans[2] > 0 {
-            let sr = RealSky.sunRadius * Double.pi / 180
-            let h = normalize([discDir[0] - rd[0], discDir[1] - rd[1], discDir[2] - rd[2]])
-            let dvx = -h[0] / h[1] - slopeX
-            let dvz = -h[2] / h[1] - slopeZ
-            let sd = sr * 0.5
+        if light.trans.sum() > 0 {
+            let h = simd_normalize(light.disc - rd)
+            let dvx = -h.x / h.y - slope.x
+            let dvz = -h.z / h.y - slope.y
+            let sd = light.sunRadius * 0.5
             let a = cxx + sd * sd
             let c = czz + sd * sd
             let b = cxz
             let det = max(a * c - b * b, 1e-12)
             let q = (c * dvx * dvx - 2 * b * dvx * dvz + a * dvz * dvz) / det
             let pr = exp(-0.5 * q) / (2 * Double.pi * det.squareRoot())
-            let fs = 0.02 + 0.98 * pow(1 - RealSky.clamp(dot(h, discDir), 0, 1), 5)
-            let energy = sunI * 2 * Double.pi * sr * sr
-            let glint = moment.exposure * energy * fs * pr
-                / (4 * max(-rd[1], 0.01) * pow(h[1], 4))
-            for i in 0..<3 { col[i] += trans[i] * glint }
+            let fs = 0.02 + 0.98 * pow(1 - RealSky.clamp(simd_dot(h, light.disc), 0, 1), 5)
+            let energy = sunI * 2 * Double.pi * light.sunRadius * light.sunRadius
+            let glint = light.exposure * energy * fs * pr
+                / (4 * max(-rd.y, 0.01) * pow(h.y, 4))
+            col += light.trans * glint
         }
         return col
     }
 
     // MARK: Finishing
+
+    private static func tonemap(_ c: SIMD3<Double>) -> SIMD3<Double> {
+        SIMD3(tonemap1(c.x), tonemap1(c.y), tonemap1(c.z))
+    }
+
+    private static func tonemap1(_ x: Double) -> Double {
+        guard x.isFinite else { return 0 }
+        let aces = RealSky.clamp(
+            (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0, 1
+        )
+        return pow(aces, 1 / 2.2)
+    }
 
     private static func tonemap(_ colour: [Double]) -> [Double] {
         colour.map { x in
@@ -887,7 +1236,7 @@ enum SeaPainter {
 
     // MARK: Small maths
 
-    private static func dirOf(_ el: Double, _ az: Double) -> [Double] {
+    fileprivate static func dirOf(_ el: Double, _ az: Double) -> [Double] {
         let e = el * Double.pi / 180
         let a = az * Double.pi / 180
         return [cos(e) * sin(a), sin(e), -cos(e) * cos(a)]
@@ -947,7 +1296,7 @@ enum SeaPainter {
         x - x.rounded(.down)
     }
 
-    private static func hash2(_ x0: Double, _ y0: Double) -> [Double] {
+    private static func hash2(_ x0: Double, _ y0: Double) -> SIMD2<Double> {
         let ax = mod(x0, 289)
         let ay = mod(y0, 289)
         let p0 = fract(ax * 0.1031)
@@ -957,13 +1306,13 @@ enum SeaPainter {
         let x = p0 + d
         let y = p1 + d
         let z = p2 + d
-        return [
+        return SIMD2(
             -1 + 2 * fract((x + y) * z),
-            -1 + 2 * fract((x + z) * y),
-        ]
+            -1 + 2 * fract((x + z) * y)
+        )
     }
 
-    private static func noiseGrad(_ x: Double, _ y: Double) -> [Double] {
+    private static func noiseGrad(_ x: Double, _ y: Double) -> SIMD2<Double> {
         let ix = (x).rounded(.down)
         let iy = (y).rounded(.down)
         let fx = x - ix
@@ -981,14 +1330,14 @@ enum SeaPainter {
         let vc = gc[0] * fx + gc[1] * (fy - 1)
         let vd = gd[0] * (fx - 1) + gd[1] * (fy - 1)
         let sum = va - vb - vc + vd
-        return [
+        return SIMD2(
             ga[0] + ux * (gb[0] - ga[0]) + uy * (gc[0] - ga[0])
                 + ux * uy * (ga[0] - gb[0] - gc[0] + gd[0])
                 + dux * (uy * sum + vb - va),
             ga[1] + ux * (gb[1] - ga[1]) + uy * (gc[1] - ga[1])
                 + ux * uy * (ga[1] - gb[1] - gc[1] + gd[1])
-                + duy * (ux * sum + vc - va),
-        ]
+                + duy * (ux * sum + vc - va)
+        )
     }
 
     // MARK: Tone

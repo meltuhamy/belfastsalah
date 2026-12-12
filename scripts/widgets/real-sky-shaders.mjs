@@ -2,7 +2,8 @@
 /**
  * Writes the Sea shader's two GLSL strings, the same text the web card draws
  * with (src/lib/realSkyShader.ts), into the Android app's assets, where
- * SeaGl compiles them natively.
+ * SeaGl compiles them natively; and the fragment shader turned into Metal
+ * (real-sky-metal.mjs) into the iOS widgets, where SeaMetal compiles it.
  *
  * They are generated rather than hand-copied: src/lib/realSkyShader.test.ts
  * fails when these files are out of date, so a change to the shader reaches
@@ -11,6 +12,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { swiftSource } from "./real-sky-metal.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const source = readFileSync(resolve(root, "src/lib/realSkyShader.ts"), "utf8");
@@ -32,3 +34,7 @@ for (const [name, file] of [
   writeFileSync(resolve(out, file), literal(name));
 }
 console.log(`wrote ${out}`);
+
+const swift = resolve(root, "ios/App/PrayerWidgets/SeaShaderSource.swift");
+writeFileSync(swift, swiftSource(literal("FRAGMENT_SHADER")));
+console.log(`wrote ${swift}`);

@@ -3,8 +3,11 @@ precision highp float;
 uniform vec2 uRes;
 uniform float uSkyScale;
 uniform vec3 uSun;
+/* Where the sun's glow is centred: the sun, or on the card the sun moved as far as its disc was squeezed under the
+   words (MEL-405), so the glow stays about the disc while the sky keeps the real sun's colours. */
+uniform vec3 uGlow;
 uniform vec3 uDisc;
-uniform float uAzC, uDegPx, uHorizon, uExposure, uSunR, uHaze, uBloom, uGive, uWind, uTime, uFajrAge, uDusk, uPass;
+uniform float uAzC, uDegPx, uSeaDegPx, uHorizon, uExposure, uSunR, uHaze, uBloom, uGive, uWind, uTime, uFajrAge, uDusk, uPass;
 uniform sampler2D uMask;
 uniform sampler2D uMaskPrev;
 uniform float uMaskFade;
@@ -64,7 +67,7 @@ vec3 sky(vec3 rd) {
     vec3 at = exp(-tauOf(od + lod));
     sR += dd.x * at; sM += dd.y * at;
   }
-  float mu = dot(rd, uSun);
+  float mu = dot(rd, uGlow);
   float pR = 3.0 / (16.0 * PI) * (1.0 + mu * mu);
   float g = 0.8;
   float pM = 3.0 / (8.0 * PI) * ((1.0 - g * g) * (1.0 + mu * mu)) / ((2.0 + g * g) * pow(1.0 + g * g - 2.0 * g * mu, 1.5));
@@ -72,14 +75,21 @@ vec3 sky(vec3 rd) {
 }
 
 /* The disc, limb-darkened, and a camera's glare around it. */
-vec3 sunLight(vec3 rd, vec3 trans) {
-  float ang = acos(clamp(dot(rd, uDisc), -1.0, 1.0));
+vec3 sunLight(float el, float az, vec3 trans) {
+  /* Measured on the card, which lays degrees straight by pixels, not in the sky: a circle in the sky is drawn
+     1/cos(height) wider than tall, and a disc high up came out squashed flat (MEL-405). */
+  float dAz = mod(az - atan(uDisc.x, -uDisc.z) + PI, 2.0 * PI) - PI;
+  float dEl = el - asin(clamp(uDisc.y, -1.0, 1.0));
+  float ang = sqrt(dAz * dAz + dEl * dEl);
   float sr = uSunR * PI / 180.0;
   float r = ang / sr;
   float edge = (uDegPx * PI / 180.0) / sr;
   float limb = 1.0 - 0.6 * (1.0 - sqrt(max(0.0, 1.0 - r * r)));
   float disc = (1.0 - smoothstep(1.0 - edge, 1.0 + edge, r)) * limb;
-  return trans * SUN_I * (2.0 * disc + uBloom * (0.06 * exp(-pow(ang / (sr * 2.2), 2.0)) + 0.006 * exp(-ang / (sr * 7.0))));
+  /* The glare goes with the disc: as much of it as the share of the disc above the horizon, so the sky has no sun in
+     it once the disc has set at Maghrib, nor before it breaks the horizon at Shuruq (MEL-405). */
+  float up = clamp((asin(clamp(uDisc.y, -1.0, 1.0)) * 180.0 / PI + uSunR) / (2.0 * uSunR), 0.0, 1.0);
+  return trans * SUN_I * (2.0 * disc + up * uBloom * (0.06 * exp(-pow(ang / (sr * 2.2), 2.0)) + 0.006 * exp(-ang / (sr * 7.0))));
 }
 
 /* 8-bit RGBM: exposure-scaled radiance up to 8. */
@@ -172,7 +182,7 @@ vec2 noiseGrad(vec2 p) {
 void main() {
   vec2 f = gl_FragCoord.xy / (uPass < 0.5 ? uSkyScale : 1.0);
   float az = (uAzC + (f.x - uRes.x * 0.5) * uDegPx) * PI / 180.0;
-  float el = (f.y - uHorizon) * uDegPx * PI / 180.0;
+  float el = (f.y - uHorizon) * (f.y < uHorizon ? uSeaDegPx : uDegPx) * PI / 180.0;
   if (uPass < 0.5) {
     gl_FragColor = enc(sky(dirOf(max(el, 0.0008), az)) * uExposure + dawn(max(el, 0.0), az) + shafaq(max(el, 0.0), az));
     return;
@@ -181,7 +191,7 @@ void main() {
   vec3 sT = sunTrans();
   if (el >= 0.0) {
     col = skyOnCard(f);
-    col += sunLight(dirOf(el, az), sT) * smoothstep(-0.5, 0.5, el * 180.0 / PI / uDegPx) * uExposure;
+    col += sunLight(el, az, sT) * smoothstep(-0.5, 0.5, el * 180.0 / PI / uDegPx) * uExposure;
   } else {
     /* The sea: five trains of wind waves, 20 m down to about 1 m, each a soft field of noise drifting at its own
        deep-water speed. A train is drawn as real slopes only where a wave of it spans several px; finer than that it
@@ -192,7 +202,7 @@ void main() {
     vec2 P = rd.xz * dist;
     vec2 fw = normalize(rd.xz); vec2 rt = vec2(-fw.y, fw.x);
     float across = dist * uDegPx * PI / 180.0;
-    float along = across / max(-rd.y, 1e-3);
+    float along = dist * uSeaDegPx * PI / 180.0 / max(-rd.y, 1e-3);
     float sig2 = (0.003 + 0.00512 * uWind) * 0.5;
     float amp = sqrt(2.0 * sig2 / 5.0);
     vec2 sl = vec2(0.0);

@@ -77,7 +77,9 @@ struct PrayerEntry: TimelineEntry {
  * The Sky palette is the other: the sky moves all day, so there is an entry
  * at every quarter of an hour as well, each with its own sky - about a
  * hundred a day, so a timeline of sixty lasts about fifteen hours and it
- * reloads about twice a day.
+ * reloads about twice a day. On Sea, with the sun's sink on, there is an
+ * entry a minute while the disc rises after Shuruq and sinks before
+ * Maghrib, about ten more a day.
  */
 enum PrayerTimeline {
 
@@ -98,6 +100,17 @@ enum PrayerTimeline {
     static func nextSkyStep(after moment: Date) -> Date {
         let t = moment.timeIntervalSince1970
         return Date(timeIntervalSince1970: ((t / skyStep).rounded(.down) + 1) * skyStep)
+    }
+
+    /**
+     * The sky's next step, or sooner while Sea's disc rises after Shuruq or
+     * sinks before Maghrib (MEL-405): an entry a minute then, as the card
+     * moves it.
+     */
+    static func nextSkyStep(after moment: Date, _ payload: WidgetPayload) -> Date {
+        let quarter = nextSkyStep(after: moment)
+        guard let sun = payload.sunStep(after: moment) else { return quarter }
+        return min(quarter, sun)
     }
 
     static func build(
@@ -149,13 +162,14 @@ enum PrayerTimeline {
                     let left = minutesLeft(from: moment, to: upcoming.date)
                     entries.append(entry(moment, settings, payload, day, upcoming, left))
                     if entries.count >= limit { return (entries, .atEnd) }
-                    let following = min(nextSkyStep(after: moment), upcoming.date)
+                    let step = nextSkyStep(after: moment, payload)
+                    let following = min(step, upcoming.date)
                     if let turn = turnsBetween(moment, following) {
                         entries.append(entry(turn, settings, payload, day, upcoming,
                                              minutesLeft(from: turn, to: upcoming.date)))
                         if entries.count >= limit { return (entries, .atEnd) }
                     }
-                    moment = nextSkyStep(after: moment)
+                    moment = step
                 }
             } else {
                 let left = minutesLeft(from: start, to: upcoming.date)

@@ -83,6 +83,7 @@ import { refreshWidgets } from "./lib/widgets";
 import { useThemePreview } from "./lib/themePreview";
 import { setupFromLink } from "./lib/scenarioLink";
 import DayCardPreviewPage from "./pages/DayCardPreviewPage";
+import SunsetQuizPage from "./pages/SunsetQuizPage";
 import FullPageSpinner from "./components/FullPageSpinner";
 import SetupPage from "./pages/SetupPage";
 
@@ -356,7 +357,11 @@ const App: React.FC = () => {
   // which times are shown changes what the widgets should say. The theme too:
   // the payload's skyStyle is whether they draw Sea (MEL-377). And the Hijri
   // settings: the payload carries each row's Hijri date, worked out from
-  // them, and Show dates for "Match the app" (MEL-394).
+  // them, and Show dates for "Match the app" (MEL-394). And the sun size
+  // prototype and the sunset, which the payload carries (MEL-405): by value,
+  // so saving the same ones again does not redraw them.
+  const sunSizeKey = JSON.stringify(settings?.sunSize);
+  const sunSinkKey = JSON.stringify(settings?.sunSink);
   useEffect(() => {
     refreshWidgets(settings, undefined, uses24Hour);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -371,6 +376,8 @@ const App: React.FC = () => {
     settings?.hijriCalendar,
     settings?.hijriDayStart,
     settings?.hijriAdjustment,
+    sunSizeKey,
+    sunSinkKey,
   ]);
 
   useEffect(() => {
@@ -415,6 +422,11 @@ const App: React.FC = () => {
           <Route
             path="/settings/debug/day-card"
             component={DayCardPreviewPage}
+            exact={true}
+          />
+          <Route
+            path="/settings/debug/sunset-quiz"
+            component={SunsetQuizPage}
             exact={true}
           />
           <Route

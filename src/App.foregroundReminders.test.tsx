@@ -37,6 +37,7 @@ const harness = vi.hoisted(() => {
       hijriCalendar: null,
       hijriDayStart: "maghrib",
       hijriAdjustment: 0,
+      sunSize: { shuruq: 1, duhr: 1, asr: 1, maghrib: 1 },
     },
   };
   const clearAndSetNotifications = vi.fn(
@@ -112,6 +113,7 @@ function enabledSettings(): AppSettings {
     hijriCalendar: null,
     hijriDayStart: "maghrib",
     hijriAdjustment: 0,
+    sunSize: { shuruq: 1, duhr: 1, asr: 1, maghrib: 1 },
   };
 }
 

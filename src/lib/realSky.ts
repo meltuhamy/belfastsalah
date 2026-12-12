@@ -14,6 +14,7 @@
  * ports will have them. Azimuths run clockwise from north, 0 to 360.
  */
 
+import { SunSink, sinkEase } from "./sunSink";
 import { Prayer, PrayerDayTimes, PrayerLocation } from "./PrayerTimes";
 import { fromOklab, toOklab } from "./sky";
 
@@ -210,6 +211,117 @@ export function shuruqLift(minutes: number, radius: number = SKY_LOOK.sunRadius)
   if (!(minutes > 0)) return 0;
   if (minutes < 1) return lift * minutes * minutes * (3 - 2 * minutes);
   return lift * Math.max(0, 1 - (minutes - 1) / 60);
+}
+
+/** The disc's angular radius at a sun size scale (sunSize.ts, MEL-405). */
+export function sunRadiusFor(scale: number): number {
+  return SKY_LOOK.sunRadius * scale;
+}
+
+/**
+ * Where a disc of `radius` is drawn (MEL-405): as `discEl` places the usual
+ * one, its upper edge breaks the horizon the second Shuruq comes in and has
+ * gone under it the second Maghrib does, whatever its size - so a larger disc
+ * sits that much lower all day. The sky stays lit from `el`, the usual sun's,
+ * so a size changes nothing but the disc, its glare and its glint.
+ */
+export function discElFor(
+  now: number,
+  times: SkyTimes,
+  el: number,
+  radius: number,
+  sink?: SunSink
+): number {
+  return (
+    el +
+    SKY_LOOK.sunRadius -
+    radius +
+    (sink != null && sink.seconds > 0
+      ? shuruqRise(now, times, radius, sink)
+      : shuruqLift((now - times.shuruq) / MINUTE, radius)) +
+    (sink == null ? 0 : maghribLift(now, times, radius, sink))
+  );
+}
+
+/**
+ * How far the disc is lifted after Shuruq when the sun sets slowly too
+ * (sunSink.ts, MEL-405): Shuruq's own lift, `2r + 1`, eased in over as long
+ * as the sink takes - under way at once but gently, so the disc breaks the
+ * horizon on time and stays low a while rather than leaping up in the first
+ * minute - then
+ * held until Duhr and given back over the hour after it, as the sun starts
+ * down. Given back any sooner, it went faster than the sun climbs near noon,
+ * and on a winter morning a big disc crept back towards the sea.
+ */
+export function shuruqRise(now: number, times: SkyTimes, radius: number, sink: SunSink): number {
+  const minutes = (now - times.shuruq) / MINUTE;
+  if (!(minutes > 0)) return 0;
+  const lift = 2 * radius + 1;
+  const rise = sink.seconds / 60;
+  if (minutes < rise) {
+    // Half a smoothstep, half an ease-out: under way from the first second,
+    // a quarter of the way up a minute in, and settling gently at the top.
+    const x = minutes / rise;
+    return lift * (x * x * (3 - 2 * x) + x * (2 - x)) / 2;
+  }
+  const afterDuhr = (now - times.duhr) / MINUTE;
+  return lift * Math.min(1, Math.max(0, 1 - afterDuhr / 60));
+}
+
+/**
+ * How high the disc may reach (MEL-405): this share of the card's sky, from
+ * the horizon to the card's top, in degrees. The card's shape alone decides
+ * it, never its words, so the sun's path is a function of the time and the
+ * card's size. Measured from the words, it jumped whenever they changed and
+ * held the sun too low.
+ */
+export const SUN_CEILING = 0.75;
+
+export function ceilingFor(skyHeight: number, share: number = SUN_CEILING): number {
+  return skyHeight * share;
+}
+
+/** `?ceiling=0.75` on a link: the share of the card's sky the disc may reach, to compare. */
+export function ceilingShareFromParams(params: URLSearchParams): number | null {
+  const share = Number(params.get("ceiling"));
+  return params.has("ceiling") && share > 0 && share <= 1 ? share : null;
+}
+
+/**
+ * The disc's arc squeezed under its ceiling (MEL-405, `ceilingFor`), as the
+ * Sky theme squeezes its sun into the open band: up to a couple of degrees
+ * over a radius it is where it always was, so Shuruq and Maghrib do not move,
+ * and above that the higher it climbs the more it is compressed, approaching
+ * - never reaching - a degree under the ceiling. So it keeps a sun's arc,
+ * slowing towards noon, and stays on the card. Where the band is too narrow
+ * for the disc, it keeps its lower edge clear of the sea.
+ */
+export function underCeiling(discEl: number, radius: number, ceiling: number | null): number {
+  if (ceiling == null || !Number.isFinite(ceiling)) return discEl;
+  const limit = Math.max(ceiling - 1 - radius, radius + 1.5);
+  const knee = Math.min(radius + 2, limit - 0.5);
+  if (discEl <= knee) return discEl;
+  const room = limit - knee;
+  return knee + room * (1 - Math.exp(-(discEl - knee) / room));
+}
+
+/**
+ * How far the disc is lifted before Maghrib (sunSink.ts, MEL-405): enough to
+ * keep it wholly above the sea - its lower edge a degree clear, as Shuruq's
+ * lift leaves it - until the sink starts, `sink.seconds` before Maghrib, then
+ * eased away to nothing at Maghrib itself, where the disc has just gone.
+ * Before the sink the lift grows from nothing at Duhr, as the square of the
+ * time gone, so it is slowest by noon, where the sun itself hardly moves,
+ * and never quicker than the sun is sinking: the disc never goes back up. Nothing after
+ * Maghrib, and nothing with the sink off.
+ */
+export function maghribLift(now: number, times: SkyTimes, radius: number, sink: SunSink): number {
+  if (!(sink.seconds > 0) || now >= times.maghrib || now <= times.duhr) return 0;
+  const lift = 2 * radius + 1;
+  const start = times.maghrib - sink.seconds * 1000;
+  if (now >= start) return lift * sinkEase((times.maghrib - now) / (sink.seconds * 1000), sink.ease);
+  const u = Math.max(0, (now - times.duhr) / Math.max(1, start - times.duhr));
+  return lift * u * u;
 }
 
 // ---------------------------------------------------------------------------

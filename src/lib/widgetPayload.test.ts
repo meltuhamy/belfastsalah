@@ -53,6 +53,36 @@ describe("buildWidgetPayload", () => {
     ]);
   });
 
+  it("Should carry the sun size only when it is not the usual one (MEL-405)", async () => {
+    const normal = { shuruq: 1, duhr: 1, asr: 1, maghrib: 1 };
+    const usual = (await buildWidgetPayload(settingsWith({ sunSize: normal }), MORNING))!;
+    expect("sunSize" in usual).toBe(false);
+
+    // The default, Huge at the horizon, is carried.
+    const byDefault = (await buildWidgetPayload(settingsWith(), MORNING))!;
+    expect(byDefault.sunSize).toEqual({ shuruq: 3, duhr: 2, asr: 2, maghrib: 3 });
+
+    const sunSize = { shuruq: 2.5, duhr: 1, asr: 1.4, maghrib: 2.5 };
+    const larger = (await buildWidgetPayload(settingsWith({ sunSize }), MORNING))!;
+    expect(larger.sunSize).toEqual(sunSize);
+  });
+
+  it("Should carry the sun's sink only when it is on (MEL-405)", async () => {
+    // Missing reads as the card's default: five minutes, plunging.
+    const byDefault = (await buildWidgetPayload(settingsWith(), MORNING))!;
+    expect(byDefault.sunSink).toEqual({ seconds: 300, ease: "plunge" });
+
+    const sunSink = { seconds: 60, ease: "linger" } as const;
+    const set = (await buildWidgetPayload(settingsWith({ sunSink }), MORNING))!;
+    expect(set.sunSink).toEqual(sunSink);
+
+    const off = (await buildWidgetPayload(
+      settingsWith({ sunSink: { seconds: 0, ease: "smooth" } }),
+      MORNING
+    ))!;
+    expect("sunSink" in off).toBe(false);
+  });
+
   it("Should carry the sky the theme asks for, and where it is seen from", async () => {
     // Sea is a new install's default: the widgets draw the real atmosphere.
     const sea = (await buildWidgetPayload(settingsWith(), MORNING))!;

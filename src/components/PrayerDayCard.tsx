@@ -551,6 +551,8 @@ const PrayerDayCard: React.FC<Props> = ({
             clock={clock}
             racing={racing}
             rays={rays}
+            sunSize={settings.sunSize}
+            sunSink={settings.sunSink}
             contentKey={`${current?.prayer ?? "-"}|${upcoming?.prayer ?? "-"}|${nextIndex}|${offset}|${twoRows}|${metaOutside}|${uses24}|${strip == null}`}
             onReady={() => setRealSkyState("ready")}
             onFail={() => setRealSkyState("failed")}

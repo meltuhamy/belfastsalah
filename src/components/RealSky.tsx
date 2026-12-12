@@ -24,6 +24,10 @@ import {
   contrastFor,
   contrastOn,
   dimFor,
+  discElFor,
+  underCeiling,
+  ceilingFor,
+  ceilingShareFromParams,
   discShowing,
   giveWayMask,
   haloFor,
@@ -35,6 +39,7 @@ import {
   skyClock,
   skyMoment,
   stripColumns,
+  sunRadiusFor,
   tintFor,
   viewBearing,
 } from "../lib/realSky";
@@ -42,6 +47,8 @@ import { RealSkyRenderer } from "../lib/realSkyRenderer";
 import StarField from "./StarField";
 import LensFlare from "./LensFlare";
 import { RAY_LAYERS } from "../lib/sunRays";
+import { SunSize, sunScaleAt } from "../lib/sunSize";
+import { SunSink, sanitizeSunSink } from "../lib/sunSink";
 import "./RealSky.css";
 
 type Box = { left: number; top: number; right: number; bottom: number };
@@ -186,6 +193,10 @@ type Props = {
   contentKey: string;
   /** The rays' strength at Duhr's or Asr's adhan, from sunRays.ts. */
   rays: number;
+  /** The sun size prototype (MEL-405): the disc's scale at each prayer. */
+  sunSize?: SunSize;
+  /** How the sun sets before Maghrib (sunSink.ts); the default when absent. */
+  sunSink?: SunSink;
   /** Called once the sky has faded in: until then the card shows the Sky theme's. */
   onReady: () => void;
   /** Called once if the sky cannot be drawn here: no WebGL 2, or the shader will not build. */
@@ -197,6 +208,13 @@ type Inputs = {
   place: Place;
   columns: number[];
   clock: () => number;
+  sunSize?: SunSize;
+  sunSink: SunSink;
+  /** How high the disc may reach, in degrees: a share of the card's sky (`ceilingFor`). */
+  ceiling: number;
+  /** Whether the disc is squeezed under its ceiling at all: `?squeeze=off` on a link, to compare. */
+  squeeze: boolean;
+  box: { width: number; height: number; horizon: number };
 };
 
 /**
@@ -231,6 +249,8 @@ const RealSky: React.FC<Props> = ({
   racing = false,
   contentKey,
   rays,
+  sunSize,
+  sunSink,
   onReady,
   onFail,
 }) => {
@@ -336,7 +356,11 @@ const RealSky: React.FC<Props> = ({
         }
         last = t;
         const at = inputs.current;
-        if (at != null) r.setView(viewAt(at));
+        if (at != null) {
+          const v = viewAt(at);
+          r.setView(v);
+          el.dataset.disc = v.discEl.toFixed(3);
+        }
         r.draw(waterTime.current, SKY_LOOK.give);
       }
       if (water || r.settling()) frame = requestAnimationFrame(tick);
@@ -378,11 +402,32 @@ const RealSky: React.FC<Props> = ({
     if (r == null || el == null || card == null) return;
     const box = measure(card);
     if (box == null) return;
-    inputs.current = { times, place, columns: box.columns, clock };
+    const perPx = SKY_LOOK.fieldOfView / box.width;
+    const params = new URLSearchParams(window.location.search);
+    inputs.current = {
+      times,
+      place,
+      columns: box.columns,
+      clock,
+      sunSize,
+      sunSink: sanitizeSunSink(sunSink),
+      box,
+      squeeze: params.get("squeeze") !== "off",
+      ceiling: ceilingFor(
+        (box.height - box.horizon) * perPx,
+        ceilingShareFromParams(params) ?? undefined
+      ),
+    };
     r.setQuality(racing ? 0.25 : 0.5, racing ? 0 : 2000);
     const moment = skyMoment(lit, times, place, box.columns);
+    // The sun's glow moved as far as the disc was squeezed, at the sky's own
+    // minute, so it stays about the disc - and stays put between the
+    // minute's redraws. Only the glow: lit from the lower sun, the whole sky
+    // turned to sunset.
+    const squeeze = viewAt({ ...inputs.current, clock: () => lit }).squeeze;
     r.setScene({
       sun: moment.sun,
+      glowEl: squeeze === 0 ? undefined : moment.sun.el + squeeze,
       bearing: moment.bearing,
       exposure: moment.exposure,
       fajrAge: moment.fajrAge,
@@ -394,7 +439,8 @@ const RealSky: React.FC<Props> = ({
 
     // The times too: the last day's stand while the next day's load
     // (useSkyTimes), and a judging on them is done again once they arrive.
-    const key = `${lit}|${times.fajr}|${layoutVersion}|${contentKey}|${box.width}x${box.height}|${box.horizon}|${racing}`;
+    // And the disc's size, a tenth at a time: a larger sun can need other words.
+    const key = `${lit}|${times.fajr}|${layoutVersion}|${contentKey}|${box.width}x${box.height}|${box.horizon}|${racing}|${view.sunR.toFixed(1)}`;
     const due =
       !racing || performance.now() - judged.current.at >= RACING_JUDGE_MS;
     if (key !== judged.current.key && due) {
@@ -414,7 +460,8 @@ const RealSky: React.FC<Props> = ({
       const at = onCard(view.discEl, view.az, view.bearing, box);
       style.setProperty("--sun-left", `${at.x.toFixed(1)}px`);
       style.setProperty("--sun-top", `${at.y.toFixed(1)}px`);
-      style.setProperty("--sky-sun-on", discShowing(view.discEl).toFixed(3));
+      style.setProperty("--sky-sun-on", discShowing(view.discEl, view.sunR).toFixed(3));
+      style.setProperty("--sun-size", (view.sunR / SKY_LOOK.sunRadius).toFixed(3));
       style.setProperty("--real-sky-stars", moment.stars.toFixed(3));
       style.setProperty("--real-sky-horizon", `${box.horizon.toFixed(1)}px`);
     }
@@ -632,14 +679,25 @@ const RealSky: React.FC<Props> = ({
 };
 
 /** Where the disc is and the card faces, at the clock's time to the millisecond. */
-function viewAt({ times, place, columns, clock }: Inputs) {
+function viewAt({ times, place, columns, clock, sunSize, sunSink, ceiling, squeeze }: Inputs) {
   const t = clock();
   const sun = shownSun(t, times, place);
+  // The sun size prototype (MEL-405), eased between the day's prayers.
+  const sunR = sunRadiusFor(sunScaleAt(t, times, sunSize));
+  const bearing = viewBearing(t, times, place, columns);
+  // Lifted at Shuruq as shownSun's own disc is, and placed for its size:
+  // breaking the horizon at Shuruq, gone under it at Maghrib.
+  // Kept above the sea until the sink before Maghrib (sunSink.ts).
+  const discEl = discElFor(t, times, sun.el, sunR, sunSink);
+  // Its arc squeezed under its ceiling, so it stays on the card; the sky's
+  // glow is moved by as much (`squeeze`).
+  const shown = underCeiling(discEl, sunR, squeeze ? ceiling : null);
   return {
-    // shownSun lifts the disc at Shuruq.
-    discEl: sun.discEl,
+    discEl: shown,
     az: sun.az,
-    bearing: viewBearing(t, times, place, columns),
+    bearing,
+    sunR,
+    squeeze: shown - discEl,
   };
 }
 

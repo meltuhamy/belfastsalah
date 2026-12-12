@@ -13,6 +13,8 @@
  * side never does date arithmetic.
  */
 
+import { SunSize, isNormalSunSize } from "./sunSize";
+import { SunSink, sanitizeSunSink } from "./sunSink";
 import {
   createPrayerTimes,
   Prayer,
@@ -164,6 +166,21 @@ export type WidgetPayload = {
   upcoming: Array<WidgetUpcoming>;
   /** Each sky point's colours, in the same order as every day's `sky`. */
   skyColours: Array<SkyColours>;
+  /**
+   * The sun size prototype (MEL-405, sunSize.ts): the sun's scale at Shuruq,
+   * Duhr, Asr and Maghrib, eased between them by each day's own times. Only
+   * written when it is not 1 at all four, so the shape is otherwise
+   * unchanged and an older widget reads it as it always did.
+   */
+  sunSize?: SunSize;
+  /**
+   * How Sea's sun sets and rises (MEL-405, sunSink.ts): held clear of the
+   * sea through the afternoon and sinking over `seconds` before Maghrib,
+   * and eased up over as long after Shuruq, as the card draws it. Only
+   * written when the sink is on; without it a widget keeps the timetable's
+   * path, as it did before.
+   */
+  sunSink?: SunSink;
 };
 
 /**
@@ -471,6 +488,8 @@ export async function buildWidgetPayload(
       ) - 1;
   }
 
+  const sunSink = sanitizeSunSink(settings.sunSink);
+
   return {
     version: WIDGET_PAYLOAD_VERSION,
     generatedAt: now.getTime(),
@@ -481,5 +500,7 @@ export async function buildWidgetPayload(
     days,
     upcoming,
     skyColours: skyColourTable(),
+    ...(isNormalSunSize(settings.sunSize) ? {} : { sunSize: settings.sunSize }),
+    ...(sunSink.seconds > 0 ? { sunSink } : {}),
   };
 }

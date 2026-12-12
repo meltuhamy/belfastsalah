@@ -218,6 +218,20 @@ final class PrayerTimelineTests: XCTestCase {
         XCTAssertNotEqual(entries[0].sky, entries[19].sky)
     }
 
+    func testSeasDiscHasAnEntryAMinuteAsItSinks() {
+        // The fixture is Sea with the default sink, five minutes before
+        // Maghrib at 16:24: an entry each minute of it (MEL-405).
+        let (entries, _) = build(at: Fixture.onePM, WidgetSettings(palette: .sky))
+        let dates = entries.map(\.date)
+        for time in ["16:15", "16:19", "16:20", "16:21", "16:22", "16:23", "16:24"] {
+            XCTAssertTrue(dates.contains(Fixture.on15th(time)), time)
+        }
+        XCTAssertFalse(dates.contains(Fixture.on15th("16:18")))
+        // After Maghrib, back to the quarters.
+        XCTAssertFalse(dates.contains(Fixture.on15th("16:25")))
+        XCTAssertTrue(dates.contains(Fixture.on15th("16:30")))
+    }
+
     func testOtherPalettesCarryNoSkyAndNoExtraEntries() {
         let (entries, _) = build(at: Fixture.onePM, WidgetSettings(palette: .light))
         XCTAssertTrue(entries.allSatisfy { $0.sky == nil })
