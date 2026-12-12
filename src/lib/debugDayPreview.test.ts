@@ -51,6 +51,18 @@ describe("parseDebugAtUrl", () => {
     });
   });
 
+  it("reads an offset written with a bare +, which the query decodes as a space", () => {
+    const parsed = parseDebugAtUrl(
+      "belfastsalah://debug/at?t=2027-03-08T21:30+03:00",
+      PrayerLocation.London
+    );
+    expect(parsed).toEqual({
+      kind: "pin",
+      at: Date.parse("2027-03-08T18:30:00Z"),
+      location: null,
+    });
+  });
+
   it("clears when t is missing or empty, and ignores any other link", () => {
     expect(
       parseDebugAtUrl("belfastsalah://debug/at?loc=belfast", null)

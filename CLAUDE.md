@@ -152,11 +152,12 @@ mode is already on. Otherwise the link does nothing. `t` is the place's
 wall time (`2027-03-08T18:30`), or an instant that already names its zone.
 `loc` is `london`, `belfast` or `istanbul`. No `t` clears the pin.
 
-Turn debug mode on first, then:
+Turn debug mode on first, then (adb hands its words to the phone's shell,
+which would end the command at an unquoted `&`, so the link is quoted twice):
 
 ```bash
-adb shell am start -a android.intent.action.VIEW -d "belfastsalah://debug/at?t=2027-03-08T18:30&loc=london"
-adb shell am start -a android.intent.action.VIEW -d "belfastsalah://debug/at?loc=london"
+adb shell 'am start -a android.intent.action.VIEW -d "belfastsalah://debug/at?t=2027-03-08T18:30&loc=london"'
+adb shell 'am start -a android.intent.action.VIEW -d "belfastsalah://debug/at?loc=london"'
 
 xcrun simctl openurl booted "belfastsalah://debug/at?t=2027-03-08T18:30&loc=london"
 xcrun simctl openurl booted "belfastsalah://debug/at?loc=london"
