@@ -94,23 +94,49 @@ function write(
   };
 }
 
+/**
+ * Drops the answers after `key` that its change has made impossible: a month
+ * is 29 or 30 days, and a later answer was one of those two counted from where
+ * its month began then. The calendar's date stands for a dropped one.
+ */
+function withoutImpossible(settings: AppSettings, key: string): AppSettings {
+  const calendar = hijriCalendarFor(settings);
+  const stored = announcementsFor(settings);
+  let boundaries: HijriOverrides = stored.boundaries;
+  // "1448-09" sorts as it counts: the year has four digits, the month two.
+  for (const later of Object.keys(boundaries).sort()) {
+    if (later <= key) continue;
+    const [year, month] = later.split("-").map(Number);
+    const prev = previousMonth(year, month);
+    const start = hijriMonthStart(year, month, calendar, boundaries);
+    const before = hijriMonthStart(prev.year, prev.month, calendar, boundaries);
+    if (start == null || before == null) continue;
+    const days = daysBetween(before, start);
+    if (days < 29 || days > 30) boundaries = without(boundaries, later);
+  }
+  return write(settings, { ...stored, boundaries: { ...boundaries } });
+}
+
 export function answerBoundary(
   settings: AppSettings,
   key: string,
   delta: number
 ): AppSettings {
   const stored = announcementsFor(settings);
-  return write(settings, {
-    ...stored,
-    boundaries: { ...stored.boundaries, [key]: delta },
-  });
+  return withoutImpossible(
+    write(settings, {
+      ...stored,
+      boundaries: { ...stored.boundaries, [key]: delta },
+    }),
+    key
+  );
 }
 
 export function clearBoundary(settings: AppSettings, key: string): AppSettings {
   const stored = announcementsFor(settings);
   const boundaries = { ...stored.boundaries };
   delete boundaries[key];
-  return write(settings, { ...stored, boundaries });
+  return withoutImpossible(write(settings, { ...stored, boundaries }), key);
 }
 
 export function dismissGreeting(settings: AppSettings, id: string): AppSettings {
@@ -190,10 +216,16 @@ function without(overrides: HijriOverrides, key: string): HijriOverrides {
   return next;
 }
 
-function askTitle(month: number): string {
-  if (month === RAMADAN) return "Ramadan tomorrow?";
-  if (month === SHAWWAL) return "Eid tomorrow?";
-  return "Dhul Hijjah tomorrow?";
+/**
+ * The question lasts from one Maghrib to the next, so from midnight the day it
+ * asks about is today. Still saying "tomorrow" then, a truthful Yes would put
+ * Eid a day early.
+ */
+function askTitle(month: number, today: boolean): string {
+  const when = today ? "today" : "tomorrow";
+  if (month === RAMADAN) return `Ramadan ${when}?`;
+  if (month === SHAWWAL) return `Eid ${when}?`;
+  return `Dhul Hijjah ${when}?`;
 }
 
 function greetingWords(month: number): string {
@@ -239,7 +271,8 @@ type AskWindow = {
   month: number;
   from: number;
   to: number;
-  title: string;
+  /** The place's midnight, when the day asked about becomes today. */
+  midnight: number;
   yesLabel: string;
   noLabel: string;
   yesDelta: number;
@@ -315,7 +348,7 @@ function askWindow(
     month,
     from: from.getTime(),
     to: to.getTime(),
-    title: askTitle(month),
+    midnight: zonedTime(yesDay.year, yesDay.month, yesDay.day, 0, timeZone).getTime(),
     yesLabel,
     noLabel,
     yesDelta,
@@ -438,7 +471,7 @@ export function announcementCard(
         return {
           kind: "ask",
           monthKey: ask.monthKey,
-          title: ask.title,
+          title: askTitle(ask.month, now >= ask.midnight),
           yesLabel: ask.yesLabel,
           noLabel: ask.noLabel,
           yesDelta: ask.yesDelta,
@@ -492,13 +525,19 @@ export function announcementNotices(
     for (const ask of asks) {
       if (ask.to <= now || ask.from >= when.until) continue;
       if (answered(when.stored, ask.monthKey)) continue;
-      notices.push({
-        from: ask.from,
-        to: ask.to,
-        text: `${ask.title} ›`,
-        kind: "ask",
-        link: ANNOUNCEMENT_HOME,
-      });
+      for (const [from, to, today] of [
+        [ask.from, ask.midnight, false],
+        [ask.midnight, ask.to, true],
+      ] as const) {
+        if (to <= now || from >= when.until) continue;
+        notices.push({
+          from,
+          to,
+          text: `${askTitle(ask.month, today)} ›`,
+          kind: "ask",
+          link: ANNOUNCEMENT_HOME,
+        });
+      }
     }
   }
   for (const greeting of greetings) {
@@ -571,7 +610,8 @@ export function boundaryRows(
     rows.push({
       key,
       title: `${HIJRI_MONTH_NAMES[month - 1]} ${year}`,
-      detail: answerWords(month, start, daysBetween(yesDay, start) === 0, timeZone),
+      // Always the date here, never "Eid Mubarak": it is what the buttons move.
+      detail: answerWords(month, start, false, timeZone),
       otherDelta: other,
       otherLabel:
         other == null ? "" : other > delta ? "A day later" : "A day earlier",

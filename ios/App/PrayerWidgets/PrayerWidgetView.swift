@@ -535,6 +535,7 @@ struct PrayerWidgetContent: View {
                 CircularContent(times: times, settings: entry.settings)
             case .accessoryInline:
                 InlineContent(times: times, settings: entry.settings)
+                    .widgetURL(noticeURL(times))
             default:
                 SmallContent(times: times, settings: entry.settings, colors: colors)
             }
@@ -684,6 +685,11 @@ private struct EmptyContent: View {
 
 // MARK: - Home screen
 
+/** Where a tap goes while the widget points at the app's question: Home. */
+private func noticeURL(_ times: PrayerEntry.Times) -> URL? {
+    times.askSlot == nil ? nil : URL(string: "belfastsalah://home")
+}
+
 /**
  * A date line, or the ask notice's pill when this slot is carrying it
  * (MEL-393). On Sky and Sea the pill is glass and the words are the sky's
@@ -711,7 +717,7 @@ private struct DateLine: View {
                 .padding(.horizontal, 8)
                 .padding(.vertical, 1)
                 .background(Capsule().fill(fill))
-                .widgetURL(URL(string: "belfastsalah://home"))
+                .widgetURL(noticeURL(times))
         } else {
             line
         }
@@ -956,6 +962,7 @@ private struct RectangularContent: View {
         }
         .lineLimit(1)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .widgetURL(noticeURL(times))
     }
 }
 

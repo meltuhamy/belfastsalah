@@ -635,7 +635,10 @@ describe("the Hijri date (MEL-394)", () => {
     expect(ask?.link).toBe("/");
     expect(noticeAt(london.notices ?? [], ask!.from)).toMatchObject({ kind: "ask" });
     expect(noticeAt(london.notices ?? [], ask!.from - 1)).toBeNull();
-    expect(noticeAt(london.notices ?? [], ask!.to)).toBeNull();
+    // From midnight the day asked about is today, until the next Maghrib.
+    const today = noticeAt(london.notices ?? [], ask!.to);
+    expect(today?.text).toBe("Eid today? ›");
+    expect(noticeAt(london.notices ?? [], today!.to)).toBeNull();
 
     const belfast = (await buildWidgetPayload(
       settingsWith({ location: PrayerLocation.Belfast }),

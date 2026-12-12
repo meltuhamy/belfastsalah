@@ -447,7 +447,7 @@
   "notices": [
     {
       "from": 1804528500000,
-      "to": 1804615020000,
+      "to": 1804550400000,
       "text": "Eid tomorrow? ›",
       "kind": "ask",
       "link": "/"
@@ -458,6 +458,13 @@
       "text": "Eid Mubarak",
       "kind": "greeting",
       "link": null
+    },
+    {
+      "from": 1804550400000,
+      "to": 1804615020000,
+      "text": "Eid today? ›",
+      "kind": "ask",
+      "link": "/"
     }
   ]
 }

@@ -13,6 +13,7 @@ import {
 import {
   hijriDate,
   hijriDateLabel,
+  hijriMonthSpan,
   hijriMonthStart,
   supportsHijri,
 } from "./hijri";
@@ -373,7 +374,80 @@ describe("the evening it asks on", () => {
   });
 });
 
+describe("the morning after", () => {
+  it("asks about today, so a truthful Yes is the right day", async () => {
+    const maghribOn = await maghribs(PrayerLocation.London, around(march8));
+    const on = (now: Date) =>
+      announcementCard({
+        now,
+        location: PrayerLocation.London,
+        timeZone: LONDON,
+        calendar: "umalqura",
+        adjustment: 0,
+        stored: EMPTY_ANNOUNCEMENTS,
+        maghribOn,
+      });
+    const midnight = zonedTime(2027, 3, 9, 0, LONDON);
+    expect(on(new Date(midnight.getTime() - 1000))).toMatchObject({
+      title: "Eid tomorrow?",
+    });
+    const today = on(midnight);
+    expect(today).toMatchObject({ kind: "ask", title: "Eid today?" });
+    if (today?.kind !== "ask") return;
+    expect(
+      hijriMonthStart(1448, 10, "umalqura", { [today.monthKey]: today.yesDelta })
+    ).toEqual({ year: 2027, month: 3, day: 9 });
+  });
+});
+
+describe("changing an earlier answer", () => {
+  it("drops a later one it makes impossible, so no month is 28 or 31 days", () => {
+    for (const ramadan of [-1, 0]) {
+      for (const shawwal of [-1, 0, 1]) {
+        let settings = settingsFor(PrayerLocation.London);
+        settings = answerBoundary(settings, "1448-09", ramadan);
+        settings = answerBoundary(settings, "1448-10", shawwal);
+        const other = ramadan === 0 ? -1 : 0;
+        for (const edited of [
+          answerBoundary(settings, "1448-09", other),
+          clearBoundary(settings, "1448-09"),
+        ]) {
+          const kept = edited.hijriAnnouncements!.london!.boundaries;
+          const span = hijriMonthSpan(1448, 9, "umalqura", 0, kept)!;
+          expect([29, 30]).toContain(span.days);
+          for (const row of boundaryRows(edited, LONDON)) {
+            expect(row.otherDelta).not.toBeNull();
+          }
+        }
+      }
+    }
+  });
+
+  it("keeps a later answer that still holds", () => {
+    let settings = settingsFor(PrayerLocation.London);
+    settings = answerBoundary(settings, "1448-09", -1);
+    settings = answerBoundary(settings, "1448-10", 0);
+    settings = answerBoundary(settings, "1448-09", 0);
+    expect(settings.hijriAnnouncements!.london!.boundaries).toEqual({
+      "1448-09": 0,
+      "1448-10": 0,
+    });
+  });
+});
+
 describe("boundaryRows", () => {
+  it("names the date after a Yes too, not the greeting", () => {
+    const settings = answerBoundary(
+      settingsFor(PrayerLocation.London),
+      "1448-10",
+      0
+    );
+    expect(boundaryRows(settings, LONDON)[0]).toMatchObject({
+      detail: "Eid on Tue 9 Mar",
+      otherLabel: "A day later",
+    });
+  });
+
   it("lists an answer and offers the other day", () => {
     const settings = answerBoundary(
       settingsFor(PrayerLocation.London),
@@ -397,6 +471,7 @@ describe("widget notices", () => {
     const maghribOn = await maghribs(PrayerLocation.London, around(march8));
     const from = maghribOn(march8)!.getTime();
     const to = maghribOn(nextDay(march8, 1))!.getTime();
+    const midnight = zonedTime(2027, 3, 9, 0, LONDON).getTime();
     const now = new Date(Date.UTC(2027, 2, 8, 12));
     const open = announcementNotices({
       now,
@@ -411,12 +486,17 @@ describe("widget notices", () => {
     const ask = open.find((notice) => notice.kind === "ask");
     expect(ask).toMatchObject({
       from,
-      to,
+      to: midnight,
       text: "Eid tomorrow? ›",
       kind: "ask",
       link: "/",
     });
     expect(noticeAt(open, from)).toMatchObject({ kind: "ask" });
+    expect(noticeAt(open, midnight)).toMatchObject({
+      kind: "ask",
+      text: "Eid today? ›",
+      to,
+    });
     expect(noticeAt(open, from - 1)).toBeNull();
     expect(noticeAt(open, to)).toBeNull();
 

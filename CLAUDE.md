@@ -741,7 +741,8 @@ generated but Diyanet's few deltas.
   moves the question and the greetings with the date. No answer
   stores nothing, and the calendar's date stands. Undo returns to the
   question until that next Maghrib; after it, the answer is changed or
-  cleared on the Hijri date screen. Calculated places are never asked.
+  cleared on the Hijri date screen, which drops a later answer that the
+  change leaves impossible. Calculated places are never asked.
   From Maghrib on the eve until Maghrib on the day, every place shows
   Ramadan Mubarak or Eid Mubarak. A Yes that lands on that eve has Undo in
   place of the dismiss; otherwise the greeting is dismissed with ×. Eid
@@ -780,7 +781,10 @@ too (MEL-394), from text in the payload: no Hijri maths in Kotlin or Swift.
   their own highlight. A notice lasts until the next Maghrib, so on a pale
   daytime sky Android puts the darker block behind the white words, and iOS
   has the sky's black words on stronger glass. From Maghrib on the eve until Maghrib on the day the
-  same line reads "Eid Mubarak" or "Ramadan Mubarak" with the crescent. The
+  same line reads "Eid Mubarak" or "Ramadan Mubarak", with the crescent on the
+  home screen. An ask is two notices, "tomorrow?" until the place's midnight
+  and "today?" from it, as the card's title is: still saying "tomorrow" the
+  next morning, a truthful Yes put Eid a day early. The
   line replaces the Hijri date on every widget that shows one — Android wide
   and tall, iOS small, medium and large, and the lock screen's rectangular
   and inline — whichever Calendar is chosen, Gregorian included. The
