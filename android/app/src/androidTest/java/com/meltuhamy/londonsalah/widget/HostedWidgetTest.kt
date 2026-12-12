@@ -151,16 +151,28 @@ class HostedWidgetTest {
             // it stands, placeholders and all.
             waitUntil("${case.name} to draw") { widget.text(case.proofId) == case.proof }
 
+            // The proof says the provider drew it once, not that the host is
+            // done: it can apply a later update - the provider draws again
+            // when the launcher's options arrive - inflating the layout
+            // afresh. One run read the wide widget in between, with the
+            // layout's own sample times and sample highlight on Duhr. So
+            // wait, without failing, for what is drawn to hold still; the
+            // checks below then say what is wrong if it never does.
             val cells = case.cells
+            settle {
+                widget.text(case.proofId) == case.proof &&
+                    (cells == null || widget.lit(cells) == listOf(PayloadFixture.ASR))
+            }
             onMain {
                 if (cells != null) {
-                    val lit = cells.indices.filter {
-                        widget.view.findViewById<View>(cells[it]).background != null
-                    }
+                    val lit = widget.lit(cells)
                     if (lit != listOf(PayloadFixture.ASR)) {
                         problems += "${case.name} highlights $lit, not Asr"
                     }
                 }
+                // Twice: the first layout is where the host can swap in the
+                // views for this size, the second lays those out.
+                widget.layOut(case.widthDp, case.heightDp)
                 widget.layOut(case.widthDp, case.heightDp)
                 TextFit.problems(widget.content()).forEach {
                     problems += "${case.name} at ${case.widthDp}x${case.heightDp}dp: $it"
@@ -307,6 +319,10 @@ class HostedWidgetTest {
         fun isShown(viewId: Int): Boolean =
             view.findViewById<View>(viewId)?.visibility == View.VISIBLE
 
+        /** Which of `cells` carry a background: the highlight. On the main thread. */
+        fun lit(cells: IntArray): List<Int> =
+            cells.indices.filter { view.findViewById<View>(cells[it])?.background != null }
+
         /** Measures and lays out at a size, as a launcher's grid would. */
         fun layOut(widthDp: Int, heightDp: Int) {
             val width = View.MeasureSpec.makeMeasureSpec(px(widthDp), View.MeasureSpec.EXACTLY)
@@ -385,6 +401,20 @@ class HostedWidgetTest {
             Thread.sleep(100)
         }
         fail("Timed out after ${timeoutMs}ms waiting for $what")
+    }
+
+    /**
+     * Waits for `check` to hold on three polls in a row, a third of a second,
+     * and gives up quietly after `timeoutMs`: for state the host may still be
+     * applying, which the assertions after it judge either way.
+     */
+    private fun settle(timeoutMs: Long = 10_000, check: () -> Boolean) {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        var held = 0
+        while (held < 3 && SystemClock.uptimeMillis() < deadline) {
+            held = if (onMain(check)) held + 1 else 0
+            Thread.sleep(100)
+        }
     }
 
     /** Runs a shell command as the shell user, and returns what it printed. */

@@ -247,7 +247,10 @@ test("moves the water, a frame at a time", async ({ page }) => {
   await setUpIstanbul(page);
   await judged(page);
   const before = await waterFrames(page);
-  await expect.poll(() => waterFrames(page)).toBeGreaterThan(before + 10);
+  // Patient: on CI's software GPU, with three other workers drawing, the
+  // water drops to its slowest pace and the count is written once a second,
+  // so the default five seconds now and then saw too few.
+  await expect.poll(() => waterFrames(page), { timeout: 20_000 }).toBeGreaterThan(before + 10);
 });
 
 test.describe("with reduce motion", () => {

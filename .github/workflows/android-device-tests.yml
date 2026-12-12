@@ -81,6 +81,18 @@ jobs:
         with:
           platform: android
 
+      # The device test runner's own jars (UTP: com.google.testing.platform
+      # and what it pulls in), which only connectedAndroidTest resolves.
+      # setup-java's Gradle cache is saved by whichever job first builds a
+      # given set of build files - usually ci.yml's, which never runs on a
+      # device - so this job fetched them from Maven Central every time, and
+      # a 429 from it failed the run. Saved here, by this job.
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: gradle-device-modules-${{ hashFiles('android/**/*.gradle', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-device-modules-
+
       # Built before the emulator starts, so a compile error fails in a
       # minute rather than after the emulator has booted. Scoped to :app -
       # the tests live there, and asking the root project would also build
