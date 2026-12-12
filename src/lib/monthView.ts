@@ -4,6 +4,7 @@ import {
   HIJRI_MONTH_NAMES,
   HijriCalendar,
   HijriDate,
+  HijriOverrides,
   hijriDate,
   hijriMonthSpan,
   hijriMonthName,
@@ -33,6 +34,7 @@ export type MonthCalendarMode = "gregorian" | "hijri";
 export type MonthHijriOptions = {
   calendar: HijriCalendar;
   adjustment: number;
+  overrides?: HijriOverrides;
 };
 
 export type MonthDay = {
@@ -142,7 +144,7 @@ export function monthSpanLabel(
     return null;
   }
   if (mode === "hijri") {
-    const span = hijriMonthSpan(year, month, hijri.calendar, hijri.adjustment);
+    const span = hijriMonthSpan(year, month, hijri.calendar, hijri.adjustment, hijri.overrides);
     if (span == null) {
       return null;
     }
@@ -151,8 +153,8 @@ export function monthSpanLabel(
     return gregorianRangeLabel(first, last);
   }
   const days = gregorianDays(year, month);
-  const first = hijriDate(days[0], hijri.calendar, hijri.adjustment);
-  const last = hijriDate(days[days.length - 1], hijri.calendar, hijri.adjustment);
+  const first = hijriDate(days[0], hijri.calendar, hijri.adjustment, hijri.overrides);
+  const last = hijriDate(days[days.length - 1], hijri.calendar, hijri.adjustment, hijri.overrides);
   if (first == null || last == null) {
     return null;
   }
@@ -205,7 +207,7 @@ export function gregorianMonthView(
     // Only when there is a calendar to show: on an engine without Umm al-Qura
     // the table is Gregorian alone, as the rest of the app is.
     const hijriDateOfDay =
-      hijri == null ? null : hijriDate(day, hijri.calendar, hijri.adjustment);
+      hijri == null ? null : hijriDate(day, hijri.calendar, hijri.adjustment, hijri.overrides);
     if (hijriDateOfDay != null && hijriDateOfDay.day === 1 && day.day > 1) {
       entries.push({
         kind: "divider",
@@ -243,7 +245,7 @@ export function hijriMonthView(
   if (hijri == null) {
     return null;
   }
-  const span = hijriMonthSpan(year, month, hijri.calendar, hijri.adjustment);
+  const span = hijriMonthSpan(year, month, hijri.calendar, hijri.adjustment, hijri.overrides);
   if (span == null) {
     return null;
   }

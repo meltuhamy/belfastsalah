@@ -80,6 +80,28 @@ enum Fixture {
         return payload
     }
 
+    /**
+     * The January fixture with one notice covering `[from, to)` milliseconds.
+     * The default covers every moment the tests draw, so the line is on show.
+     */
+    static func noticed(
+        _ text: String,
+        kind: String,
+        from: Int64 = 0,
+        to: Int64 = 9_000_000_000_000,
+        fixture: String = "london-2026-01-15"
+    ) -> WidgetPayload {
+        let notice =
+            "\"notices\":[{\"from\":\(from),\"to\":\(to),\"text\":\"\(text)\",\"kind\":\"\(kind)\",\"link\":\"/\"}],"
+        let text = json(fixture).replacingOccurrences(
+            of: "\"days\":", with: notice + "\"days\":"
+        )
+        guard let payload = WidgetPayload.parse(text) else {
+            fatalError("A noticed payload did not parse")
+        }
+        return payload
+    }
+
     /** "HH:mm" on the 15th, in London - which in January is UTC. */
     static func on15th(_ clock: String, seconds: TimeInterval = 0) -> Date {
         let parts = clock.split(separator: ":").compactMap { Double($0) }
@@ -109,10 +131,11 @@ enum Fixture {
         payload: String = "london-2026-01-15",
         painted: Bool = false,
         appDates: DateOrder? = nil,
-        widestHijri: Bool = false
+        widestHijri: Bool = false,
+        built: WidgetPayload? = nil
     ) -> PrayerEntry {
         PrayerTimeline.build(
-            payload: Fixture.payload(
+            payload: built ?? Fixture.payload(
                 payload, painted: painted, appDates: appDates, widestHijri: widestHijri
             ),
             now: now,

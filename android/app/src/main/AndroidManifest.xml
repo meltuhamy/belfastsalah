@@ -31,6 +31,15 @@
                     android:host="debug"
                     android:path="/at" />
             </intent-filter>
+            <!-- A widget notice's tap. The web layer opens Home. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="belfastsalah"
+                    android:host="home" />
+            </intent-filter>
         </activity>
 
         <!--

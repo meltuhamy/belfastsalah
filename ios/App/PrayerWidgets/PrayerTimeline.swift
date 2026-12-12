@@ -42,6 +42,11 @@ struct PrayerEntry: TimelineEntry {
          * has room for nothing longer; nil when the Calendar shows none.
          */
         var hijriLabel: String? = nil
+        /**
+         * Which date line is an ask notice's pill: "main" or "other". Nil
+         * when the line is a date, or a greeting, which is just its words.
+         */
+        var askSlot: String? = nil
         /** That day's six, as display strings. */
         let prayers: [WidgetPrayer]
         /** Which of `prayers` is next; nil if its name is not among them. */
@@ -136,7 +141,7 @@ enum PrayerTimeline {
             // Hijri date at Maghrib - a prayer, so an entry already - or at
             // the place's midnight: an entry then, whatever else falls
             // between.
-            let turns = day.dateTurns
+            let turns = day.dateTurns + payload.notices.flatMap { [$0.starts, $0.ends] }
             func turnsBetween(_ from: Date, _ to: Date) -> Date? {
                 turns.filter { from < $0 && $0 < to }.min()
             }
@@ -213,14 +218,35 @@ enum PrayerTimeline {
         let dates = day.dateLines(
             at: date, order, showDay: settings.showDay, showYear: settings.showYear
         )
+        let notice = payload.notice(at: date)
+        var main = dates.main
+        var other = dates.other
+        var hijri = day.hijriLabel(at: date, order)
+        var askSlot: String? = nil
+        if let notice {
+            switch order {
+            case .gregorian:
+                main = notice.line
+                askSlot = notice.kind == "ask" ? "main" : nil
+            case .gregorianFirst:
+                other = notice.line
+                askSlot = notice.kind == "ask" ? "other" : nil
+            case .hijriFirst, .hijri:
+                main = notice.line
+                if order == .hijri { other = nil }
+                askSlot = notice.kind == "ask" ? "main" : nil
+            }
+            hijri = notice.text
+        }
         return PrayerEntry(
             date: date,
             settings: settings,
             content: .times(PrayerEntry.Times(
                 location: payload.locationLabel,
-                dateLabel: dates.main,
-                otherDate: dates.other,
-                hijriLabel: day.hijriLabel(at: date, order),
+                dateLabel: main,
+                otherDate: other,
+                hijriLabel: hijri,
+                askSlot: askSlot,
                 prayers: day.prayers,
                 nextIndex: day.prayers.firstIndex { $0.name == next.name },
                 nextName: next.name,

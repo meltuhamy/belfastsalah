@@ -1,0 +1,456 @@
+{
+  "version": 7,
+  "generatedAt": 1804507200000,
+  "locationLabel": "Istanbul",
+  "skyStyle": "sea",
+  "place": {
+    "lat": 41.014,
+    "lon": 28.972
+  },
+  "hijriDates": "gregorian-first",
+  "days": [
+    {
+      "dateLabel": "Mon 8 Mar",
+      "prayers": [
+        {
+          "name": "Fajr",
+          "time": "05:57"
+        },
+        {
+          "name": "Shuruq",
+          "time": "07:21"
+        },
+        {
+          "name": "Duhr",
+          "time": "13:20"
+        },
+        {
+          "name": "Asr",
+          "time": "16:33"
+        },
+        {
+          "name": "Maghrib",
+          "time": "19:09"
+        },
+        {
+          "name": "Isha",
+          "time": "20:28"
+        }
+      ],
+      "dates": [
+        {
+          "weekday": "Mon",
+          "gregorian": "8 Mar",
+          "gregorianYear": "2027",
+          "hijri": "29 Ramadan",
+          "hijriYear": "1448"
+        },
+        {
+          "from": 1804522140000,
+          "weekday": "Mon",
+          "gregorian": "8 Mar",
+          "gregorianYear": "2027",
+          "hijri": "1 Shawwal",
+          "hijriYear": "1448"
+        }
+      ],
+      "sky": [
+        1804471020000,
+        1804474620000,
+        1804479660000,
+        1804485060000,
+        1804501200000,
+        1804512780000,
+        1804520640000,
+        1804522140000,
+        1804526880000,
+        1804532280000
+      ]
+    },
+    {
+      "dateLabel": "Tue 9 Mar",
+      "prayers": [
+        {
+          "name": "Fajr",
+          "time": "05:55"
+        },
+        {
+          "name": "Shuruq",
+          "time": "07:20"
+        },
+        {
+          "name": "Duhr",
+          "time": "13:20"
+        },
+        {
+          "name": "Asr",
+          "time": "16:34"
+        },
+        {
+          "name": "Maghrib",
+          "time": "19:10"
+        },
+        {
+          "name": "Isha",
+          "time": "20:29"
+        }
+      ],
+      "dates": [
+        {
+          "weekday": "Tue",
+          "gregorian": "9 Mar",
+          "gregorianYear": "2027",
+          "hijri": "1 Shawwal",
+          "hijriYear": "1448"
+        },
+        {
+          "from": 1804608600000,
+          "weekday": "Tue",
+          "gregorian": "9 Mar",
+          "gregorianYear": "2027",
+          "hijri": "2 Shawwal",
+          "hijriYear": "1448"
+        }
+      ],
+      "sky": [
+        1804557300000,
+        1804560900000,
+        1804566000000,
+        1804571400000,
+        1804587600000,
+        1804599240000,
+        1804607100000,
+        1804608600000,
+        1804613340000,
+        1804618740000
+      ]
+    },
+    {
+      "dateLabel": "Wed 10 Mar",
+      "prayers": [
+        {
+          "name": "Fajr",
+          "time": "05:54"
+        },
+        {
+          "name": "Shuruq",
+          "time": "07:18"
+        },
+        {
+          "name": "Duhr",
+          "time": "13:20"
+        },
+        {
+          "name": "Asr",
+          "time": "16:34"
+        },
+        {
+          "name": "Maghrib",
+          "time": "19:11"
+        },
+        {
+          "name": "Isha",
+          "time": "20:30"
+        }
+      ],
+      "dates": [
+        {
+          "weekday": "Wed",
+          "gregorian": "10 Mar",
+          "gregorianYear": "2027",
+          "hijri": "2 Shawwal",
+          "hijriYear": "1448"
+        },
+        {
+          "from": 1804695060000,
+          "weekday": "Wed",
+          "gregorian": "10 Mar",
+          "gregorianYear": "2027",
+          "hijri": "3 Shawwal",
+          "hijriYear": "1448"
+        }
+      ],
+      "sky": [
+        1804643640000,
+        1804647240000,
+        1804652280000,
+        1804657680000,
+        1804674000000,
+        1804685640000,
+        1804693560000,
+        1804695060000,
+        1804699800000,
+        1804705200000
+      ]
+    },
+    {
+      "dateLabel": "Mon 8 Mar",
+      "dateAfter": {
+        "at": 1804539600000,
+        "label": "Tue 9 Mar"
+      },
+      "dates": [
+        {
+          "weekday": "Mon",
+          "gregorian": "8 Mar",
+          "gregorianYear": "2027",
+          "hijri": "1 Shawwal",
+          "hijriYear": "1448"
+        },
+        {
+          "from": 1804539600000,
+          "weekday": "Tue",
+          "gregorian": "9 Mar",
+          "gregorianYear": "2027",
+          "hijri": "1 Shawwal",
+          "hijriYear": "1448"
+        }
+      ],
+      "prayers": [
+        {
+          "name": "Shuruq",
+          "time": "07:21"
+        },
+        {
+          "name": "Duhr",
+          "time": "13:20"
+        },
+        {
+          "name": "Asr",
+          "time": "16:33"
+        },
+        {
+          "name": "Maghrib",
+          "time": "19:09"
+        },
+        {
+          "name": "Isha",
+          "time": "20:28"
+        },
+        {
+          "name": "Fajr",
+          "time": "05:55"
+        }
+      ],
+      "sky": [
+        1804557300000,
+        1804560900000,
+        1804566000000,
+        1804571400000,
+        1804587600000,
+        1804599240000,
+        1804607100000,
+        1804608600000,
+        1804613340000,
+        1804618740000
+      ]
+    },
+    {
+      "dateLabel": "Tue 9 Mar",
+      "dateAfter": {
+        "at": 1804626000000,
+        "label": "Wed 10 Mar"
+      },
+      "dates": [
+        {
+          "weekday": "Tue",
+          "gregorian": "9 Mar",
+          "gregorianYear": "2027",
+          "hijri": "2 Shawwal",
+          "hijriYear": "1448"
+        },
+        {
+          "from": 1804626000000,
+          "weekday": "Wed",
+          "gregorian": "10 Mar",
+          "gregorianYear": "2027",
+          "hijri": "2 Shawwal",
+          "hijriYear": "1448"
+        }
+      ],
+      "prayers": [
+        {
+          "name": "Shuruq",
+          "time": "07:20"
+        },
+        {
+          "name": "Duhr",
+          "time": "13:20"
+        },
+        {
+          "name": "Asr",
+          "time": "16:34"
+        },
+        {
+          "name": "Maghrib",
+          "time": "19:10"
+        },
+        {
+          "name": "Isha",
+          "time": "20:29"
+        },
+        {
+          "name": "Fajr",
+          "time": "05:54"
+        }
+      ],
+      "sky": [
+        1804643640000,
+        1804647240000,
+        1804652280000,
+        1804657680000,
+        1804674000000,
+        1804685640000,
+        1804693560000,
+        1804695060000,
+        1804699800000,
+        1804705200000
+      ]
+    }
+  ],
+  "upcoming": [
+    {
+      "name": "Asr",
+      "at": 1804512780000,
+      "time": "16:33",
+      "day": 0
+    },
+    {
+      "name": "Maghrib",
+      "at": 1804522140000,
+      "time": "19:09",
+      "day": 0
+    },
+    {
+      "name": "Isha",
+      "at": 1804526880000,
+      "time": "20:28",
+      "day": 0
+    },
+    {
+      "name": "Fajr",
+      "at": 1804560900000,
+      "time": "05:55",
+      "day": 3
+    },
+    {
+      "name": "Shuruq",
+      "at": 1804566000000,
+      "time": "07:20",
+      "day": 1
+    },
+    {
+      "name": "Duhr",
+      "at": 1804587600000,
+      "time": "13:20",
+      "day": 1
+    },
+    {
+      "name": "Asr",
+      "at": 1804599240000,
+      "time": "16:34",
+      "day": 1
+    },
+    {
+      "name": "Maghrib",
+      "at": 1804608600000,
+      "time": "19:10",
+      "day": 1
+    },
+    {
+      "name": "Isha",
+      "at": 1804613340000,
+      "time": "20:29",
+      "day": 1
+    },
+    {
+      "name": "Fajr",
+      "at": 1804647240000,
+      "time": "05:54",
+      "day": 4
+    },
+    {
+      "name": "Shuruq",
+      "at": 1804652280000,
+      "time": "07:18",
+      "day": 2
+    },
+    {
+      "name": "Duhr",
+      "at": 1804674000000,
+      "time": "13:20",
+      "day": 2
+    }
+  ],
+  "skyColours": [
+    {
+      "top": "#070b1e",
+      "mid": "#0e1534",
+      "horizon": "#1a2350"
+    },
+    {
+      "top": "#1b2452",
+      "mid": "#4b3f7a",
+      "horizon": "#95566e"
+    },
+    {
+      "top": "#7d9bd1",
+      "mid": "#e9b8a6",
+      "horizon": "#ffd08a"
+    },
+    {
+      "top": "#5aa3e8",
+      "mid": "#8cc4f0",
+      "horizon": "#cde8fa"
+    },
+    {
+      "top": "#4f9ae4",
+      "mid": "#7dbbef",
+      "horizon": "#b9def8"
+    },
+    {
+      "top": "#68a2da",
+      "mid": "#a9c9de",
+      "horizon": "#f2d7a2"
+    },
+    {
+      "top": "#7d97cc",
+      "mid": "#e3a27a",
+      "horizon": "#f7b866"
+    },
+    {
+      "top": "#2b2f66",
+      "mid": "#7e4373",
+      "horizon": "#a9492b"
+    },
+    {
+      "top": "#121a3e",
+      "mid": "#26285c",
+      "horizon": "#4b3a74"
+    },
+    {
+      "top": "#070b1e",
+      "mid": "#0e1534",
+      "horizon": "#1a2350"
+    }
+  ],
+  "sunSize": {
+    "shuruq": 3,
+    "duhr": 2,
+    "asr": 2,
+    "maghrib": 3
+  },
+  "sunSink": {
+    "seconds": 300,
+    "ease": "plunge"
+  },
+  "notices": [
+    {
+      "from": 1804522140000,
+      "to": 1804608600000,
+      "text": "Eid Mubarak",
+      "kind": "greeting",
+      "link": null
+    }
+  ]
+}

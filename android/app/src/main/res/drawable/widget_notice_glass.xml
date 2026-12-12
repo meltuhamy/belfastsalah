@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The ask notice's pill on Sky and Sea (MEL-393): the glass highlight, never
+  a colour. White text sits on it at full strength.
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#38FFFFFF" />
+    <corners android:radius="100dp" />
+</shape>

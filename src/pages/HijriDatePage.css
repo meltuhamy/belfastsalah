@@ -92,6 +92,38 @@
   opacity: 0.85;
 }
 
+.HijriDatePage__boundary {
+  margin: 0 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(var(--ion-text-color-rgb, 0, 0, 0), 0.12);
+}
+
+.HijriDatePage .HijriDatePage__boundary-title,
+.HijriDatePage .HijriDatePage__boundary-detail {
+  margin: 0;
+}
+
+.HijriDatePage .HijriDatePage__boundary-title {
+  font-size: calc(16px * var(--text-scale, 1));
+  font-weight: 650;
+}
+
+.HijriDatePage .HijriDatePage__boundary-detail {
+  margin-top: 2px;
+  font-size: calc(14px * var(--text-scale, 1));
+  opacity: 0.8;
+}
+
+.HijriDatePage__boundary-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 2px;
+}
+
+.HijriDatePage__boundary-actions ion-button {
+  margin: 0;
+}
+
 /* The two choices set in from the screen's sides, as the card is. */
 .HijriDatePage__segment {
   margin: 0 16px 16px;

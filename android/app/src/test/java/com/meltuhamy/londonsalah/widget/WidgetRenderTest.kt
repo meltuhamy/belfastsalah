@@ -279,6 +279,35 @@ class WidgetRenderTest {
         }
     }
 
+    @Test
+    fun `a notice replaces the Hijri date between its bounds, on every widget that shows one`() {
+        val line = "Dhul Hijjah tomorrow? ›"
+        val inside = PayloadFixture.withNotice(from = ONE_PM - 1_000, to = ONE_PM + 3_600_000)
+        val outside = PayloadFixture.withNotice(from = ONE_PM + 3_600_000, to = ONE_PM + 7_200_000)
+        for (kind in listOf(WidgetKind.WIDE, WidgetKind.TALL)) {
+            val shown = draw(kind, homeScreenSize(kind), config(), ONE_PM, inside).dates()
+            val hidden = draw(kind, homeScreenSize(kind), config(), ONE_PM, outside).dates()
+            assertTrue("$kind shows the notice", shown.contains(line))
+            assertFalse("$kind keeps it outside the window", hidden.contains(line))
+            assertTrue("$kind shows the date again", hidden.any { it == PayloadFixture.HIJRI })
+        }
+        // Gregorian still gets the line: it is the only date that widget shows.
+        val gregorian = draw(
+            WidgetKind.WIDE, homeScreenSize(WidgetKind.WIDE),
+            config().copy(calendar = WidgetCalendar.GREGORIAN), ONE_PM, inside
+        ).dates()
+        assertTrue(gregorian.contains(line))
+    }
+
+    @Test
+    fun `a greeting is the crescent and the words, with no pill of its own to read`() {
+        val widget = draw(
+            WidgetKind.WIDE, homeScreenSize(WidgetKind.WIDE), config(), ONE_PM,
+            PayloadFixture.withNotice(text = "Eid Mubarak", kind = "greeting")
+        )
+        assertTrue(widget.dates().contains("☾ Eid Mubarak"))
+    }
+
     // --- The tile's sizing ---------------------------------------------------
 
     @Test

@@ -57,7 +57,7 @@ export const DayPreviewMenuRow: React.FC = () => {
 };
 
 const DayPreviewPage: React.FC = () => {
-  const [settings] = useSettings();
+  const [settings, setSettings] = useSettings();
   const at = usePinnedAt();
   const location = settings?.location ?? PrayerLocation.London;
   const asrMethod = settings?.asrMethod;
@@ -113,7 +113,21 @@ const DayPreviewPage: React.FC = () => {
                 button
                 detail={false}
                 data-testid={`preview-preset-${preset.id}`}
-                onClick={() => void pinDebugMoment(preset.at)}
+                onClick={() => {
+                  void (async () => {
+                    if (
+                      preset.location != null &&
+                      settings != null &&
+                      settings.location !== preset.location
+                    ) {
+                      await setSettings(
+                        { ...settings, location: preset.location },
+                        { quiet: true }
+                      );
+                    }
+                    await pinDebugMoment(preset.at);
+                  })();
+                }}
               >
                 <IonLabel className="ion-text-wrap">
                   <h3>{preset.label}</h3>

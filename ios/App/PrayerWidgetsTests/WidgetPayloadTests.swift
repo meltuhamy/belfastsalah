@@ -101,6 +101,18 @@ class WidgetPayloadTests: XCTestCase {
         XCTAssertNil(lines.other)
     }
 
+    func testStillReadsAVersion6PayloadWithNoNotices() throws {
+        var text = Fixture.json("london-2026-01-15")
+        text = text.replacingOccurrences(
+            of: "\"version\": \(WidgetPayload.supportedVersion)",
+            with: "\"version\": \(WidgetPayload.datesVersion)"
+        )
+        let payload = try XCTUnwrap(WidgetPayload.parse(text))
+        XCTAssertTrue(payload.hasHijri)
+        XCTAssertTrue(payload.notices.isEmpty)
+        XCTAssertNil(payload.notice(at: Fixture.onePM))
+    }
+
     func testFindsTheNextPrayer() {
         let payload = Fixture.payload()
         XCTAssertEqual(payload.nextAfter(Fixture.onePM)?.name, "Asr")

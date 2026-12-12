@@ -184,6 +184,23 @@ object PayloadFixture {
     fun forJan15(): String = jan15(sea = false)
 
     /**
+     * `base` with one notice covering `[from, to)`. The default covers the
+     * whole fixture, so a test at any of its moments sees the line.
+     */
+    fun withNotice(
+        base: String = forJan15(),
+        text: String = "Dhul Hijjah tomorrow? ›",
+        kind: String = "ask",
+        from: Long = 0L,
+        to: Long = 9_000_000_000_000L
+    ): String {
+        val quoted = org.json.JSONObject.quote(text)
+        val notice =
+            """"notices":[{"from":$from,"to":$to,"text":$quoted,"kind":"$kind","link":"/"}],"""
+        return base.replace("\"days\":", "$notice\"days\":")
+    }
+
+    /**
      * The 15th with the app's Show dates set to `appDates` - "gregorian",
      * "gregorian-first" or "hijri-first" - and, with `widest`, every Hijri
      * date the widest there is.

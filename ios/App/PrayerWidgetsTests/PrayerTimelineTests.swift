@@ -98,6 +98,29 @@ class PrayerTimelineTests: XCTestCase {
         XCTAssertEqual(first.hijriLabel, Fixture.hijri)
     }
 
+    func testShowsANoticeBetweenItsBoundsAndRedrawsAtBoth() throws {
+        let from = Int64(Fixture.onePM.addingTimeInterval(30 * 60).timeIntervalSince1970 * 1000)
+        let to = Int64(Fixture.threePM.timeIntervalSince1970 * 1000)
+        let payload = Fixture.noticed("Eid tomorrow? ›", kind: "ask", from: from, to: to)
+        let during = PrayerTimeline.build(
+            payload: payload, now: Date(timeIntervalSince1970: TimeInterval(from) / 1000 + 1),
+            settings: WidgetSettings()
+        ).entries[0]
+        XCTAssertEqual(try XCTUnwrap(times(during)).dateLabel, "Eid tomorrow? ›")
+        let before = try XCTUnwrap(times(build(at: Fixture.onePM, payload: payload).0[0]))
+        XCTAssertNotEqual(before.dateLabel, "Eid tomorrow? ›")
+        let built = build(at: Fixture.onePM, payload: payload).0
+        XCTAssertTrue(built.contains { abs($0.date.timeIntervalSince1970 - TimeInterval(from) / 1000) < 1 })
+        XCTAssertTrue(built.contains { abs($0.date.timeIntervalSince1970 - TimeInterval(to) / 1000) < 1 })
+
+        let greeting = Fixture.noticed("Eid Mubarak", kind: "greeting", from: from, to: to)
+        let greeted = try XCTUnwrap(times(build(
+            at: Date(timeIntervalSince1970: TimeInterval(from) / 1000 + 1), payload: greeting
+        ).0[0]))
+        XCTAssertEqual(greeted.dateLabel, "☾ Eid Mubarak")
+        XCTAssertNil(greeted.askSlot)
+    }
+
     func testTurnsTheHijriDateAtMaghrib() throws {
         let both = WidgetSettings(calendar: .both)
         let (entries, _) = build(at: Fixture.onePM, both)

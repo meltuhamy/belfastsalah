@@ -4,6 +4,7 @@ import {
   HijriCalendar,
   HijriDate,
   HijriDates,
+  HijriOverrides,
   hijriDate,
   hijriDateShortLabel,
   hijriMonthName,
@@ -62,6 +63,7 @@ export type HijriOptions = {
   dates: HijriDates;
   calendar: HijriCalendar;
   adjustment: number;
+  overrides?: HijriOverrides;
 };
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -100,7 +102,8 @@ export function nextDays(
         : hijriDate(
             { year, month: month + 1, day },
             hijri.calendar,
-            hijri.adjustment
+            hijri.adjustment,
+            hijri.overrides
           );
     // A divider before the row on the first of a month in either calendar,
     // the main calendar's first.

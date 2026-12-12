@@ -15,6 +15,7 @@ import { useUses24Hour } from "../lib/useTimeFormat";
 import { useMeasured } from "../lib/useMeasured";
 import { NextDay, nextDays } from "../lib/nextDays";
 import { hijriCalendarFor, hijriMonthName } from "../lib/hijri";
+import { overridesFor } from "../lib/announcements";
 import { getMonthNames } from "../lib/dateUtils";
 import CrescentIcon from "./CrescentIcon";
 import "./NextDaysCard.css";
@@ -153,9 +154,13 @@ const NextDaysCard: React.FC = () => {
   const dates = settings?.hijriDates ?? "gregorian-first";
   const calendar = settings == null ? "umalqura" : hijriCalendarFor(settings);
   const adjustment = settings?.hijriAdjustment ?? 0;
+  const overrides = settings == null ? undefined : overridesFor(settings);
   const hijri =
-    dates === "gregorian" ? null : { dates, calendar, adjustment };
-  const hijriKey = hijri == null ? "" : `${dates}-${calendar}-${adjustment}`;
+    dates === "gregorian" ? null : { dates, calendar, adjustment, overrides };
+  const hijriKey =
+    hijri == null
+      ? ""
+      : `${dates}-${calendar}-${adjustment}-${JSON.stringify(overrides ?? {})}`;
   // The same objects all day, so the second's re-render redraws no rows.
   const entries = useMemo(
     () => nextDays(today, 7, hijri),

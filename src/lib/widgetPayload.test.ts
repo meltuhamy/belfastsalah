@@ -1,4 +1,5 @@
 import { buildWidgetPayload, WIDGET_PAYLOAD_VERSION } from "./widgetPayload";
+import { noticeAt } from "./announcements";
 import { AsrMethod, PrayerLocation } from "./PrayerTimes";
 import { AppSettings, getDefaultSettings } from "./settings";
 import {
@@ -624,5 +625,57 @@ describe("the Hijri date (MEL-394)", () => {
       expect(`${first.weekday} ${first.gregorian}`).toEqual(day.dateLabel);
       expect(day.dates[0].from).toBeUndefined();
     }
+  });
+
+  it("Should ask London and Belfast from Maghrib on 29 Ramadan, and greet after an answer", async () => {
+    const now = new Date("2027-03-08T12:00:00Z");
+    const london = (await buildWidgetPayload(settingsWith(), now, 3))!;
+    const ask = london.notices?.find((notice) => notice.kind === "ask");
+    expect(ask?.text).toBe("Eid tomorrow? ›");
+    expect(ask?.link).toBe("/");
+    expect(noticeAt(london.notices ?? [], ask!.from)).toMatchObject({ kind: "ask" });
+    expect(noticeAt(london.notices ?? [], ask!.from - 1)).toBeNull();
+    // From midnight the day asked about is today, until the next Maghrib.
+    const today = noticeAt(london.notices ?? [], ask!.to);
+    expect(today?.text).toBe("Eid today? ›");
+    expect(noticeAt(london.notices ?? [], today!.to)).toBeNull();
+
+    const belfast = (await buildWidgetPayload(
+      settingsWith({ location: PrayerLocation.Belfast }),
+      now,
+      3
+    ))!;
+    expect(belfast.notices?.some((notice) => notice.kind === "ask")).toBe(true);
+
+    const answered = (await buildWidgetPayload(
+      settingsWith({
+        hijriAnnouncements: {
+          london: { boundaries: { "1448-10": 0 }, dismissed: [] },
+        },
+      }),
+      now,
+      3
+    ))!;
+    expect(answered.notices?.some((notice) => notice.kind === "ask")).toBe(false);
+    expect(noticeAt(answered.notices ?? [], ask!.from + 60_000)?.text).toBe(
+      "Eid Mubarak"
+    );
+    // The answered date is the one the payload's rows already carry.
+    const during = answered.days[0].dates.find(
+      (dates) => dates.from != null && dates.from >= ask!.from
+    );
+    expect(during?.hijri).toBe("1 Shawwal");
+  });
+
+  it("Should greet Istanbul and never ask it", async () => {
+    const payload = (await buildWidgetPayload(
+      settingsWith({ location: PrayerLocation.Istanbul }),
+      new Date("2027-03-08T12:00:00Z"),
+      3
+    ))!;
+    expect(payload.notices?.some((notice) => notice.kind === "ask")).toBe(false);
+    expect(payload.notices?.some((notice) => notice.kind === "greeting")).toBe(
+      true
+    );
   });
 });

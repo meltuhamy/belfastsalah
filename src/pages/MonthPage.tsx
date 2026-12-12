@@ -26,6 +26,7 @@ import { firstTimetableYear, timetableZoneFor } from "../lib/PrayerTimeData";
 import { useSettings } from "../lib/useSettings";
 import { setMonthCalendar, useMonthCalendar } from "../lib/monthCalendar";
 import { hijriCalendarFor, hijriDate, supportsHijri } from "../lib/hijri";
+import { overridesFor } from "../lib/announcements";
 import {
   MonthCalendarMode,
   MonthHijriOptions,
@@ -81,15 +82,19 @@ const MonthPage: React.FC = () => {
     return {
       calendar: hijriCalendarFor(appSettings),
       adjustment: appSettings.hijriAdjustment,
+      overrides: overridesFor(appSettings),
     };
   }, [appSettings]);
   const mode: MonthCalendarMode = hijri == null ? "gregorian" : calendarMode;
 
   const todayKey = `${today.year}-${today.month}-${today.day}`;
-  const hijriKey = hijri == null ? "" : `${hijri.calendar}-${hijri.adjustment}`;
+  const hijriKey =
+    hijri == null
+      ? ""
+      : `${hijri.calendar}-${hijri.adjustment}-${JSON.stringify(hijri.overrides ?? {})}`;
   const todayHijri = useMemo(() => {
     if (hijri == null) return null;
-    return hijriDate(today, hijri.calendar, hijri.adjustment);
+    return hijriDate(today, hijri.calendar, hijri.adjustment, hijri.overrides);
     // `todayKey` covers the day; `hijriKey` the calendar and adjustment.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [todayKey, hijriKey]);
@@ -161,7 +166,8 @@ const MonthPage: React.FC = () => {
     const first = hijriDate(
       { year: firstYear, month: 1, day: 1 },
       hijri.calendar,
-      hijri.adjustment
+      hijri.adjustment,
+      hijri.overrides
     );
     if (first == null) return null;
     const month = { year: first.year, month: first.month };
@@ -194,12 +200,14 @@ const MonthPage: React.FC = () => {
     const start = hijriDate(
       { year: first, month: 1, day: 1 },
       hijri.calendar,
-      hijri.adjustment
+      hijri.adjustment,
+      hijri.overrides
     );
     const end = hijriDate(
       { year: today.year + 3, month: 12, day: 31 },
       hijri.calendar,
-      hijri.adjustment
+      hijri.adjustment,
+      hijri.overrides
     );
     return yearRange(
       Math.min(start?.year ?? shownHijri.year, shownHijri.year),

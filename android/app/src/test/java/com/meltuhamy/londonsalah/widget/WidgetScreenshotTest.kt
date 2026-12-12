@@ -56,6 +56,29 @@ class WidgetScreenshotTest(private val kind: WidgetKind) {
     fun light() = shoot("light", light)
 
     @Test
+    fun noticeAsk() {
+        if (kind != WidgetKind.WIDE && kind != WidgetKind.TALL) return
+        shoot(
+            "notice_ask", sky, ONE_PM,
+            PayloadFixture.withNotice(PayloadFixture.forJan15Sea(), text = "Eid tomorrow? ›")
+        )
+        shoot("notice_ask_light", light, ONE_PM, PayloadFixture.withNotice(text = "Eid tomorrow? ›"))
+    }
+
+    @Test
+    fun noticeGreeting() {
+        if (kind != WidgetKind.WIDE && kind != WidgetKind.TALL) return
+        shoot(
+            "notice_greeting", sky, ONE_PM,
+            PayloadFixture.withNotice(PayloadFixture.forJan15Sea(), text = "Eid Mubarak", kind = "greeting")
+        )
+        shoot(
+            "notice_greeting_light", light, ONE_PM,
+            PayloadFixture.withNotice(text = "Eid Mubarak", kind = "greeting")
+        )
+    }
+
+    @Test
     fun dark() = shoot("dark", WidgetConfig(palette = WidgetPalette.DARK))
 
     @Test

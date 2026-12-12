@@ -124,6 +124,36 @@ class WidgetFitTest {
     }
 
     @Test
+    fun `every dated widget fits the ask notice, the widest line there is`() {
+        val problems = mutableListOf<String>()
+        // Alone, and as either of two lines: the pill's padding makes it taller.
+        val choices = listOf(
+            WidgetCalendar.HIJRI to "gregorian-first",
+            WidgetCalendar.BOTH to "gregorian-first",
+            WidgetCalendar.BOTH to "hijri-first"
+        )
+        for ((kind, sizes) in WidgetHarness.SIZES) {
+            if (kind != WidgetKind.WIDE && kind != WidgetKind.TALL) continue
+            for (size in sizes) {
+                for (palette in listOf(WidgetPalette.LIGHT, WidgetPalette.SKY)) {
+                    for ((calendar, app) in choices) {
+                        val widget = draw(
+                            kind, size, WidgetConfig(palette = palette, calendar = calendar),
+                            PayloadFixture.ONE_PM,
+                            PayloadFixture.withNotice(PayloadFixture.forJan15Dates(app, widest = true))
+                        )
+                        TextFit.problems(widget.root).forEach {
+                            problems += "$kind $palette $calendar/$app at " +
+                                "${size.first}x${size.second}dp: $it"
+                        }
+                    }
+                }
+            }
+        }
+        assertTrue(report(problems), problems.isEmpty())
+    }
+
+    @Test
     fun `every widget fits its text before the app has run`() {
         // "No times" and "Open the app" are not the lines the layouts were
         // sized around, and a widget in this state has to be readable more

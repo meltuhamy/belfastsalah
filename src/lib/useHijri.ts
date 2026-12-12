@@ -11,6 +11,7 @@ import {
   hijriDay,
   supportsHijri,
 } from "./hijri";
+import { overridesFor } from "./announcements";
 
 /** A place's Maghrib on the day the times are for, or null until loaded. */
 export function maghribOn(times: PrayerDayTimes | null): Date | null {
@@ -52,7 +53,8 @@ export function useTodayHijri(): TodayHijri | null {
   const date = hijriDate(
     day,
     hijriCalendarFor(settings),
-    settings.hijriAdjustment
+    settings.hijriAdjustment,
+    overridesFor(settings)
   );
   return date == null ? null : { day, date };
 }

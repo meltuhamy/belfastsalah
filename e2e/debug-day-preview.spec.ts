@@ -1,6 +1,12 @@
 import { mkdirSync } from "node:fs";
-import { test, expect, type Page } from "@playwright/test";
-import { PRAYER_STRIP, completeSetup, openSettings, pinDate } from "./support/app";
+import { test, expect } from "@playwright/test";
+import {
+  PRAYER_STRIP,
+  completeSetup,
+  openDebugLink,
+  openSettings,
+  pinDate,
+} from "./support/app";
 
 // The debug menu's Preview a day screen (MEL-420). It ships in every build.
 // Debug mode is the same gate as the day card preview: off until the Version
@@ -9,26 +15,6 @@ import { PRAYER_STRIP, completeSetup, openSettings, pinDate } from "./support/ap
 // does nothing until that preference is on.
 
 const LINK = "belfastsalah://debug/at?t=2027-03-08T18:30&loc=london";
-
-/**
- * Opens the link the way the phone does: as Capacitor's appUrlOpen event, to
- * the app's own listener. Through the plugin registry rather than a module
- * import, which only Vite's dev server can serve; CI runs on the built bundle.
- */
-async function openDebugLink(page: Page, url: string) {
-  await page.evaluate(async (link) => {
-    const app = (
-      window as unknown as {
-        Capacitor: {
-          Plugins: {
-            App: { notifyListeners: (event: string, data: object) => Promise<void> };
-          };
-        };
-      }
-    ).Capacitor.Plugins.App;
-    await app.notifyListeners("appUrlOpen", { url: link });
-  }, url);
-}
 
 const REAL = "2026-06-15T11:00:00Z";
 const SHOTS = "docs/mel-420";

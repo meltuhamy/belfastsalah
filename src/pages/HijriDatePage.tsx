@@ -38,6 +38,11 @@ import {
   nextDay,
   supportsHijri,
 } from "../lib/hijri";
+import {
+  answerBoundary,
+  boundaryRows,
+  clearBoundary,
+} from "../lib/announcements";
 import "./HijriDatePage.css";
 
 /** "As calculated", "+1 day" or "−2 days" over the Adjust buttons. */
@@ -56,8 +61,9 @@ function adjustmentLabel(days: number): string {
  * −/+ to correct it by up to two days, the calendar it is counted by, and
  * whether its day turns at Maghrib or at midnight.
  *
- * Nothing here is a sighting announcement (that is MEL-393): only the
- * calculated calendars are offered.
+ * An answered month boundary is listed under Announcements, where it can be
+ * moved to the other day or cleared (MEL-393). A month nobody answered is
+ * put right with the ±day above, not by asking again.
  *
  * On an engine without Umm al-Qura the screen is not there at all, and a link
  * to it - an old one, or the browser's back button - is sent to settings.
@@ -86,6 +92,7 @@ const HijriDatePage: React.FC = () => {
     timeZone
   );
   const adjust = settings.hijriAdjustment;
+  const boundaries = boundaryRows(settings, timeZone);
 
   return (
     <IonPage className="HijriDatePage">
@@ -151,6 +158,45 @@ const HijriDatePage: React.FC = () => {
               </IonButton>
             </div>
           </section>
+
+          {boundaries.length > 0 && (
+            <>
+              <h2 className="HijriDatePage__heading">Announcements</h2>
+              <div data-testid="hijri-announcements">
+                {boundaries.map((row) => (
+                  <div key={row.key} className="HijriDatePage__boundary">
+                    <p className="HijriDatePage__boundary-title">{row.title}</p>
+                    <p className="HijriDatePage__boundary-detail">{row.detail}</p>
+                    <div className="HijriDatePage__boundary-actions">
+                      {row.otherDelta != null && (
+                        <IonButton
+                          fill="clear"
+                          data-testid={`hijri-boundary-change-${row.key}`}
+                          onClick={() =>
+                            setSettings(
+                              answerBoundary(settings, row.key, row.otherDelta!),
+                              { quiet: true }
+                            )
+                          }
+                        >
+                          {row.otherLabel}
+                        </IonButton>
+                      )}
+                      <IonButton
+                        fill="clear"
+                        data-testid={`hijri-boundary-clear-${row.key}`}
+                        onClick={() =>
+                          setSettings(clearBoundary(settings, row.key), { quiet: true })
+                        }
+                      >
+                        Clear
+                      </IonButton>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
 
           <h2 className="HijriDatePage__heading">Calendar</h2>
           <IonRadioGroup

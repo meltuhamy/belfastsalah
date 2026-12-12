@@ -15,6 +15,7 @@ import {
 import { formatClockTime } from "../lib/timeFormat";
 import { useDisplayTimeZone } from "../lib/useDisplayTimeZone";
 import { useSettings } from "../lib/useSettings";
+import { overridesFor } from "../lib/announcements";
 import {
   hijriCalendarFor,
   hijriDate,
@@ -388,7 +389,8 @@ const PrayerDayCard: React.FC<Props> = ({
             settings.hijriDayStart
           ),
           hijriCalendarFor(settings),
-          settings.hijriAdjustment
+          settings.hijriAdjustment,
+          overridesFor(settings)
         );
   // Years are Hijri only, and the weekday is the Gregorian day's: "Mon 28
   // Jumada II 1448" over "7 Dec".
