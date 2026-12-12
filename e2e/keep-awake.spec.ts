@@ -352,6 +352,16 @@ test("at a large text size the open pill lies over the title, never squeezing it
   await expect.poll(async () => (await wakeLock(page)).held).toBe(1);
 });
 
+/**
+ * Folds the pill by fast-forwarding the page's clock past the five seconds
+ * it says its words for (SAY_MILLIS). Only for the still pill: Motion's
+ * animations run off the page's frames, which the clock would jump too.
+ */
+async function foldNow(page: Page) {
+  await page.clock.runFor(5000);
+  await waitForFold(page);
+}
+
 test.describe("before the animation has loaded", () => {
   test.beforeEach(async ({ page }) => {
     // Hold the animated pill back, as on a slow first start.
@@ -389,7 +399,7 @@ test.describe("before the animation has loaded", () => {
     await expect.poll(async () => (await pillState(page)).showing).toBe(true);
     expect((await pillState(page)).words).toBe("Screen always on");
     await expect.poll(async () => (await wakeLock(page)).held).toBe(1);
-    await waitForFold(page);
+    await foldNow(page);
     let state = await pillState(page);
     expect(Math.round(state.width)).toBe(36);
     expect(state.tinted).toBe(true);
@@ -397,7 +407,7 @@ test.describe("before the animation has loaded", () => {
     await expect(button(page)).toHaveAttribute("aria-pressed", "false");
     expect((await pillState(page)).words).toBe("Screen normal");
     await expect.poll(async () => (await wakeLock(page)).held).toBe(0);
-    await waitForFold(page);
+    await foldNow(page);
     state = await pillState(page);
     expect(Math.round(state.width)).toBe(36);
     expect(state.tinted).toBe(false);
