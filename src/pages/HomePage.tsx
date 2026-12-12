@@ -15,6 +15,7 @@ import { settings } from "ionicons/icons";
 import "./HomePage.css";
 import NextDaysCard from "../components/NextDaysCard";
 import PrayerDayCard from "../components/PrayerDayCard";
+import AnnouncementCard from "../components/AnnouncementCard";
 import CenteredMaxWidthContainer from "../components/CenteredMaxWidthContainer";
 import { App } from "@capacitor/app";
 import { SplashScreen } from "@capacitor/splash-screen";
@@ -117,6 +118,7 @@ const HomePage: React.FC = () => {
           <div className="HomePage__cards">
             <div className="HomePage__day">
               <PrayerDayCard today={today} next={next} prev={prev} now={now} />
+              <AnnouncementCard />
             </div>
             <div className="HomePage__week">
               <NextDaysCard />

@@ -90,6 +90,7 @@ struct PrayerTimelineProvider<Intent: SettingsIntent>: AppIntentTimelineProvider
                     dateLabel: times.dateLabel,
                     otherDate: times.otherDate,
                     hijriLabel: times.hijriLabel,
+                    askSlot: times.askSlot,
                     prayers: times.prayers,
                     nextIndex: times.nextIndex,
                     nextName: times.nextName,

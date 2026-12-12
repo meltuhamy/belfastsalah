@@ -170,8 +170,11 @@ one moment instead of the real time. It ships with the app. The only way in
 is the existing debug menu, the same cheat code as the day card preview:
 seven taps on the Version row in Settings, then a press
 held for seven seconds. That choice is kept (`debugMode` in Preferences).
-**Preview a day** then sets the moment, offers 29 Ramadan 1448 just after
-Maghrib and the eve of Eid al-Adha 1448, or clears it. While a moment is
+**Preview a day** then sets the moment. It offers 29 Ramadan 1448 just after
+Maghrib and the eve of Eid al-Adha 1448 for the place that is open, and four
+fixed moments for the announcements: London at 18:30 on 8 March 2027, London
+just after Maghrib on 6 May and on 15 May 2027, and Istanbul just after
+Maghrib on 8 March 2027. A fixed moment switches to its place. While a moment is
 pinned, a line at the foot of every screen reads `Previewing Mon 8 Mar 2027
 18:30`. Turning debug mode off stops using the pin. Reminders stay on the
 real clock.
@@ -726,6 +729,27 @@ generated but Diyanet's few deltas.
   it does not turn at all. Only that day's own Maghrib counts, so one in the
   morning does not turn a second time. The Next 7 days card's rows and the
   month's never turn: they are the day's own, daytime date.
+- **Announcements follow the place, not the calendar** (MEL-393,
+  `src/lib/announcements.ts`). London and Belfast are sighting; Istanbul is
+  calculated. At Maghrib on the 29th of Sha'ban, Ramadan and Dhu al-Qaʿdah a
+  sighting place is asked once, until the next Maghrib. Yes or No stores one
+  month-start delta (`hijriAnnouncements`, read by `hijri.ts` on top of
+  Diyanet's own). The months on either side keep their starts, unless that
+  would leave a month of 28 or 31 days: then the next start is carried along
+  (`startOf`), or a Ramadan announced late would end after 28 days with no
+  29th to ask on. The 29th is the one the reader sees, so Settings' ±days
+  moves the question and the greetings with the date. No answer
+  stores nothing, and the calendar's date stands. Undo returns to the
+  question until that next Maghrib; after it, the answer is changed or
+  cleared on the Hijri date screen, which drops a later answer that the
+  change leaves impossible. Calculated places are never asked.
+  From Maghrib on the eve until Maghrib on the day, every place shows
+  Ramadan Mubarak or Eid Mubarak. A Yes that lands on that eve has Undo in
+  place of the dismiss; otherwise the greeting is dismissed with ×. Eid
+  al-Adha is 10 Dhu al-Hijjah, so the 29 Dhu al-Qaʿdah buttons name that
+  date, and the greeting comes back on the eve of the 10th. Every one of
+  these moments is the debug day preview's clock. Nothing of this shows on
+  an engine without Umm al-Qura.
 - **No Umm al-Qura, no Hijri date**: nothing on the day card, no divider on
   Next 7 days, no Hijri section in settings, and `/settings/hijri` redirects
   to settings (`e2e/hijri.spec.ts` stubs the engine to check it). Stored
@@ -736,7 +760,7 @@ generated but Diyanet's few deltas.
 Every timetable widget and the lock screen's Next prayer show the Hijri date
 too (MEL-394), from text in the payload: no Hijri maths in Kotlin or Swift.
 
-- **The payload's `dates`**, on each row of `days`, payload version 6: the
+- **The payload's `dates`**, on each row of `days`, from payload version 6: the
   row's dates in both calendars as finished text in parts (`weekday` "Tue",
   `gregorian` "1 Dec", `gregorianYear` "2026", `hijri` "22 Jumada II",
   `hijriYear` "1448"), the first from the row's start and each after it from
@@ -748,6 +772,27 @@ too (MEL-394), from text in the payload: no Hijri maths in Kotlin or Swift.
   entry. No Umm al-Qura, no `hijri` or `hijriYear`, and the widgets show
   the Gregorian date alone. A version 5 payload, which is still read, has no
   `dates`: its `dateLabel` ("Tue 1 Dec") is shown as it is.
+- **Notices**, payload version 7 (MEL-393): `notices` is
+  `[{ from, to, text, kind, link }]`, `kind` `ask` or `greeting`, decided
+  entirely in `buildWidgetPayload`. While the app is asking, the Hijri
+  date's line reads "Eid tomorrow? ›" (or "Ramadan tomorrow? ›", "Dhul Hijjah
+  tomorrow? ›") on a frosted pill, and a tap opens Home. On Sky and Sea the
+  words are white and the pill is the glass highlight; other palettes use
+  their own highlight. A notice lasts until the next Maghrib, so on a pale
+  daytime sky Android puts the darker block behind the white words, and iOS
+  has the sky's black words on stronger glass. From Maghrib on the eve until Maghrib on the day the
+  same line reads "Eid Mubarak" or "Ramadan Mubarak", with the crescent on the
+  home screen. An ask is two notices, "tomorrow?" until the place's midnight
+  and "today?" from it, as the card's title is: still saying "tomorrow" the
+  next morning, a truthful Yes put Eid a day early. The
+  line replaces the Hijri date on every widget that shows one — Android wide
+  and tall, iOS small, medium and large, and the lock screen's rectangular
+  and inline — whichever Calendar is chosen, Gregorian included. The
+  one-row, the one-column and the tile show no date, so nothing changes
+  there. An answer rewrites the payload without the ask. Android adds each
+  `from` and `to` to `nextRedrawAfter`; iOS adds a timeline entry at each.
+  A version 6 payload is still read, with no notices. The fit checks hold
+  "Dhul Hijjah tomorrow? ›" to the same bar as the widest Hijri date.
 - **The Calendar choice** is the widget's own: Match the app, Gregorian,
   Hijri (the default), Both - on Android's appearance screen
   (`WidgetCalendar`, hidden with no Hijri dates or no date) and in iOS's
@@ -787,7 +832,8 @@ its answers local and starts on Gregorian first.
 
 `HijriDatePage` (`/settings/hijri`) is today's date, in English and Arabic,
 with −/+ to adjust it by up to two days, the calendar (only Diyanet and Umm
-al-Qura: the sighting announcements are MEL-393), and "New day begins at".
+al-Qura), each answered month boundary (changed or cleared), and "New day
+begins at".
 The Arabic is `arabicHijriDate`: `٢٢ جمادى الآخرة ١٤٤٨`.
 
 The day card measures its Hijri line with the MEL-359 probes, as wide as

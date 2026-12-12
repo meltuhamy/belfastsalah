@@ -51,6 +51,8 @@ export type DebugPreset = {
   label: string;
   /** Epoch milliseconds. */
   at: number;
+  /** Set when the preset is a particular place, not whichever is open. */
+  location?: PrayerLocation;
 };
 
 let pinnedMs: number | null = null;
@@ -175,6 +177,77 @@ async function justAfterMaghrib(
   return times[Prayer.Maghrib].time.getTime() + 60_000;
 }
 
+/** Maghrib plus a minute on a Gregorian day, in that place. */
+async function justAfterMaghribOn(
+  location: PrayerLocation,
+  asrMethod: AsrMethod,
+  year: number,
+  month: number,
+  day: number
+): Promise<number | null> {
+  const zone = timetableZoneFor(location);
+  const midday = zonedTime(year, month, day, 12 * 60, zone);
+  const times = await createPrayerTimes(location, asrMethod).getDay(midday);
+  return times[Prayer.Maghrib].time.getTime() + 60_000;
+}
+
+/**
+ * The moments the Ramadan and Eid work is looked at on, each naming its
+ * place. 8 March 2027 at 18:30 is the asking screen's own clock.
+ */
+async function announcementPresets(
+  asrMethod: AsrMethod
+): Promise<Array<DebugPreset>> {
+  const london = PrayerLocation.London;
+  const istanbul = PrayerLocation.Istanbul;
+  const specs: Array<{
+    id: string;
+    label: string;
+    location: PrayerLocation;
+    at: Promise<number | null>;
+  }> = [
+    {
+      id: "london-ramadan-ask",
+      label: "London, Mon 8 Mar 2027 18:30",
+      location: london,
+      at: Promise.resolve(
+        parseWallClock("2027-03-08T18:30", timetableZoneFor(london))
+      ),
+    },
+    {
+      id: "london-dhul-qadah",
+      label: "London, Thu 6 May 2027, just after Maghrib",
+      location: london,
+      at: justAfterMaghrib(london, asrMethod, "umalqura", 1448, 11, 29),
+    },
+    {
+      id: "london-adha-eve",
+      label: "London, Sat 15 May 2027, just after Maghrib",
+      location: london,
+      at: justAfterMaghrib(london, asrMethod, "umalqura", 1448, 12, 9),
+    },
+    {
+      id: "istanbul-eid",
+      label: "Istanbul, Mon 8 Mar 2027, just after Maghrib",
+      location: istanbul,
+      at: justAfterMaghribOn(istanbul, asrMethod, 2027, 3, 8),
+    },
+  ];
+  const presets: Array<DebugPreset> = [];
+  for (const spec of specs) {
+    const at = await spec.at;
+    if (at != null) {
+      presets.push({
+        id: spec.id,
+        label: spec.label,
+        at,
+        location: spec.location,
+      });
+    }
+  }
+  return presets;
+}
+
 /**
  * The moments worth opening the app on while Ramadan and Eid are the work
  * in hand. Counted in the place's own calendar, for the place's Maghrib.
@@ -183,6 +256,7 @@ export async function debugPresets(
   location: PrayerLocation,
   asrMethod: AsrMethod
 ): Promise<Array<DebugPreset>> {
+  const fixed = await announcementPresets(asrMethod);
   const calendar = defaultHijriCalendar(location);
   const specs = [
     {
@@ -200,7 +274,7 @@ export async function debugPresets(
       day: 9,
     },
   ];
-  const presets: Array<DebugPreset> = [];
+  const presets: Array<DebugPreset> = [...fixed];
   for (const spec of specs) {
     const at = await justAfterMaghrib(
       location,
@@ -210,7 +284,13 @@ export async function debugPresets(
       spec.month,
       spec.day
     );
-    if (at != null) presets.push({ id: spec.id, label: spec.label, at });
+    if (at == null) continue;
+    // The same instant as one of the fixed presets for this place.
+    const duplicate = fixed.some(
+      (preset) => preset.location === location && preset.at === at
+    );
+    if (duplicate) continue;
+    presets.push({ id: spec.id, label: spec.label, at });
   }
   return presets;
 }

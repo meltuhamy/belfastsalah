@@ -160,9 +160,33 @@ enum WidgetSkyStyle: String, Codable {
     case sea
 }
 
+/**
+ * A stretch of the Hijri date's line replaced by an announcement (MEL-393).
+ * `text` is what to read; a greeting is drawn with a crescent in front.
+ */
+struct WidgetNotice: Codable, Equatable {
+    let from: Int64
+    let to: Int64
+    let text: String
+    let kind: String
+    var link: String? = nil
+
+    var starts: Date { Date(timeIntervalSince1970: TimeInterval(from) / 1000) }
+    var ends: Date { Date(timeIntervalSince1970: TimeInterval(to) / 1000) }
+
+    /// The words on a home-screen date line. A greeting leads with the crescent.
+    var line: String { kind == "greeting" ? "☾ \(text)" : text }
+}
+
 struct WidgetPayload: Codable, Equatable {
     /** Must match WIDGET_PAYLOAD_VERSION in src/lib/widgetPayload.ts. */
-    static let supportedVersion = 6
+    static let supportedVersion = 7
+
+    /**
+     * The version that added the Hijri date and not yet the notices. Still
+     * read: a placed widget holds it until the app is opened, with no notices.
+     */
+    static let datesVersion = 6
 
     /**
      * The version before the Hijri date: the same shape without `dates` and
@@ -210,6 +234,11 @@ struct WidgetPayload: Codable, Equatable {
      * preview is on. Nil when the clock is real.
      */
     var previewAt: Int64? = nil
+    /**
+     * Ask and greeting lines for the Hijri date (MEL-393). Empty in a payload
+     * written before them.
+     */
+    var notices: [WidgetNotice] = []
 
     /** Whether the payload has any Hijri date to show. */
     var hasHijri: Bool { days.contains { $0.dates.contains { $0.hijri != nil } } }
@@ -222,7 +251,8 @@ struct WidgetPayload: Codable, Equatable {
     static func parse(_ json: String?) -> WidgetPayload? {
         guard let data = json?.data(using: .utf8),
               let payload = try? JSONDecoder().decode(WidgetPayload.self, from: data),
-              payload.version == supportedVersion || payload.version == seaVersion
+              payload.version == supportedVersion || payload.version == datesVersion
+                || payload.version == seaVersion
                 || payload.version == precedingVersion
                 || payload.version == skylessVersion
         else { return nil }
@@ -372,7 +402,7 @@ extension WidgetPayload {
         version = try c.decode(Int.self, forKey: .version)
         locationLabel = try c.decode(String.self, forKey: .locationLabel)
         // Before the Hijri date a payload had no dates to read (MEL-394).
-        let hasHijri = version >= WidgetPayload.supportedVersion
+        let hasHijri = version >= WidgetPayload.datesVersion
         days = try c.decode([WidgetDay].self, forKey: .days).map { day in
             var day = day
             if !hasHijri { day.dates = [] }
@@ -387,6 +417,21 @@ extension WidgetPayload {
         sunSize = (try? c.decodeIfPresent(WidgetSunSize.self, forKey: .sunSize))?.clamped
         sunSink = (try? c.decodeIfPresent(WidgetSunSink.self, forKey: .sunSink))?.checked
         previewAt = try? c.decodeIfPresent(Int64.self, forKey: .previewAt)
+        notices = version >= WidgetPayload.supportedVersion
+            ? (try c.decodeIfPresent([WidgetNotice].self, forKey: .notices) ?? [])
+            : []
+    }
+
+    /** The notice to draw at this moment. An ask hides a greeting it overlaps. */
+    func notice(at moment: Date) -> WidgetNotice? {
+        let ms = Int64((moment.timeIntervalSince1970 * 1000).rounded(.down))
+        var greeting: WidgetNotice? = nil
+        for notice in notices {
+            if ms < notice.from || ms >= notice.to { continue }
+            if notice.kind == "ask" { return notice }
+            greeting = notice
+        }
+        return greeting
     }
 }
 

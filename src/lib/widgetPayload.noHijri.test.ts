@@ -28,4 +28,5 @@ it("Should send no Hijri dates from an engine without Umm al-Qura", async () => 
     gregorianYear: "2026",
   });
   expect(payload.days[0].dateLabel).toEqual("Sun 15 Feb");
+  expect(payload.notices).toBeUndefined();
 });

@@ -28,12 +28,20 @@ import {
   HijriCalendar,
   HijriDates,
   HijriDayStart,
+  HijriOverrides,
   hijriCalendarFor,
   hijriDate,
   hijriDateShortLabel,
   hijriDay,
   supportsHijri,
 } from "./hijri";
+import {
+  WidgetNotice,
+  announcementDays,
+  announcementNotices,
+  announcementsFor,
+  overridesFor,
+} from "./announcements";
 import { resolveDisplayTimeZone } from "./displayZone";
 import {
   formatDateInZone,
@@ -48,7 +56,7 @@ import { SkyColours, skyColourTable, skyPoints } from "./sky";
 import { SKY_PLACES } from "./realSky";
 
 /** Bump when the shape changes, so an old widget ignores a payload it cannot read. */
-export const WIDGET_PAYLOAD_VERSION = 6;
+export const WIDGET_PAYLOAD_VERSION = 7;
 
 /** How far ahead to write, so the widget survives the app going unopened. */
 export const DEFAULT_HORIZON_DAYS = 90;
@@ -186,6 +194,13 @@ export type WidgetPayload = {
    * the debug day preview is on. Absent when the clock is real.
    */
   previewAt?: number;
+  /**
+   * Ask and greeting lines for the Hijri date (MEL-393), payload version 7.
+   * A version 6 payload has none. `from` and `to` are epoch milliseconds.
+   * The widgets draw `text` in place of the Hijri date between them, and
+   * redraw at each end. An ask's `link` opens Home.
+   */
+  notices?: Array<WidgetNotice>;
 };
 
 /**
@@ -214,6 +229,7 @@ type DatesContext = {
     calendar: HijriCalendar;
     dayStart: HijriDayStart;
     adjustment: number;
+    overrides: HijriOverrides;
   } | null;
 };
 
@@ -248,7 +264,8 @@ function rowDates(
               hijri.dayStart
             ),
             hijri.calendar,
-            hijri.adjustment
+            hijri.adjustment,
+            hijri.overrides
           );
     const entry: WidgetDates = {
       ...(index > 0 ? { from: at } : {}),
@@ -404,6 +421,7 @@ export async function buildWidgetPayload(
           calendar: hijriCalendarFor(settings),
           dayStart: settings.hijriDayStart,
           adjustment: settings.hijriAdjustment,
+          overrides: overridesFor(settings),
         }
       : null,
   };
@@ -494,6 +512,7 @@ export async function buildWidgetPayload(
   }
 
   const sunSink = sanitizeSunSink(settings.sunSink);
+  const notices = await widgetNotices(settings, prayerTimes, now, horizonEnd);
 
   return attachPreview({
     version: WIDGET_PAYLOAD_VERSION,
@@ -507,6 +526,47 @@ export async function buildWidgetPayload(
     skyColours: skyColourTable(),
     ...(isNormalSunSize(settings.sunSize) ? {} : { sunSize: settings.sunSize }),
     ...(sunSink.seconds > 0 ? { sunSink } : {}),
+    ...(notices.length > 0 ? { notices } : {}),
+  });
+}
+
+/**
+ * Ask and greeting notices whose window meets the written horizon. The
+ * Maghrib instants are the timetable's, the same ones the dates turn on.
+ */
+async function widgetNotices(
+  settings: AppSettings,
+  prayerTimes: PrayerTimes,
+  now: Date,
+  horizonEnd: number
+): Promise<Array<WidgetNotice>> {
+  if (!supportsHijri() || settings.location == null) return [];
+  const zone = locationTimeZones[settings.location];
+  const calendar = hijriCalendarFor(settings);
+  const overrides = overridesFor(settings);
+  const days = announcementDays(
+    now,
+    zone,
+    calendar,
+    settings.hijriAdjustment,
+    overrides
+  );
+  const maghrib = new Map<string, Date>();
+  for (const day of days) {
+    const midday = zonedTime(day.year, day.month, day.day, 12 * 60, zone);
+    const row = await prayerTimes.getDay(midday).catch(() => null);
+    const at = row?.[Prayer.Maghrib]?.time;
+    if (at != null) maghrib.set(`${day.year}-${day.month}-${day.day}`, at);
+  }
+  return announcementNotices({
+    now,
+    until: horizonEnd,
+    location: settings.location,
+    timeZone: zone,
+    calendar,
+    adjustment: settings.hijriAdjustment,
+    stored: announcementsFor(settings),
+    maghribOn: (day) => maghrib.get(`${day.year}-${day.month}-${day.day}`) ?? null,
   });
 }
 

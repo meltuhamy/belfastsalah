@@ -129,7 +129,35 @@ data class WidgetDates(
  * it or null, in `order` - the one asked for, or Gregorian alone when there
  * was no Hijri date to show.
  */
-data class DateLines(val order: DateOrder, val main: String, val other: String?)
+data class DateLines(val order: DateOrder, val main: String, val other: String?) {
+    /**
+     * The notice in place of the Hijri date, whichever line that is. Gregorian
+     * alone still shows it: the line is the only date there is.
+     */
+    fun withNotice(text: String): Pair<DateLines, NoticeSlot> = when (order) {
+        DateOrder.GREGORIAN -> DateLines(order, text, null) to NoticeSlot.MAIN
+        DateOrder.GREGORIAN_FIRST -> DateLines(order, main, text) to NoticeSlot.BELOW
+        DateOrder.HIJRI_FIRST -> DateLines(order, text, other) to NoticeSlot.MAIN
+        DateOrder.HIJRI -> DateLines(order, text, null) to NoticeSlot.MAIN
+    }
+}
+
+/** Which of a timetable's date lines is carrying a notice. */
+enum class NoticeSlot { ABOVE, MAIN, BELOW }
+
+/**
+ * A stretch of the Hijri date's line replaced by an announcement (MEL-393).
+ * `text` is what to read; a greeting is drawn with a crescent in front.
+ */
+data class WidgetNotice(
+    val from: Long,
+    val to: Long,
+    val text: String,
+    val kind: String,
+    val link: String?
+) {
+    fun shown(): String = if (kind == "greeting") "☾ $text" else text
+}
 
 /**
  * Which dates a widget shows, and in which order: the app's Show dates, and
@@ -167,7 +195,12 @@ data class WidgetPayload(
      * The moment to treat as now, epoch milliseconds, while the debug day
      * preview is on. Absent when the clock is real.
      */
-    val previewAt: Long? = null
+    val previewAt: Long? = null,
+    /**
+     * Ask and greeting lines for the Hijri date (MEL-393). Empty in a
+     * payload written before them, which shows the date as it always did.
+     */
+    val notices: List<WidgetNotice> = emptyList()
 ) {
     /** Whether the payload has any Hijri date to show. */
     val hasHijri: Boolean get() = days.any { day -> day.dates.any { it.hijri != null } }
@@ -225,6 +258,20 @@ data class WidgetPayload(
     }
 
     /**
+     * The notice to draw at this instant. An ask hides a greeting it overlaps.
+     * Null outside every window, and in a payload that has none.
+     */
+    fun noticeAt(nowMillis: Long): WidgetNotice? {
+        var greeting: WidgetNotice? = null
+        for (notice in notices) {
+            if (nowMillis < notice.from || nowMillis >= notice.to) continue
+            if (notice.kind == "ask") return notice
+            greeting = notice
+        }
+        return greeting
+    }
+
+    /**
      * When the widgets next have to be redrawn: the next prayer, or before it
      * an instant its row's date turns at - the midnight a night row's date
      * turns over at, or the Hijri date's midnight. (Its Maghrib is a prayer
@@ -233,7 +280,10 @@ data class WidgetPayload(
     fun nextRedrawAfter(nowMillis: Long): Long? {
         val next = nextAfter(nowMillis) ?: return null
         val turn = dayOf(next)?.dateTurns()?.filter { it > nowMillis && it < next.at }?.minOrNull()
-        return turn ?: next.at
+        val notice = notices.flatMap { listOf(it.from, it.to) }
+            .filter { it > nowMillis && it < next.at }
+            .minOrNull()
+        return listOfNotNull(turn, notice).minOrNull() ?: next.at
     }
 
     /**
@@ -302,7 +352,14 @@ data class WidgetPayload(
         }
 
         /** Must match WIDGET_PAYLOAD_VERSION in src/lib/widgetPayload.ts. */
-        const val SUPPORTED_VERSION = 6
+        const val SUPPORTED_VERSION = 7
+
+        /**
+         * The version that added the Hijri date and not yet the notices.
+         * Still read: a placed widget holds it until the app is opened, and
+         * it simply has no notices.
+         */
+        const val HIJRI_VERSION = 6
 
         /**
          * The version before the Hijri date: the same shape without `dates`
@@ -333,12 +390,14 @@ data class WidgetPayload(
             return try {
                 val root = JSONObject(json)
                 val version = root.optInt("version", -1)
-                if (version != SUPPORTED_VERSION && version != SEA_VERSION &&
-                    version != PRECEDING_VERSION && version != SKYLESS_VERSION
+                if (version != SUPPORTED_VERSION && version != HIJRI_VERSION &&
+                    version != SEA_VERSION && version != PRECEDING_VERSION &&
+                    version != SKYLESS_VERSION
                 ) return null
                 val hasSky = version >= PRECEDING_VERSION
                 val hasSea = version >= SEA_VERSION
-                val hasHijri = version >= SUPPORTED_VERSION
+                val hasHijri = version >= HIJRI_VERSION
+                val hasNotices = version >= SUPPORTED_VERSION
 
                 val daysJson = root.getJSONArray("days")
                 val days = (0 until daysJson.length()).map { d ->
@@ -413,7 +472,20 @@ data class WidgetPayload(
                     sunSize = WidgetSunSize.parse(root.optJSONObject("sunSize")),
                     sunSink = WidgetSunSink.parse(root.optJSONObject("sunSink")),
                     previewAt = if (root.has("previewAt") && !root.isNull("previewAt"))
-                        root.getLong("previewAt") else null
+                        root.getLong("previewAt") else null,
+                    notices = if (!hasNotices) emptyList() else {
+                        val json = root.optJSONArray("notices")
+                        if (json == null) emptyList() else (0 until json.length()).map { i ->
+                            val n = json.getJSONObject(i)
+                            WidgetNotice(
+                                n.getLong("from"),
+                                n.getLong("to"),
+                                n.getString("text"),
+                                n.getString("kind"),
+                                if (n.has("link") && !n.isNull("link")) n.getString("link") else null
+                            )
+                        }
+                    }
                 )
             } catch (e: JSONException) {
                 null

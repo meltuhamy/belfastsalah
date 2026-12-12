@@ -153,7 +153,7 @@ object WidgetRenderer {
         val dates = if (payload != null && day != null) {
             dateText(
                 kind, day, nowMillis, config.calendar.order(payload.appDates),
-                config.showDay, config.showYear
+                config.showDay, config.showYear, payload.noticeAt(nowMillis)
             )
         } else null
         val extraDateLine = config.showDate && dates?.extraLine(kind) == true
@@ -216,7 +216,8 @@ object WidgetRenderer {
         }
         // A weekday and years can make the date wider than its heading has
         // room for; the date then gives way, never the countdown or the place.
-        if (dates != null && config.showDate && (config.showDay || config.showYear) &&
+        if (dates != null && config.showDate &&
+            (config.showDay || config.showYear || dates.noticeSlot != null) &&
             (kind == WidgetKind.WIDE || kind == WidgetKind.TALL)
         ) {
             fitDates(context, drawn, kind, boxDp ?: usualBoxDp(kind), textScale * growth.heading)
@@ -319,7 +320,13 @@ object WidgetRenderer {
      * A timetable's date lines: the one beside the place, and the lines
      * above and below it, each null when not shown.
      */
-    internal data class DateText(val above: String?, val main: String?, val below: String?) {
+    internal data class DateText(
+        val above: String?,
+        val main: String?,
+        val below: String?,
+        val noticeSlot: NoticeSlot? = null,
+        val noticeKind: String? = null
+    ) {
         /** Whether the tall widget needs a line more than it had for one date. */
         fun extraLine(kind: WidgetKind) = kind == WidgetKind.TALL && (above != null || below != null)
     }
@@ -337,15 +344,32 @@ object WidgetRenderer {
         nowMillis: Long,
         order: DateOrder,
         showDay: Boolean = false,
-        showYear: Boolean = false
+        showYear: Boolean = false,
+        notice: WidgetNotice? = null
     ): DateText {
-        val lines = day.dateLinesAt(nowMillis, order, showDay, showYear)
-        if (kind != WidgetKind.TALL) return DateText(null, lines.main, lines.other)
-        return when (lines.order) {
-            DateOrder.GREGORIAN, DateOrder.GREGORIAN_FIRST -> DateText(null, lines.main, lines.other)
+        var lines = day.dateLinesAt(nowMillis, order, showDay, showYear)
+        var slot: NoticeSlot? = null
+        if (notice != null) {
+            val replaced = lines.withNotice(notice.shown())
+            lines = replaced.first
+            slot = replaced.second
+        }
+        val tallSlot = when {
+            kind != WidgetKind.TALL || slot == null -> slot
+            slot == NoticeSlot.MAIN &&
+                (lines.order == DateOrder.HIJRI_FIRST || lines.order == DateOrder.HIJRI) ->
+                NoticeSlot.ABOVE
+            else -> slot
+        }
+        val laid = if (kind != WidgetKind.TALL) {
+            DateText(null, lines.main, lines.other)
+        } else when (lines.order) {
+            DateOrder.GREGORIAN, DateOrder.GREGORIAN_FIRST ->
+                DateText(null, lines.main, lines.other)
             DateOrder.HIJRI_FIRST -> DateText(lines.main, lines.other, null)
             DateOrder.HIJRI -> DateText(lines.main, null, null)
         }
+        return laid.copy(noticeSlot = tallSlot, noticeKind = notice?.kind)
     }
 
     /**
@@ -749,15 +773,53 @@ object WidgetRenderer {
             R.id.widget_location,
             if (config.showLocation) View.VISIBLE else View.GONE
         )
-        fun date(id: Int, text: String?) {
+        fun date(id: Int, text: String?, slot: NoticeSlot) {
+            val notice = dates.noticeSlot == slot && text != null
             views.setViewVisibility(
                 id, if (config.showDate && text != null) View.VISIBLE else View.GONE
             )
             views.setTextViewText(id, text ?: "")
+            if (!notice) {
+                views.setInt(id, "setBackgroundResource", 0)
+                views.setViewPadding(id, 0, 0, 0, 0)
+                views.setOnClickPendingIntent(id, openApp(context))
+                return
+            }
+            val glass = sky != null
+            if (dates.noticeKind == "ask") {
+                // White on glass reads on a sky that has white text. A notice
+                // lasts until the next Maghrib, though, and on a pale daytime
+                // sky it needs the highlight's darker block behind it.
+                val background = if (glass && primary == android.graphics.Color.WHITE)
+                    R.drawable.widget_notice_glass
+                else if (glass) R.drawable.widget_accent_sky_dark
+                else config.accentDrawable(context, sky).let {
+                    if (it == 0) R.drawable.widget_notice_glass else it
+                }
+                views.setInt(id, "setBackgroundResource", background)
+                views.setTextColor(
+                    id,
+                    if (glass) android.graphics.Color.WHITE
+                    else config.accentTextColor(context, sky)
+                )
+                val density = context.resources.displayMetrics.density
+                views.setViewPadding(
+                    id,
+                    (8 * density).roundToInt(),
+                    (2 * density).roundToInt(),
+                    (8 * density).roundToInt(),
+                    (2 * density).roundToInt()
+                )
+            } else {
+                views.setInt(id, "setBackgroundResource", 0)
+                views.setViewPadding(id, 0, 0, 0, 0)
+                if (glass) views.setTextColor(id, primary)
+            }
+            views.setOnClickPendingIntent(id, openHome(context))
         }
-        date(R.id.widget_date, dates.main)
-        date(R.id.widget_date_other, dates.below)
-        date(R.id.widget_date_above, dates.above)
+        date(R.id.widget_date, dates.main, NoticeSlot.MAIN)
+        date(R.id.widget_date_other, dates.below, NoticeSlot.BELOW)
+        date(R.id.widget_date_above, dates.above, NoticeSlot.ABOVE)
         views.setTextViewText(R.id.widget_location, payload.locationLabel)
 
         WidgetCountdown.bind(
@@ -806,6 +868,17 @@ object WidgetRenderer {
             context,
             0,
             Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+    /** A notice's tap opens Home, where the card is. */
+    private fun openHome(context: Context): PendingIntent =
+        PendingIntent.getActivity(
+            context,
+            1,
+            Intent(Intent.ACTION_VIEW, android.net.Uri.parse("belfastsalah://home"), context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE

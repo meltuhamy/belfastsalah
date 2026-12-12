@@ -535,6 +535,7 @@ struct PrayerWidgetContent: View {
                 CircularContent(times: times, settings: entry.settings)
             case .accessoryInline:
                 InlineContent(times: times, settings: entry.settings)
+                    .widgetURL(noticeURL(times))
             default:
                 SmallContent(times: times, settings: entry.settings, colors: colors)
             }
@@ -684,6 +685,51 @@ private struct EmptyContent: View {
 
 // MARK: - Home screen
 
+/** Where a tap goes while the widget points at the app's question: Home. */
+private func noticeURL(_ times: PrayerEntry.Times) -> URL? {
+    times.askSlot == nil ? nil : URL(string: "belfastsalah://home")
+}
+
+/**
+ * A date line, or the ask notice's pill when this slot is carrying it
+ * (MEL-393). On Sky and Sea the pill is glass and the words are the sky's
+ * own colour: white from Maghrib, and black on a pale daytime sky, since a
+ * notice lasts until the next Maghrib.
+ * A greeting is the crescent and the words, with no pill.
+ */
+private struct DateLine: View {
+    let text: String
+    let slot: String
+    let times: PrayerEntry.Times
+    let colors: WidgetColors
+    let probe: String
+    let minimumScale: Double
+
+    var body: some View {
+        let asking = times.askSlot == slot
+        let line = Text(text)
+            .font(.caption.weight(asking ? .semibold : .regular))
+            .foregroundStyle(asking ? ink : colors.secondary)
+            .lineLimit(1)
+            .shrinkable(probe, minimumScale: minimumScale)
+        if asking {
+            line
+                .padding(.horizontal, 8)
+                .padding(.vertical, 1)
+                .background(Capsule().fill(fill))
+                .widgetURL(noticeURL(times))
+        } else {
+            line
+        }
+    }
+
+    private var ink: Color { colors.sky == nil ? colors.onAccent : colors.primary }
+    private var fill: Color {
+        if let sky = colors.sky { return Color.white.opacity(sky.lightText ? 0.22 : 0.55) }
+        return colors.accent ?? Color.white.opacity(0.22)
+    }
+}
+
 private struct SmallContent: View {
     let times: PrayerEntry.Times
     let settings: WidgetSettings
@@ -710,11 +756,15 @@ private struct SmallContent: View {
             if settings.showDate {
                 // The weekday and years can make a date wider than there is
                 // room for (MEL-394): it shrinks rather than being cut.
-                Text(times.dateLabel).font(.caption).foregroundStyle(colors.secondary)
-                    .shrinkable("date", minimumScale: smallDateMinimumScale)
+                DateLine(
+                    text: times.dateLabel, slot: "main", times: times, colors: colors,
+                    probe: "date", minimumScale: smallDateMinimumScale
+                )
                 if let other = times.otherDate {
-                    Text(other).font(.caption).foregroundStyle(colors.secondary)
-                        .shrinkable("date.other", minimumScale: smallDateMinimumScale)
+                    DateLine(
+                        text: other, slot: "other", times: times, colors: colors,
+                        probe: "date.other", minimumScale: smallDateMinimumScale
+                    )
                 }
             }
         }
@@ -748,13 +798,15 @@ private struct Header: View {
                         .foregroundStyle(colors.primary).fitProbe("location")
                 }
                 if settings.showDate {
-                    Text(times.dateLabel).font(.caption)
-                        .foregroundStyle(colors.secondary)
-                        .shrinkable("date", minimumScale: dateMinimumScale)
+                    DateLine(
+                        text: times.dateLabel, slot: "main", times: times, colors: colors,
+                        probe: "date", minimumScale: dateMinimumScale
+                    )
                     if let other = times.otherDate {
-                        Text(other).font(.caption)
-                            .foregroundStyle(colors.secondary)
-                            .shrinkable("date.other", minimumScale: dateMinimumScale)
+                        DateLine(
+                            text: other, slot: "other", times: times, colors: colors,
+                            probe: "date.other", minimumScale: dateMinimumScale
+                        )
                     }
                 }
             }
@@ -901,14 +953,16 @@ private struct RectangularContent: View {
                 .font(.title3.weight(.semibold))
                 .monospacedDigit()
             if let line = placeLine(times, settings) {
-                // "London · 30 Dhu al-Qaʿdah" is wider than the widget from
-                // the larger text sizes up, so it shrinks rather than end "Dhu al-…".
+                // "London · Dhul Hijjah tomorrow? ›" is the widest this line
+                // gets (MEL-393), past "London · 30 Dhu al-Qaʿdah". On an SE
+                // at the largest sizes it needs the small widget's floor.
                 Text(line).font(.caption).foregroundStyle(.secondary)
-                    .shrinkable("location", minimumScale: 0.6)
+                    .shrinkable("location", minimumScale: smallDateMinimumScale)
             }
         }
         .lineLimit(1)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .widgetURL(noticeURL(times))
     }
 }
 
@@ -964,7 +1018,11 @@ private struct InlineContent: View {
  * long (MEL-394).
  */
 private let dateMinimumScale: CGFloat = 0.6
-/** The small widget's, further: an SE's at its largest text needs it. */
+/**
+ * The small widget's date, and the lock screen's "London · …" line. An SE
+ * at its largest text needs half size once that line is
+ * "Dhul Hijjah tomorrow? ›" (MEL-393).
+ */
 private let smallDateMinimumScale: CGFloat = 0.5
 
 private struct CountdownFrozenAtKey: EnvironmentKey {

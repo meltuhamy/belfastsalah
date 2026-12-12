@@ -163,6 +163,35 @@ class WidgetPayloadTest {
     }
 
     @Test
+    fun `still reads a version 6 payload, with no notices`() {
+        val json = PayloadFixture.forJan15().replace(
+            "\"version\": ${WidgetPayload.SUPPORTED_VERSION}",
+            "\"version\": ${WidgetPayload.HIJRI_VERSION}"
+        )
+        val payload = WidgetPayload.parse(json)!!
+        assertTrue(payload.hasHijri)
+        assertTrue(payload.notices.isEmpty())
+        assertNull(payload.noticeAt(PayloadFixture.ONE_PM))
+    }
+
+    @Test
+    fun `redraws at a notice's start and end, and shows it only between them`() {
+        // Both ends sit between Asr (14:01) and Maghrib (16:23), so each is
+        // the next redraw rather than a prayer that falls first.
+        val asr = PayloadFixture.on15th("14:01")
+        val from = PayloadFixture.on15th("15:00")
+        val to = PayloadFixture.on15th("15:30")
+        val payload = WidgetPayload.parse(PayloadFixture.withNotice(from = from, to = to))!!
+        assertEquals(asr, payload.nextRedrawAfter(PayloadFixture.ONE_PM))
+        assertEquals(from, payload.nextRedrawAfter(asr))
+        assertEquals(to, payload.nextRedrawAfter(from))
+        assertNull(payload.noticeAt(from - 1))
+        assertEquals("Dhul Hijjah tomorrow? ›", payload.noticeAt(from)?.text)
+        assertEquals("Dhul Hijjah tomorrow? ›", payload.noticeAt(to - 1)?.text)
+        assertNull(payload.noticeAt(to))
+    }
+
+    @Test
     fun `reads the fixture the render tests draw from`() {
         // If this fails, every render test fails with it for a reason that
         // has nothing to do with drawing - so it is worth saying so here.

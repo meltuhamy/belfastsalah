@@ -140,6 +140,26 @@ final class WidgetSnapshotTests: XCTestCase {
         }
     }
 
+    /// The ask and the greeting, on Sea and the light palette (MEL-393).
+    func testNotices() {
+        let ask = Fixture.noticed("Eid tomorrow? ›", kind: "ask")
+        let greeting = Fixture.noticed("Eid Mubarak", kind: "greeting")
+        let sea = WidgetSettings(palette: .sky)
+        let light = WidgetSettings(palette: .light)
+        for family in WidgetFamily.home + [.accessoryRectangular, .accessoryInline] {
+            snapshot(Fixture.entry(settings: sea, built: ask), family, .dark, named: "\(family.slug)-sea-ask")
+            snapshot(Fixture.entry(settings: light, built: ask), family, .light, named: "\(family.slug)-light-ask")
+            snapshot(
+                Fixture.entry(settings: sea, built: greeting), family, .dark,
+                named: "\(family.slug)-sea-greeting"
+            )
+            snapshot(
+                Fixture.entry(settings: light, built: greeting), family, .light,
+                named: "\(family.slug)-light-greeting"
+            )
+        }
+    }
+
     func testNoTimes() {
         let empty = PrayerEntry(date: Date(), settings: WidgetSettings(), content: .empty)
         snapshot(empty, .systemSmall, named: "small")
