@@ -83,8 +83,9 @@ import { refreshWidgets } from "./lib/widgets";
 import { useThemePreview } from "./lib/themePreview";
 import { setupFromLink } from "./lib/scenarioLink";
 import DayCardPreviewPage from "./pages/DayCardPreviewPage";
-import SunsetQuizPage from "./pages/SunsetQuizPage";
+import DayPreviewPage from "./pages/DayPreviewPage";
 import FullPageSpinner from "./components/FullPageSpinner";
+import { DebugDayPreviewHost } from "./components/DebugDayPreviewHost";
 import SetupPage from "./pages/SetupPage";
 
 import { setupIonicReact } from "@ionic/react";
@@ -192,6 +193,8 @@ const App: React.FC = () => {
       ? getDeviceTimeZone()
       : locationTimeZones[inputs.location];
 
+    // The real clock, not the debug day preview: pinning a moment must not
+    // schedule reminders for it.
     const now = new Date();
 
     if (Capacitor.getPlatform() === "android") {
@@ -425,8 +428,8 @@ const App: React.FC = () => {
             exact={true}
           />
           <Route
-            path="/settings/debug/sunset-quiz"
-            component={SunsetQuizPage}
+            path="/settings/debug/day"
+            component={DayPreviewPage}
             exact={true}
           />
           <Route
@@ -452,6 +455,7 @@ const App: React.FC = () => {
   return (
     <IonApp>
       {contents}
+      <DebugDayPreviewHost />
       <IonToast
         isOpen={showSettingsSavedToast}
         onDidDismiss={() => setShowSettingsSavedToast(false)}

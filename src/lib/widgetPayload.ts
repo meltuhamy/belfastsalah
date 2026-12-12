@@ -181,6 +181,11 @@ export type WidgetPayload = {
    * path, as it did before.
    */
   sunSink?: SunSink;
+  /**
+   * The moment the widgets should treat as now, epoch milliseconds, while
+   * the debug day preview is on. Absent when the clock is real.
+   */
+  previewAt?: number;
 };
 
 /**
@@ -490,7 +495,7 @@ export async function buildWidgetPayload(
 
   const sunSink = sanitizeSunSink(settings.sunSink);
 
-  return {
+  return attachPreview({
     version: WIDGET_PAYLOAD_VERSION,
     generatedAt: now.getTime(),
     locationLabel: locationNames[settings.location],
@@ -502,5 +507,17 @@ export async function buildWidgetPayload(
     skyColours: skyColourTable(),
     ...(isNormalSunSize(settings.sunSize) ? {} : { sunSize: settings.sunSize }),
     ...(sunSink.seconds > 0 ? { sunSink } : {}),
-  };
+  });
+}
+
+/**
+ * While the debug day preview is on, the attacher adds `previewAt`. With
+ * the clock real it leaves the payload unchanged.
+ */
+let attachPreview = (payload: WidgetPayload): WidgetPayload => payload;
+
+export function setWidgetPreviewAttacher(
+  attacher: (payload: WidgetPayload) => WidgetPayload
+): void {
+  attachPreview = attacher;
 }

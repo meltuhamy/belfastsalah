@@ -17,6 +17,7 @@ import {
   systemPrefersDark,
 } from "./theme";
 import { UK_TIME_ZONE, getZonedDateParts } from "./timeZone";
+import { now as clockNow } from "./clock";
 
 const DARK_QUERY = "(prefers-color-scheme: dark)";
 
@@ -58,6 +59,10 @@ function useSkyDay(
   const [standIn, setStandIn] = useState<PrayerDayTimes | null>(null);
   const needsStandIn = active && today === null;
   const ukDay = getZonedDateParts(now, UK_TIME_ZONE).day;
+  // The day is what the fetch is for. `now` is a new Date every render, so
+  // the effect reads the latest one rather than depending on it.
+  const nowRef = useRef(now);
+  nowRef.current = now;
 
   useEffect(() => {
     if (!needsStandIn) {
@@ -65,7 +70,7 @@ function useSkyDay(
     }
     let cancelled = false;
     createPrayerTimes(PrayerLocation.London, AsrMethod.Shafi)
-      .getDay(new Date())
+      .getDay(nowRef.current)
       .then((day) => {
         if (!cancelled) setStandIn(day);
       });
@@ -98,7 +103,7 @@ export function useTheme(
   /** The timetable's zone, which decides where its day starts and ends. */
   timeZone: string,
   /** The moment to paint: now, except in the day card preview. */
-  at: Date = new Date()
+  at: Date = clockNow()
 ): void {
   const prefersDark = useSystemPrefersDark();
   const now = at;

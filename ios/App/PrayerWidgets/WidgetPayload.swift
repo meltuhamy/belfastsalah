@@ -205,6 +205,11 @@ struct WidgetPayload: Codable, Equatable {
     var sunSize: WidgetSunSize? = nil
     /** How Sea's sun sets and rises (MEL-405); nil for the timetable's path. */
     var sunSink: WidgetSunSink? = nil
+    /**
+     * The moment to treat as now, epoch milliseconds, while the debug day
+     * preview is on. Nil when the clock is real.
+     */
+    var previewAt: Int64? = nil
 
     /** Whether the payload has any Hijri date to show. */
     var hasHijri: Bool { days.contains { $0.dates.contains { $0.hijri != nil } } }
@@ -381,6 +386,7 @@ extension WidgetPayload {
             ?? .gregorianFirst
         sunSize = (try? c.decodeIfPresent(WidgetSunSize.self, forKey: .sunSize))?.clamped
         sunSink = (try? c.decodeIfPresent(WidgetSunSink.self, forKey: .sunSink))?.checked
+        previewAt = try? c.decodeIfPresent(Int64.self, forKey: .previewAt)
     }
 }
 

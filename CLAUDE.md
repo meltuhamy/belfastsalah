@@ -134,6 +134,38 @@ CHROMIUM_PATH=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome npm run test:
 
 CI installs its own browser and needs no override.
 
+## Previewing a chosen day
+
+Every build can pin the clock, so the app and the home screen widgets show
+one moment instead of the real time. It ships with the app. The only way in
+is the existing debug menu, the same cheat code as the day card preview:
+seven taps on the Version row in Settings, then a press
+held for seven seconds. That choice is kept (`debugMode` in Preferences).
+**Preview a day** then sets the moment, offers 29 Ramadan 1448 just after
+Maghrib and the eve of Eid al-Adha 1448, or clears it. While a moment is
+pinned, a line at the foot of every screen reads `Previewing Mon 8 Mar 2027
+18:30`. Turning debug mode off stops using the pin. Reminders stay on the
+real clock.
+
+The same pin is the link `belfastsalah://debug/at`, and only while debug
+mode is already on. Otherwise the link does nothing. `t` is the place's
+wall time (`2027-03-08T18:30`), or an instant that already names its zone.
+`loc` is `london`, `belfast` or `istanbul`. No `t` clears the pin.
+
+Turn debug mode on first, then (adb hands its words to the phone's shell,
+which would end the command at an unquoted `&`, so the link is quoted twice):
+
+```bash
+adb shell 'am start -a android.intent.action.VIEW -d "belfastsalah://debug/at?t=2027-03-08T18:30&loc=london"'
+adb shell 'am start -a android.intent.action.VIEW -d "belfastsalah://debug/at?loc=london"'
+
+xcrun simctl openurl booted "belfastsalah://debug/at?t=2027-03-08T18:30&loc=london"
+xcrun simctl openurl booted "belfastsalah://debug/at?loc=london"
+```
+
+Widgets follow `previewAt` on the payload when it is there, and the system
+clock when it is not. The app writes it only while debug mode is on.
+
 ## Widget tests (Android)
 
 The home screen widgets are native (Kotlin, in `android/app/src/main/java/.../widget`)
@@ -824,21 +856,6 @@ was built from - `__APP_COMMIT__`, defined in `vite.config.ts` from
   glare are measured in the card's own degrees, laid straight by pixels, not
   as an angle in the sky, which the card draws 1/cos(height) wider than tall
   - a high disc came out squashed flat.
-- **Sunset quiz** (`/settings/debug/sunset-quiz`, `SunsetQuizPage`,
-  logic in `src/lib/sunsetQuiz.ts`): every Maghrib size crossed with every
-  way of sinking, each over 5 minutes, played unnamed and shuffled on the day
-  card on a Ramadan evening (25 February 2027). Side by side by default:
-  every card on one clock, lettered, a tap keeping one, at most
-  `MAX_SIDE_BY_SIDE` (8) a screen since each Sea sky is a WebGL context of its
-  own. It is made for a desktop: each card is a 390px column, laid out as
-  on a phone, never zoomed or scaled - the card measures itself partly with
-  `getBoundingClientRect`, and under a zoom its horizon and sun landed in
-  the wrong places. Or one at a time,
-  answered yes or no. What is kept is a shortlist that can be quizzed again;
-  "Use this" saves the pick.
-  The quiz is kept in localStorage (`sunsetQuiz.state`), so a reload carries
-  on. `usePreviewTimes` (src/lib) is shared with the day card preview.
-  `e2e/sunset-quiz.spec.ts`.
 
 ## Prayer reminders
 

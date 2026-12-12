@@ -21,10 +21,26 @@ function set(value: boolean) {
   listeners.forEach((listener) => listener());
 }
 
-// Read once at start-up; until it arrives, debug mode is off.
+// Read once at start-up; until it arrives, debug mode is off. The promise
+// lets a deep link wait for that read instead of deciding too early.
+let markReady: () => void = () => {};
+const ready = new Promise<void>((resolve) => {
+  markReady = resolve;
+});
 void Preferences.get({ key: KEY })
   .then(({ value }) => set(value === "on"))
-  .catch(() => {});
+  .catch(() => {})
+  .finally(() => markReady());
+
+/** Resolves once the stored cheat-code state has been read. */
+export function whenDebugModeReady(): Promise<void> {
+  return ready;
+}
+
+/** Whether the Version-row gesture has turned debug mode on. */
+export function isDebugModeOn(): boolean {
+  return on;
+}
 
 export async function setDebugMode(value: boolean): Promise<void> {
   set(value);

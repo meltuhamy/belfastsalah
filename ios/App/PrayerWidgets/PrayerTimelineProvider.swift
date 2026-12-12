@@ -26,8 +26,9 @@ struct PrayerTimelineProvider<Intent: SettingsIntent>: AppIntentTimelineProvider
         let raw = store?.read()
         let payload = WidgetPayload.parse(raw)
         var (entries, reload) = PrayerTimeline.build(
-            payload: payload, now: Date(), settings: configuration.settings
+            payload: payload, now: Self.previewNow(payload), settings: configuration.settings
         )
+        entries = Self.rebased(entries, from: payload)
 
         // Why the widget would be empty, for the log and Debug builds.
         let reason: String
@@ -62,5 +63,48 @@ struct PrayerTimelineProvider<Intent: SettingsIntent>: AppIntentTimelineProvider
             return noted
         }
         return (entries, reload)
+    }
+
+    /// The payload's pinned moment, or the real clock when it names none.
+    private static func previewNow(_ payload: WidgetPayload?) -> Date {
+        if let pinned = payload?.previewAt {
+            return Date(timeIntervalSince1970: Double(pinned) / 1000)
+        }
+        return Date()
+    }
+
+    /// Moves a timeline built at the pinned moment onto the real clock, so
+    /// WidgetKit shows it now and the countdown is the time that was left
+    /// then. The dates and prayer rows stay the pinned day's. No pin, no move.
+    private static func rebased(_ entries: [PrayerEntry], from payload: WidgetPayload?) -> [PrayerEntry] {
+        guard let pinned = payload?.previewAt else { return entries }
+        let shift = Date().timeIntervalSince1970 - Double(pinned) / 1000
+        return entries.map { entry in
+            let content: PrayerEntry.Content
+            switch entry.content {
+            case .empty:
+                content = .empty
+            case .times(let times):
+                content = .times(PrayerEntry.Times(
+                    location: times.location,
+                    dateLabel: times.dateLabel,
+                    otherDate: times.otherDate,
+                    hijriLabel: times.hijriLabel,
+                    prayers: times.prayers,
+                    nextIndex: times.nextIndex,
+                    nextName: times.nextName,
+                    nextTime: times.nextTime,
+                    nextAt: times.nextAt.addingTimeInterval(shift),
+                    minutesLeft: times.minutesLeft
+                ))
+            }
+            return PrayerEntry(
+                date: entry.date.addingTimeInterval(shift),
+                settings: entry.settings,
+                content: content,
+                note: entry.note,
+                sky: entry.sky
+            )
+        }
     }
 }

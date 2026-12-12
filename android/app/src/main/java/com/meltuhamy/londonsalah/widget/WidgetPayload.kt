@@ -162,7 +162,12 @@ data class WidgetPayload(
     /** The sun size prototype (MEL-405); null for the usual size. */
     val sunSize: WidgetSunSize? = null,
     /** How Sea's sun sets and rises (MEL-405); null for the timetable's path. */
-    val sunSink: WidgetSunSink? = null
+    val sunSink: WidgetSunSink? = null,
+    /**
+     * The moment to treat as now, epoch milliseconds, while the debug day
+     * preview is on. Absent when the clock is real.
+     */
+    val previewAt: Long? = null
 ) {
     /** Whether the payload has any Hijri date to show. */
     val hasHijri: Boolean get() = days.any { day -> day.dates.any { it.hijri != null } }
@@ -406,7 +411,9 @@ data class WidgetPayload(
                         if (hasHijri) root.optString("hijriDates") else null
                     ),
                     sunSize = WidgetSunSize.parse(root.optJSONObject("sunSize")),
-                    sunSink = WidgetSunSink.parse(root.optJSONObject("sunSink"))
+                    sunSink = WidgetSunSink.parse(root.optJSONObject("sunSink")),
+                    previewAt = if (root.has("previewAt") && !root.isNull("previewAt"))
+                        root.getLong("previewAt") else null
                 )
             } catch (e: JSONException) {
                 null

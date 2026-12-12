@@ -2,6 +2,7 @@ import { Capacitor, registerPlugin } from "@capacitor/core";
 import { AppSettings } from "./settings";
 import { buildWidgetPayload } from "./widgetPayload";
 import { getDeviceUses24Hour } from "./deviceTimeFormat";
+import { now as clockNow } from "./clock";
 
 type PrayerWidgetPlugin = {
   update(options: { payload: string }): Promise<void>;
@@ -41,7 +42,7 @@ export async function openBatteryOptimizationSettings(): Promise<void> {
  */
 export async function refreshWidgets(
   settings: AppSettings | null,
-  now: Date = new Date(),
+  now: Date = clockNow(),
   deviceUses24Hour: boolean = getDeviceUses24Hour()
 ): Promise<void> {
   // No widgets on the web, and registerPlugin's proxy rejects there.

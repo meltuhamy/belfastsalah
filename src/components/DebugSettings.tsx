@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from "react";
 import { IonIcon, IonItem, IonLabel, IonListHeader, IonToast } from "@ionic/react";
-import { bugOutline, informationCircleOutline, partlySunnyOutline, sunnyOutline } from "ionicons/icons";
+import { bugOutline, informationCircleOutline, sunnyOutline } from "ionicons/icons";
 import { App as CapacitorApp } from "@capacitor/app";
 import { Capacitor } from "@capacitor/core";
 import { UNLOCK_HOLD_MS, UnlockGesture } from "../lib/debugUnlock";
 import { setDebugMode, useDebugMode } from "../lib/debugMode";
+import { DayPreviewMenuRow } from "../pages/DayPreviewPage";
 
 /**
  * The app's version, as the store has it, and the commit it was built from.
@@ -108,13 +109,7 @@ export const DebugSection: React.FC = () => {
           <p>Any place, theme and moment, on a clock of its own, and the sun's size</p>
         </IonLabel>
       </IonItem>
-      <IonItem routerLink="/settings/debug/sunset-quiz" detail={true} data-testid="debug-sunset-quiz">
-        <IonIcon icon={partlySunnyOutline} slot="start" />
-        <IonLabel>
-          <h3>Sunset quiz</h3>
-          <p>Yes or no to each way the sun could set, for a shortlist</p>
-        </IonLabel>
-      </IonItem>
+      <DayPreviewMenuRow />
       <IonItem button detail={false} onClick={() => void setDebugMode(false)} data-testid="debug-off">
         <IonIcon icon={bugOutline} slot="start" />
         <IonLabel>

@@ -27,17 +27,22 @@ export function usePrayerDay() {
     times = createPrayerTimes(location, asrMethod);
   }
 
-  // A new day starts at midnight in the timetable's zone.
-  const tickDate = getZonedDateParts(state.tick, timetableZoneFor(location)).day;
+  // A new day starts at midnight in the timetable's zone. The year and
+  // month too: a pinned day in another month can share the day number.
+  const zoned = getZonedDateParts(state.tick, timetableZoneFor(location));
+  const tickDate = `${zoned.year}-${zoned.month}-${zoned.day}`;
 
   useEffect(() => {
-    if (times !== null) {
-      times
-        .getDay(state.tick)
-        .then(dayTimes =>
-          dispatch({ type: "setTodayTimes", payload: dayTimes })
-        );
-    }
+    if (times === null) return;
+    // A slower fetch for the day we just left must not overwrite this one.
+    // That happens when the debug preview jumps the clock.
+    let cancelled = false;
+    times.getDay(state.tick).then((dayTimes) => {
+      if (!cancelled) dispatch({ type: "setTodayTimes", payload: dayTimes });
+    });
+    return () => {
+      cancelled = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tickDate, location, asrMethod]);
 
@@ -46,18 +51,20 @@ export function usePrayerDay() {
     nextPrayer !== null && nextPrayer.time.getTime() <= state.tick.getTime();
 
   useEffect(() => {
-    if (times !== null) {
-      times
-        .getNext(state.tick)
-        .then(next => dispatch({ type: "setNextPrayer", payload: next }));
-
-      times
-        .getPrev(state.tick)
-        .then(prev => dispatch({ type: "setPrevPrayer", payload: prev }));
-    }
-    // get new stuff every time the next prayer is passed
+    if (times === null) return;
+    let cancelled = false;
+    times.getNext(state.tick).then((next) => {
+      if (!cancelled) dispatch({ type: "setNextPrayer", payload: next });
+    });
+    times.getPrev(state.tick).then((prev) => {
+      if (!cancelled) dispatch({ type: "setPrevPrayer", payload: prev });
+    });
+    return () => {
+      cancelled = true;
+    };
+    // Again when the day changes, and whenever the next prayer is passed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hasPassedNextPrayer, location, asrMethod]);
+  }, [hasPassedNextPrayer, tickDate, location, asrMethod]);
 
   return [state.currentTimes];
 }
