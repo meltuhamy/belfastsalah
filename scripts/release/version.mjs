@@ -178,7 +178,7 @@ const NOT_THE_APP = [
   /^src\/setupTests\.ts$/,
   /\.test\.[cm]?[jt]sx?$/,
   /^android\/app\/src\/(test|androidTest|sharedTest)\//,
-  /^ios\/App\/(PrayerWidgetsTests|PreviewCapture)\//,
+  /^ios\/App\/PrayerWidgetsTests\//,
   /^ios\/App\/AdHocSigning\.xcconfig$/,
 ];
 

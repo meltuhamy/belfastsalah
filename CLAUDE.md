@@ -32,6 +32,8 @@ Notes:
   to workflow files that are not part of the build.
 - On master, CI runs inside `release.yml` rather than as `ci.yml` of its own.
   A merged change's signed builds are on its GitHub release.
+- A draft pull request's pushes build the APK too: only iOS waits for ready
+  (see "CI and pull requests").
 
 ## Releases
 
@@ -89,7 +91,7 @@ has the steps. When working on the code:
 ## Testing
 
 - `npm test` — vitest, unit tests in `src/`, and in `scripts/` for the release
-  and preview tooling
+  and web preview tooling
 - `npm run test:e2e` — Playwright, real-browser tests in `e2e/`
 
 Behaviour is covered end-to-end; vitest is for utility functions and data
@@ -121,9 +123,12 @@ The app shows extra controls when the device's clock differs from the
 timetable's, so both suites pin a timezone rather than inheriting the machine's:
 `playwright.config.ts` sets `timezoneId: "Europe/London"`, and specs about that
 behaviour override it with `test.use({ timezoneId })`. On the vitest side,
-`npm run test:zones` runs the whole suite under five zones — run it after
+`npm run test:zones` runs the whole suite under six zones — run it after
 touching anything date-related, because a suite that only passes in London is
-how the original bug survived.
+how the original bug survived. It is one vitest run with a project per zone
+(`TEST_ZONES` in `vite.config.ts`), so the zones share the workers. The Sky
+theme's year-long contrast sweeps, a minute of work that gives the same
+answer in any zone, are `src/lib/sky.year.test.ts` and run under London only.
 
 In this sandbox Playwright's bundled browser version does not match the
 preinstalled one, so run e2e with:
@@ -132,7 +137,13 @@ preinstalled one, so run e2e with:
 CHROMIUM_PATH=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome npm run test:e2e
 ```
 
-CI installs its own browser and needs no override.
+CI installs its own browser and needs no override. CI also runs the specs
+against the built bundle (`vite build`, then `vite preview`) rather than the
+dev server, on four workers, split three ways; locally `npm run test:e2e`
+keeps the dev server. So a spec must not reach into `/src/...` by module
+path, which only the dev server serves: drive the app as a user or the
+phone would (the debug link spec fires Capacitor's `appUrlOpen` through
+`window.Capacitor.Plugins.App`).
 
 ## Previewing a chosen day
 
@@ -184,7 +195,7 @@ Gradle cannot reach Google's Maven here — so CI is the only place they run.
      its Isha row on its first run.
    - `WidgetScreenshotTest` — Roborazzi images compared against the
      references in `android/app/src/test/screenshots`.
-2. **Emulator, pull requests and nightly** (`android/app/src/androidTest`,
+2. **Emulator, ready pull requests and nightly** (`android/app/src/androidTest`,
    `android-device-tests.yml`). `HostedWidgetTest` is its own widget host,
    granted binding with `appwidget grantbind`: the system accepts all five
    widgets, binding runs the provider, a resize reaches
@@ -313,36 +324,42 @@ like Android's they cannot run in this sandbox:
 
 The targets were added by `scripts/ios/add-widget-targets.rb`.
 
-## Preview comments
+## CI and pull requests
 
-`previews.yml` puts the real app, and its widgets, on an iOS simulator and an
-Android emulator, screenshots them, and keeps one comment on each pull request
-up to date with the results, in collapsed `<details>` sections. It is for
-reviewers, not a test: it never fails the build, and a capture that does not
-work just drops its image, which the comment lists as missing.
+`ci.yml` runs on every push, but iOS - the slowest job by far, and the one a
+work-in-progress push needs least - only once there is something to finish
+(MEL-424). Its Plan job decides, and says why in the run's summary.
 
-- The drivers are `ios/App/PreviewCapture/PreviewCapture.swift` (an XCUITest
-  target with its own scheme, so App's builds never include it) and
-  `android/app/src/androidTest/.../preview/PreviewCapture.kt` (no size
-  annotation, so the device tests' size-filtered runs skip it). Both name each
-  capture; `scripts/previews/catalogue.mjs` says which names the comment shows,
-  under which heading. Adding a screen means a capture in the driver and a line
-  in the catalogue.
-- Settings are planted rather than tapped through: launch arguments into
-  UserDefaults' argument domain on iOS, the `CapacitorStorage`
-  SharedPreferences file on Android. Both are where `@capacitor/preferences`
-  reads, under the key `settings`.
-- The clock is not pinned - neither platform allows it - so the times on screen
-  are whenever CI ran. The status bars are pinned to 9:41.
-- Images go to the `previews` branch (`scripts/previews/branch.sh`), never to
-  the branch under review: `pr-<n>/<commit>/` per pull request and `master/` at
-  full size, which is App Store sized (an iPhone Pro Max simulator). The branch
-  is rewritten as a single commit on every change. Do not merge it or build on
-  it.
-- The PreviewCapture target was added by `scripts/ios/add-preview-capture-target.rb`;
-  rerunning it is a no-op.
-- Pull requests from forks are captured but not published - their token is
-  read-only.
+- **A draft pull request gets the fast lane**: lint, typecheck, unit tests in
+  every zone, the browser tests, and the Android build with its widget tests
+  and the APK. About five minutes.
+- **Everything runs** - iOS in `ci.yml`, and `android-device-tests.yml` - on a
+  pull request that is ready for review or labelled `ci:full`, on
+  `release/*`, on master (inside `release.yml`) and when run by hand.
+  Marking a pull request ready, or labelling it, is not a push, so `ci.yml`
+  also runs on those `pull_request` events, doing iOS alone. The label is
+  for a draft that touches native code and wants the full check early.
+- **Open pull requests as drafts, and mark them ready when the work is
+  done.** Ready means finished: iOS has to pass before a merge, and merging
+  ships to testers.
+- The iOS job starts its simulator booting before anything else
+  (`scripts/ios/boot-simulator.sh start`, then `ready`): a fresh runner's
+  first boot takes 4 to 9 minutes. It builds once, `build-for-testing`, and
+  every test run after that is `test-without-building`.
+- Nothing is required by branch protection, so a skipped job holds nothing up.
+
+### Proof on a pull request
+
+There are no preview screenshots from CI any more; they went with
+`previews.yml` in MEL-424. An agent proves its own change: it runs the
+verification skill (`.claude/skills/verify-london-prayer-times`, a link to
+the copy in `.cursor/skills` that Cursor reads) and puts what it checked, and
+its screenshots, on the pull request. GitHub has no API for uploading an
+image into a comment, so screenshots are uploaded to the pull request's
+Linear issue (`prepare_file_upload`) and linked from the description. The
+web needs no images to be seen: every branch has its Cloudflare link (Web
+previews, below). How the widgets look is reviewed through their committed
+reference screenshots.
 
 ## Web previews
 

@@ -151,7 +151,6 @@ describe("isAppFile", () => {
     "android/app/src/test/screenshots/home-small.png",
     "android/app/src/androidTest/java/com/meltuhamy/londonsalah/HostedWidgetTest.kt",
     "ios/App/PrayerWidgetsTests/WidgetFitTests.swift",
-    "ios/App/PreviewCapture/PreviewCapture.swift",
     "ios/App/AdHocSigning.xcconfig",
   ])("Should not count %s as the app", (file) => {
     expect(isAppFile(file)).toBe(false);
