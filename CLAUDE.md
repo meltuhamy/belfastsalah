@@ -32,6 +32,8 @@ Notes:
   to workflow files that are not part of the build.
 - On master, CI runs inside `release.yml` rather than as `ci.yml` of its own.
   A merged change's signed builds are on its GitHub release.
+- A draft pull request's pushes build the APK too: only iOS waits for ready
+  (see "CI and pull requests").
 
 ## Releases
 
@@ -89,13 +91,19 @@ has the steps. When working on the code:
 ## Testing
 
 - `npm test` — vitest, unit tests in `src/`, and in `scripts/` for the release
-  and preview tooling
+  and web preview tooling
 - `npm run test:e2e` — Playwright, real-browser tests in `e2e/`
 
 Behaviour is covered end-to-end; vitest is for utility functions and data
 correctness, not for screens. `e2e/support/app.ts` holds the shared driving
 (complete setup, navigate, pick from a select, read the today card or month
 table) so specs stay about behaviour.
+
+`completeSetup` sets the app up through a link (Settings from a link,
+below), not by tapping through setup, which `setup-page.spec.ts` covers, and
+on the Light theme. A new install's Sea draws its sky and water with WebGL,
+which headless Chrome runs on the CPU: when every spec drew it, four workers
+starved each other. Specs about Sea ask for it (`{ theme: "skyV2" }`).
 
 Two rules make the e2e assertions stable enough to hardcode:
 
@@ -121,9 +129,24 @@ The app shows extra controls when the device's clock differs from the
 timetable's, so both suites pin a timezone rather than inheriting the machine's:
 `playwright.config.ts` sets `timezoneId: "Europe/London"`, and specs about that
 behaviour override it with `test.use({ timezoneId })`. On the vitest side,
-`npm run test:zones` runs the whole suite under five zones — run it after
+`npm run test:zones` runs the suite under six zones — run it after
 touching anything date-related, because a suite that only passes in London is
-how the original bug survived.
+how the original bug survived. It is one vitest run with a project per zone
+(`TEST_ZONES` in `vite.config.ts`), so the zones share the workers. London
+runs every file; the other five run only the files that read the local time,
+`ZONE_TESTS` in `src/test/zoneTests.ts`. That list keeps itself honest:
+`src/test/zoneWatch.ts`, in every run, watches Date's local getters, a Date
+built from local parts and `Intl.DateTimeFormat` without a zone, and fails
+any file that uses them without being listed - add it there. The Sky
+theme's year-long contrast sweeps, about fifteen seconds a year that give
+the same answer in any zone, are `src/lib/sky.year.*.test.ts`, one year
+each, and skip themselves outside London.
+
+CI splits `test:zones` three ways, and the browser tests three ways, by how
+long each file takes (`scripts/ci/shard.mjs`, from `src/test/unitTimings.json`
+and `e2e/timings.json`), not by the runners' own `--shard`, which put the
+slow files together. A file the timings do not name counts as the median and
+still runs; refresh them now and then with `--update` (the script says how).
 
 In this sandbox Playwright's bundled browser version does not match the
 preinstalled one, so run e2e with:
@@ -132,7 +155,13 @@ preinstalled one, so run e2e with:
 CHROMIUM_PATH=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome npm run test:e2e
 ```
 
-CI installs its own browser and needs no override.
+CI installs its own browser and needs no override. CI also runs the specs
+against the built bundle (`vite build`, then `vite preview`) rather than the
+dev server, four workers to a job; locally `npm run test:e2e`
+keeps the dev server. So a spec must not reach into `/src/...` by module
+path, which only the dev server serves: drive the app as a user or the
+phone would (the debug link spec fires Capacitor's `appUrlOpen` through
+`window.Capacitor.Plugins.App`).
 
 ## Previewing a chosen day
 
@@ -172,7 +201,7 @@ The home screen widgets are native (Kotlin, in `android/app/src/main/java/.../wi
 and have three layers of tests of their own. None of them run in this sandbox —
 Gradle cannot reach Google's Maven here — so CI is the only place they run.
 
-1. **JVM, every push** (`android/app/src/test`, the Android job in `ci.yml`).
+1. **JVM, every push that changes Android** (`android/app/src/test`, the Android job in `ci.yml`).
    Robolectric with native graphics renders each widget the way a launcher
    does: `WidgetRenderer`'s RemoteViews, applied into real Views.
    - `WidgetRenderTest` — what each widget shows: the highlight, the countdown
@@ -184,7 +213,7 @@ Gradle cannot reach Google's Maven here — so CI is the only place they run.
      its Isha row on its first run.
    - `WidgetScreenshotTest` — Roborazzi images compared against the
      references in `android/app/src/test/screenshots`.
-2. **Emulator, pull requests and nightly** (`android/app/src/androidTest`,
+2. **Emulator, ready pull requests that change Android, and nightly** (`android/app/src/androidTest`,
    `android-device-tests.yml`). `HostedWidgetTest` is its own widget host,
    granted binding with `appwidget grantbind`: the system accepts all five
    widgets, binding runs the provider, a resize reaches
@@ -297,8 +326,10 @@ like Android's they cannot run in this sandbox:
   `fixtures/widget-payload/*.json`, which `src/lib/widgetPayload.fixture.test.ts`
   writes with the real `buildWidgetPayload` and fails on when they are out of
   date (`UPDATE_FIXTURES=1 npx vitest run widgetPayload.fixture`). A change to
-  the payload therefore reaches the Swift tests as a changed file. CI runs
-  them in three more zones.
+  the payload therefore reaches the Swift tests as a changed file. Both
+  run again in three more zones in the same run: a subclass per zone at the
+  foot of each file sets the zone in `setUp` (`useTimeZone`, Support.swift).
+  A new test there runs in every zone by itself.
 - `AppGroupTests` runs inside the app and checks it is entitled to the group.
 - `WidgetFitTests` is `WidgetFitTest`'s counterpart: `fitProbe` records each
   text's given and natural width, at the Pro Max and SE sizes.
@@ -313,36 +344,55 @@ like Android's they cannot run in this sandbox:
 
 The targets were added by `scripts/ios/add-widget-targets.rb`.
 
-## Preview comments
+## CI and pull requests
 
-`previews.yml` puts the real app, and its widgets, on an iOS simulator and an
-Android emulator, screenshots them, and keeps one comment on each pull request
-up to date with the results, in collapsed `<details>` sections. It is for
-reviewers, not a test: it never fails the build, and a capture that does not
-work just drops its image, which the comment lists as missing.
+`ci.yml` runs on every push, but the native tests only when they can tell
+something (MEL-424): iOS - the slowest job by far - once there is something
+to finish, and both phones' tests only when the pull request changes what
+they read. Its Plan job decides, and says why in the run's summary.
 
-- The drivers are `ios/App/PreviewCapture/PreviewCapture.swift` (an XCUITest
-  target with its own scheme, so App's builds never include it) and
-  `android/app/src/androidTest/.../preview/PreviewCapture.kt` (no size
-  annotation, so the device tests' size-filtered runs skip it). Both name each
-  capture; `scripts/previews/catalogue.mjs` says which names the comment shows,
-  under which heading. Adding a screen means a capture in the driver and a line
-  in the catalogue.
-- Settings are planted rather than tapped through: launch arguments into
-  UserDefaults' argument domain on iOS, the `CapacitorStorage`
-  SharedPreferences file on Android. Both are where `@capacitor/preferences`
-  reads, under the key `settings`.
-- The clock is not pinned - neither platform allows it - so the times on screen
-  are whenever CI ran. The status bars are pinned to 9:41.
-- Images go to the `previews` branch (`scripts/previews/branch.sh`), never to
-  the branch under review: `pr-<n>/<commit>/` per pull request and `master/` at
-  full size, which is App Store sized (an iPhone Pro Max simulator). The branch
-  is rewritten as a single commit on every change. Do not merge it or build on
-  it.
-- The PreviewCapture target was added by `scripts/ios/add-preview-capture-target.rb`;
-  rerunning it is a no-op.
-- Pull requests from forks are captured but not published - their token is
-  read-only.
+- **A draft pull request gets the fast lane**: lint, typecheck, unit tests in
+  every zone, the browser tests, and the APK, with Android's widget tests if
+  the pull request changes anything they read. A few minutes.
+- **What the native tests read** is `scripts/ci/touches.mjs`: `android/` or
+  `ios/`, the payload and sky fixtures (`fixtures/`, which is how a
+  TypeScript change to what the widgets are given reaches them), the
+  packages, `capacitor.config.ts`, and the CI that runs them. It is the
+  pull request's whole diff against its base, not the last push. A change
+  to the widgets' TypeScript that does not change a fixture does not reach
+  the native tests - which is why the fixture tests fail when a fixture is
+  out of date.
+- **iOS and the emulator tests** (`android-device-tests.yml`) run on a pull
+  request that is ready for review and changes what they read. Marking a
+  pull request ready, or labelling it, is not a push, so `ci.yml` also runs
+  on those `pull_request` events, doing iOS alone.
+- **Everything runs, whatever changed,** with the `ci:full` label, on
+  `release/*`, on master (inside `release.yml`), and when run by hand. A
+  push with no pull request yet, which has no base to compare, runs every
+  test but iOS. The label is for a draft that wants the full check early,
+  or a change the paths miss; labelling a draft runs iOS and Android's
+  widget tests.
+- **Open pull requests as drafts, and mark them ready when the work is
+  done.** Ready means finished: iOS has to pass before a merge, and merging
+  ships to testers.
+- The iOS job starts its simulator booting before anything else
+  (`scripts/ios/boot-simulator.sh start`, then `ready`): a fresh runner's
+  first boot takes 4 to 9 minutes. It builds once, `build-for-testing`, and
+  every test run after that is `test-without-building`.
+- Nothing is required by branch protection, so a skipped job holds nothing up.
+
+### Proof on a pull request
+
+There are no preview screenshots from CI any more; they went with
+`previews.yml` in MEL-424. An agent proves its own change: it runs the
+verification skill (`.claude/skills/verify-london-prayer-times`, a link to
+the copy in `.cursor/skills` that Cursor reads) and puts what it checked, and
+its screenshots, on the pull request. GitHub has no API for uploading an
+image into a comment, so screenshots are uploaded to the pull request's
+Linear issue (`prepare_file_upload`) and linked from the description. The
+web needs no images to be seen: every branch has its Cloudflare link (Web
+previews, below). How the widgets look is reviewed through their committed
+reference screenshots.
 
 ## Web previews
 
@@ -373,11 +423,24 @@ owner in, on the main address and every branch's.
   ("Authorization failed", on `/pages/assets/check-missing`). Reading the
   project works; deploying does not.
 - **Scenario links** open the app onto the day card preview
-  (`/settings/debug/day-card?location=istanbul&theme=skyV2&at=...`). On a
-  browser that has never set the app up, a link that names a place skips
-  setup and sets that place up (`src/lib/scenarioLink.ts`,
-  `e2e/scenario-link.spec.ts`); Pages serves the app for any path, so the
-  link loads as it is.
+  (`/settings/debug/day-card?location=istanbul&theme=skyV2&at=...`). Pages
+  serves the app for any path, so the link loads as it is, and sets the app
+  up as it says (Settings from a link, below).
+
+## Settings from a link
+
+On a browser or install that has never been set up, a link that names a
+place - `?location=london` on any path - skips setup and sets the app up
+from the link (`setupFromLink`, `src/lib/scenarioLink.ts`): the defaults,
+that place, and any other setting the link names by its own name in
+`AppSettings`: `theme`, `asrMethod`, `timeFormat`, `hijriDates`,
+`hijriCalendar`, `hijriDayStart`, `hijriAdjustment`, and `true`/`false` for
+`notify`, `keepAwake`, `showTimesInDeviceZone` and `timeZoneNoticeSeen`
+(true unless the link says otherwise, so a link opens on what it shows).
+Each is checked against the values it can take, and anything else is
+ignored. It is only ever a first setup: a link does not change settings
+already made. The browser tests set the app up this way (`completeSetup`),
+and `e2e/scenario-link.spec.ts` covers it.
 
 ## The once-a-second re-render
 

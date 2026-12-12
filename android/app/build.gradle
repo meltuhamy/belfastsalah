@@ -69,6 +69,17 @@ android {
                 // what the clipping checks and the screenshots depend on, and
                 // it wants more than Gradle's default half a gigabyte.
                 maxHeapSize = "2g"
+                // The tests read the payload and sky fixtures and the reference
+                // screenshots by path, not from the classpath, so Gradle has to
+                // be told they are inputs: otherwise the build cache replays a
+                // passing run when only a fixture changed - the very change
+                // the fixtures are there to catch.
+                inputs.dir("$rootDir/../fixtures")
+                    .withPropertyName("fixtures")
+                    .withPathSensitivity(PathSensitivity.RELATIVE)
+                inputs.dir("src/test/screenshots")
+                    .withPropertyName("referenceScreenshots")
+                    .withPathSensitivity(PathSensitivity.RELATIVE)
                 // The failure message is the useful part - which widget, at
                 // what size, clipped by how much - and Gradle hides it by
                 // default. CI logs are the only place these tests are read.

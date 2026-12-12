@@ -5,7 +5,7 @@ import XCTest
  * it is told to ask again. This is where the widget's behaviour over a day -
  * and over days without the app being opened - is decided.
  */
-final class PrayerTimelineTests: XCTestCase {
+class PrayerTimelineTests: XCTestCase {
 
     /** The Gregorian date alone, which most of these tests follow over a day. */
     private static let gregorian = WidgetSettings(calendar: .gregorian)
@@ -250,5 +250,29 @@ final class PrayerTimelineTests: XCTestCase {
         XCTAssertEqual(minutesText(59), "59 min")
         XCTAssertEqual(minutesText(1), "1 min")
         XCTAssertEqual(minutesText(0), "<1 min")
+    }
+}
+
+// The same tests in zones far from London. Nothing on the native side should
+// do calendar arithmetic, and these are what would catch it if it started
+// to, as test:zones does for the TypeScript (useTimeZone, Support.swift).
+final class PrayerTimelineTestsInAuckland: PrayerTimelineTests {
+    override func setUp() {
+        super.setUp()
+        useTimeZone("Pacific/Auckland", for: self)
+    }
+}
+
+final class PrayerTimelineTestsInLosAngeles: PrayerTimelineTests {
+    override func setUp() {
+        super.setUp()
+        useTimeZone("America/Los_Angeles", for: self)
+    }
+}
+
+final class PrayerTimelineTestsInDubai: PrayerTimelineTests {
+    override func setUp() {
+        super.setUp()
+        useTimeZone("Asia/Dubai", for: self)
     }
 }
