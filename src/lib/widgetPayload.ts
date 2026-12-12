@@ -181,6 +181,11 @@ export type WidgetPayload = {
    * path, as it did before.
    */
   sunSink?: SunSink;
+  /**
+   * Debug builds only. The moment the widgets should treat as now, epoch
+   * milliseconds. Absent when the clock is real, and from a release build.
+   */
+  previewAt?: number;
 };
 
 /**
@@ -490,7 +495,7 @@ export async function buildWidgetPayload(
 
   const sunSink = sanitizeSunSink(settings.sunSink);
 
-  return {
+  return attachPreview({
     version: WIDGET_PAYLOAD_VERSION,
     generatedAt: now.getTime(),
     locationLabel: locationNames[settings.location],
@@ -502,5 +507,18 @@ export async function buildWidgetPayload(
     skyColours: skyColourTable(),
     ...(isNormalSunSize(settings.sunSize) ? {} : { sunSize: settings.sunSize }),
     ...(sunSink.seconds > 0 ? { sunSink } : {}),
-  };
+  });
+}
+
+/**
+ * A debug build attaches the pinned moment. Release builds leave the
+ * payload alone: nothing here names the preview.
+ */
+let attachPreview = (payload: WidgetPayload): WidgetPayload => payload;
+
+export function setWidgetPreviewAttacher(
+  attacher: (payload: WidgetPayload) => WidgetPayload
+): void {
+  if (!__DEBUG_DAY_PREVIEW__) return;
+  attachPreview = attacher;
 }

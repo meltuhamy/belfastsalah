@@ -124,8 +124,9 @@ object WidgetRenderer {
      * `sizeDp` is the widget's smaller side, or null when it is not known.
      *
      * `nowMillis` decides which prayer is next and what the countdown reads.
-     * Everything in the app passes nothing and gets the real clock; tests pin
-     * it, which is what makes a rendered widget the same on every run.
+     * The app passes nothing. A debug build then uses the payload's previewAt
+     * when the day preview is on, and the real clock otherwise. Tests pass an
+     * instant, which is what makes a rendered widget the same on every run.
      *
      * `boxDp` is the widget's width and height, for the Sky palette's picture
      * to be drawn in the right proportions. Null draws it in the kind's usual
@@ -139,7 +140,7 @@ object WidgetRenderer {
         kind: WidgetKind,
         config: WidgetConfig,
         sizeDp: Int? = null,
-        nowMillis: Long = System.currentTimeMillis(),
+        nowMillis: Long = previewNowMillis(context) ?: System.currentTimeMillis(),
         boxDp: Pair<Int, Int>? = null,
         pictures: Int = 1
     ): RemoteViews {
@@ -286,7 +287,7 @@ object WidgetRenderer {
         kind: WidgetKind,
         config: WidgetConfig,
         boxes: WidgetBoxes,
-        nowMillis: Long = System.currentTimeMillis()
+        nowMillis: Long = previewNowMillis(context) ?: System.currentTimeMillis()
     ): RemoteViews {
         val pictures = boxes.all.size.coerceAtLeast(1)
         fun at(box: Pair<Int, Int>?) = render(

@@ -21,6 +21,7 @@ import MonthPicker from "../components/MonthPicker";
 import CenteredMaxWidthContainer from "../components/CenteredMaxWidthContainer";
 import PageTitle from "../components/PageTitle";
 import { getZonedDateParts } from "../lib/timeZone";
+import { now as clockNow } from "../lib/clock";
 import { firstTimetableYear, timetableZoneFor } from "../lib/PrayerTimeData";
 import { useSettings } from "../lib/useSettings";
 import { setMonthCalendar, useMonthCalendar } from "../lib/monthCalendar";
@@ -69,7 +70,7 @@ const MonthPage: React.FC = () => {
   // The timetable's calendar, so the page opens on the right month for
   // someone whose device is on a different date.
   const today = getZonedDateParts(
-    new Date(),
+    clockNow(),
     timetableZoneFor(appSettings?.location ?? null)
   );
 

@@ -25,6 +25,7 @@ import { useSettings } from "../lib/useSettings";
 import TimeZoneNotice from "../components/TimeZoneNotice";
 import KeepAwakeButton from "../components/KeepAwakeButton";
 import PageTitle from "../components/PageTitle";
+import { now as clockNow } from "../lib/clock";
 
 let shouldExitApp = false;
 App.addListener("backButton", () => {
@@ -36,7 +37,7 @@ App.addListener("backButton", () => {
 const HomePage: React.FC = () => {
   const [{ today, next, prev }] = usePrayerDay();
   const [appSettings, setAppSettings] = useSettings();
-  const now = new Date();
+  const now = clockNow();
 
   // The toolbar's shadow is there to separate it from content passing beneath
   // it, so it only earns its place once something is. Resting at the top it is

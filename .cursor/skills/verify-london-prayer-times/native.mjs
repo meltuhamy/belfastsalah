@@ -493,7 +493,10 @@ async function launchIos() {
 
   const npm = join(dirname(process.execPath), "npm");
   const npx = join(dirname(process.execPath), "npx");
-  await run(npm, ["run", "build"], { log: join(evidenceDir, "ios-web-build.log") });
+  await run(npm, ["run", "build"], {
+    log: join(evidenceDir, "ios-web-build.log"),
+    env: { ...process.env, DEBUG_DAY_PREVIEW: "1" },
+  });
   await run(npx, ["cap", "sync", "ios"], { log: join(evidenceDir, "ios-cap-sync.log") });
 
   const derived = join(buildDir, "ios-derived");
@@ -717,7 +720,10 @@ async function launchAndroid() {
   requireNode24();
   const npm = join(dirname(process.execPath), "npm");
   const npx = join(dirname(process.execPath), "npx");
-  await run(npm, ["run", "build"], { log: join(evidenceDir, "android-web-build.log") });
+  await run(npm, ["run", "build"], {
+    log: join(evidenceDir, "android-web-build.log"),
+    env: { ...process.env, DEBUG_DAY_PREVIEW: "1" },
+  });
   await run(npx, ["cap", "sync", "android"], { log: join(evidenceDir, "android-cap-sync.log") });
   const androidHome = report.androidHome;
   const emulator = join(androidHome, "emulator", "emulator");

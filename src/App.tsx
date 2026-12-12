@@ -90,6 +90,43 @@ import SetupPage from "./pages/SetupPage";
 import { setupIonicReact } from "@ionic/react";
 setupIonicReact();
 
+/**
+ * The debug menu's day preview, and the link that sets the same pin.
+ * A release build compiles both out.
+ */
+const DebugDayRoute: React.FC = () => {
+  const [Page, setPage] = useState<React.ComponentType | null>(null);
+  useEffect(() => {
+    if (!__DEBUG_DAY_PREVIEW__) return;
+    let live = true;
+    void import("./pages/DayPreviewPage").then((mod) => {
+      if (live) setPage(() => mod.default);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+  if (!__DEBUG_DAY_PREVIEW__) return null;
+  if (Page == null) return <FullPageSpinner />;
+  return <Page />;
+};
+
+const DebugPreviewMount: React.FC = () => {
+  const [Host, setHost] = useState<React.ComponentType | null>(null);
+  useEffect(() => {
+    if (!__DEBUG_DAY_PREVIEW__) return;
+    let live = true;
+    void import("./components/DebugDayPreviewHost").then((mod) => {
+      if (live) setHost(() => mod.DebugDayPreviewHost);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+  if (Host == null) return null;
+  return <Host />;
+};
+
 const App: React.FC = () => {
   const [settings, setSettings, hydrated] = useSettings();
   // A link that names a place - a web preview's scenario link - opens on
@@ -192,6 +229,8 @@ const App: React.FC = () => {
       ? getDeviceTimeZone()
       : locationTimeZones[inputs.location];
 
+    // The real clock, not the debug day preview: pinning a moment must not
+    // schedule reminders for it.
     const now = new Date();
 
     if (Capacitor.getPlatform() === "android") {
@@ -430,6 +469,11 @@ const App: React.FC = () => {
             exact={true}
           />
           <Route
+            path="/settings/debug/day"
+            component={DebugDayRoute}
+            exact={true}
+          />
+          <Route
             path="/settings/notifications"
             component={NotificationSettingsPage}
             exact={true}
@@ -452,6 +496,7 @@ const App: React.FC = () => {
   return (
     <IonApp>
       {contents}
+      {__DEBUG_DAY_PREVIEW__ ? <DebugPreviewMount /> : null}
       <IonToast
         isOpen={showSettingsSavedToast}
         onDidDismiss={() => setShowSettingsSavedToast(false)}

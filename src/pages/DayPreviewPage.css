@@ -1,0 +1,15 @@
+/* A plain field in the row, the same colour and size as the label beside it. */
+.DayPreview__input {
+  width: 100%;
+  margin: 4px 0 8px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--ion-text-color, inherit);
+  font: inherit;
+  font-size: 1rem;
+}
+
+.DayPreview__input:focus {
+  outline: none;
+}

@@ -64,6 +64,7 @@ import {
 import { useLongPress } from "../lib/useLongPress";
 import "./SettingsList.css";
 import { DebugSection, VersionRow } from "./DebugSettings";
+import { now as clockNow } from "../lib/clock";
 import { useLargeText } from "../lib/textScale";
 
 type Props = {
@@ -110,7 +111,7 @@ const SettingsList: React.FC<Props> = ({
 
 
   // Only worth offering when the two clocks actually differ.
-  const now = new Date();
+  const now = clockNow();
   const deviceTimeZone = getDeviceTimeZone();
   const showZoneChoice = zoneChoiceApplies(settings.location, now);
   // Today's Hijri date, as the row under "Hijri date" names it. Null on an

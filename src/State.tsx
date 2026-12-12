@@ -1,6 +1,7 @@
 import React, { createContext, useReducer } from "react";
 import { AppSettings } from "./lib/settings";
 import { PrayerDayTimes, PrayerTime } from "./lib/PrayerTimes";
+import { now as clockNow } from "./lib/clock";
 type State = {
   settings: { hydrated: boolean; value: AppSettings | null };
   tick: Date;
@@ -13,7 +14,7 @@ type State = {
 
 const initialState: State = {
   settings: { hydrated: false, value: null },
-  tick: new Date(),
+  tick: clockNow(),
   currentTimes: {
     today: null,
     next: null,
@@ -58,7 +59,7 @@ const reducer = (state: State, action: Action): State => {
       };
     }
     case "setTick": {
-      return { ...state, tick: new Date() };
+      return { ...state, tick: clockNow() };
     }
   }
   return state;

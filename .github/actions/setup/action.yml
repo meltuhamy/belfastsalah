@@ -11,6 +11,9 @@ inputs:
   fastlane:
     description: Also install Ruby and fastlane ("true" or "false")
     default: "false"
+  debug_day_preview:
+    description: Include the debug day preview in the web bundle ("true" or "false")
+    default: "false"
 
 runs:
   using: composite
@@ -49,6 +52,14 @@ runs:
       shell: bash
       env:
         PLATFORM: ${{ inputs.platform }}
+        DEBUG_DAY_PREVIEW: ${{ inputs.debug_day_preview }}
       run: |
+        # A release bundle leaves this unset, and the day preview is compiled
+        # out. A debug app sets it, so the debug menu can pin the clock.
+        if [ "$DEBUG_DAY_PREVIEW" = "true" ]; then
+          export DEBUG_DAY_PREVIEW=1
+        else
+          unset DEBUG_DAY_PREVIEW
+        fi
         npx vite build
         npx cap sync "$PLATFORM"

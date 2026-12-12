@@ -24,7 +24,7 @@ object WidgetAlarms {
      */
     fun scheduleNextBoundary(context: Context) {
         val payload = WidgetPayload.parse(WidgetStore.read(context)) ?: return
-        val now = System.currentTimeMillis()
+        val now = previewNowMillis(context) ?: System.currentTimeMillis()
         val at = payload.nextRedrawAfter(now) ?: return
 
         val alarmManager =

@@ -343,4 +343,15 @@ class WidgetPayloadTest {
         // guess at a shape that has changed.
         assertNull(WidgetPayload.parse(payloadJson(version = 99, upcoming = "[]")))
     }
+
+    @Test
+    fun `reads a debug preview instant and ignores its absence`() {
+        val upcoming = """[{ "name": "Duhr", "at": 2000, "time": "12:20", "day": 0 }]"""
+        assertNull(WidgetPayload.parse(payloadJson(upcoming = upcoming))!!.previewAt)
+        val withPin = payloadJson(upcoming = upcoming).replace(
+            "\"generatedAt\": 0",
+            "\"generatedAt\": 0, \"previewAt\": 1809900000000"
+        )
+        assertEquals(1809900000000L, WidgetPayload.parse(withPin)!!.previewAt)
+    }
 }

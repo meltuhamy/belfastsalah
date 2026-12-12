@@ -7,6 +7,26 @@ import { UNLOCK_HOLD_MS, UnlockGesture } from "../lib/debugUnlock";
 import { setDebugMode, useDebugMode } from "../lib/debugMode";
 
 /**
+ * Preview a day, loaded only in a debug build. Release builds drop the
+ * import, so the row is not in the menu there.
+ */
+const DayPreviewMenuSlot: React.FC = () => {
+  const [Row, setRow] = useState<React.ComponentType | null>(null);
+  useEffect(() => {
+    if (!__DEBUG_DAY_PREVIEW__) return;
+    let live = true;
+    void import("../pages/DayPreviewPage").then((mod) => {
+      if (live) setRow(() => mod.DayPreviewMenuRow);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+  if (Row == null) return null;
+  return <Row />;
+};
+
+/**
  * The app's version, as the store has it, and the commit it was built from.
  * The files say 0.0.0 on purpose (RELEASING.md): the real version is given to
  * the native build, and read back from it here. The web has none.
@@ -115,6 +135,7 @@ export const DebugSection: React.FC = () => {
           <p>Yes or no to each way the sun could set, for a shortlist</p>
         </IonLabel>
       </IonItem>
+      {__DEBUG_DAY_PREVIEW__ ? <DayPreviewMenuSlot /> : null}
       <IonItem button detail={false} onClick={() => void setDebugMode(false)} data-testid="debug-off">
         <IonIcon icon={bugOutline} slot="start" />
         <IonLabel>
