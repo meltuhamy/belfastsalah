@@ -8,11 +8,13 @@ name: Android device tests
 # redraws what is on the home screen (HostedWidgetTest). Then a real launcher
 # adds the tile through its own dialog (LauncherPinTest).
 #
-# An emulator adds several minutes, so this runs on pull requests and nightly
-# rather than on every push.
+# An emulator adds several minutes, so this runs nightly and on pull requests
+# that are ready for review or labelled ci:full - not on drafts, as ci.yml's
+# iOS job (MEL-424).
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, labeled]
   schedule:
     - cron: "17 3 * * *"
   workflow_dispatch:
@@ -20,13 +22,20 @@ on:
 permissions:
   contents: read
 
+# The label, as in ci.yml: an unrelated label must not cancel a run.
 concurrency:
-  group: device-tests-${{ github.ref }}
+  group: device-tests-${{ github.ref }}-${{ github.event.label.name }}
   cancel-in-progress: true
 
 jobs:
   device:
     name: Widgets on an emulator
+    if: >-
+      github.event_name != 'pull_request' ||
+      (github.event.action == 'labeled' && github.event.label.name == 'ci:full') ||
+      (github.event.action != 'labeled' &&
+       (!github.event.pull_request.draft ||
+        contains(github.event.pull_request.labels.*.name, 'ci:full')))
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:

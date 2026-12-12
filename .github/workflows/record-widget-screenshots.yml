@@ -17,8 +17,12 @@ name: Record widget screenshots
 # workflow: on master they are not released, and on a branch CI runs again
 # with the next push.
 
+# Not on master or a release branch: a squash merge's message carries the
+# marker from any commit it squashed, and recording there would commit to the
+# branch that ships (MEL-424).
 on:
   push:
+    branches-ignore: [master, "release/**"]
   workflow_dispatch:
 
 permissions:
@@ -96,13 +100,19 @@ jobs:
         with:
           persist-credentials: true # zizmor: ignore[artipacked]
 
+      # Booting while the rest is set up, as in ci.yml.
+      - name: Start a simulator
+        id: sim
+        run: echo "udid=$(scripts/ios/boot-simulator.sh start)" >> "$GITHUB_OUTPUT"
+
       - uses: ./.github/actions/setup
         with:
           platform: ios
 
-      - name: Boot a simulator
-        id: sim
-        run: echo "udid=$(scripts/ios/boot-simulator.sh)" >> "$GITHUB_OUTPUT"
+      - name: Wait for the simulator
+        env:
+          UDID: ${{ steps.sim.outputs.udid }}
+        run: scripts/ios/boot-simulator.sh ready "$UDID"
 
       # Recording makes every snapshot assertion fail by design ("recorded,
       # check it"), so this step always does; the images are what matter.

@@ -1,7 +1,13 @@
 #!/usr/bin/env bash
 # Boots the simulator every iOS job uses, and prints its id.
 #
-#   udid="$(scripts/ios/boot-simulator.sh)"
+#   udid="$(scripts/ios/boot-simulator.sh start)"   # starts booting, returns
+#   scripts/ios/boot-simulator.sh ready "$udid"      # waits, then pins its look
+#   udid="$(scripts/ios/boot-simulator.sh)"          # both, one after the other
+#
+# A fresh runner's first boot takes 4 to 9 minutes, most of it the system
+# migrating its data, so a job starts it first and builds meanwhile
+# (MEL-424); "ready" then waits only for what is left.
 #
 # The newest "iPhone N Pro Max" on the newest iOS the runner has. One model
 # everywhere, because the widget snapshot references are only comparable
@@ -13,7 +19,12 @@
 
 set -euo pipefail
 
-udid="$(xcrun simctl list devices available -j | python3 -c '
+mode="${1:-both}"
+
+# The newest Pro Max on the newest runtime. Its name, model and runtime go to
+# stderr for the log.
+pick() {
+  xcrun simctl list devices available -j | python3 -c '
 import json, re, sys
 best = None
 for runtime, devices in json.load(sys.stdin)["devices"].items():
@@ -30,11 +41,37 @@ if best is None:
     sys.exit("No iPhone Pro Max simulator on this runner")
 print(best[1])
 print("Using", best[2], "on", best[3], file=sys.stderr)
-')"
+'
+}
 
-xcrun simctl bootstatus "$udid" -b >&2
-xcrun simctl ui "$udid" appearance light
-xcrun simctl status_bar "$udid" override \
-  --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 \
-  --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
-echo "$udid"
+start() {
+  local udid
+  udid="$(pick)"
+  # Returns once booting has begun. "Unable to boot device in current state:
+  # Booted" is fine: the device is already up.
+  xcrun simctl boot "$udid" >&2 || true
+  echo "$udid"
+}
+
+ready() {
+  local udid="$1"
+  xcrun simctl bootstatus "$udid" -b >&2
+  xcrun simctl ui "$udid" appearance light
+  xcrun simctl status_bar "$udid" override \
+    --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 \
+    --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
+}
+
+case "$mode" in
+  start) start ;;
+  ready) ready "${2:?usage: boot-simulator.sh ready <udid>}" ;;
+  both)
+    udid="$(start)"
+    ready "$udid"
+    echo "$udid"
+    ;;
+  *)
+    echo "usage: boot-simulator.sh [start | ready <udid>]" >&2
+    exit 2
+    ;;
+esac

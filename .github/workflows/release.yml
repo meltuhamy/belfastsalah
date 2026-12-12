@@ -75,6 +75,7 @@ jobs:
     uses: ./.github/workflows/ci.yml
     permissions:
       contents: read
+      pull-requests: read # ci.yml's Plan job asks for it
 
   plan:
     name: Plan
