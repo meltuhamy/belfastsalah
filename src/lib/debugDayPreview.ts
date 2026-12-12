@@ -177,10 +177,6 @@ async function justAfterMaghrib(
   return times[Prayer.Maghrib].time.getTime() + 60_000;
 }
 
-/**
- * The moments worth opening the app on while Ramadan and Eid are the work
- * in hand. Counted in the place's own calendar, for the place's Maghrib.
- */
 /** Maghrib plus a minute on a Gregorian day, in that place. */
 async function justAfterMaghribOn(
   location: PrayerLocation,
@@ -252,6 +248,10 @@ async function announcementPresets(
   return presets;
 }
 
+/**
+ * The moments worth opening the app on while Ramadan and Eid are the work
+ * in hand. Counted in the place's own calendar, for the place's Maghrib.
+ */
 export async function debugPresets(
   location: PrayerLocation,
   asrMethod: AsrMethod
