@@ -25,6 +25,7 @@ import {
   onClockChange,
   pinnedAt,
 } from "./clock";
+import { isDebugModeOn, whenDebugModeReady } from "./debugMode";
 import { WidgetPayload, setWidgetPreviewAttacher } from "./widgetPayload";
 
 /**
@@ -215,10 +216,15 @@ export function usePinnedAt(): number | null {
   );
 }
 
-/** Pins the clock, or clears it. Remembered on the device. */
-export async function pinDebugMoment(at: number | null): Promise<void> {
-  pinnedMs = at;
-  installPinnedClock(at == null ? null : () => pinnedMs);
+/**
+ * Pins the clock, or clears it. Remembered on the device. Does nothing
+ * unless debug mode is already on: the Version-row gesture is the only way
+ * in, the same as the other debug screens.
+ */
+export async function pinDebugMoment(at: number | null): Promise<boolean> {
+  await whenDebugModeReady();
+  if (!isDebugModeOn()) return false;
+  rememberPin(at);
   if (at == null) {
     await Preferences.remove({ key: STORAGE_KEY }).catch(() => {});
   } else {
@@ -226,6 +232,24 @@ export async function pinDebugMoment(at: number | null): Promise<void> {
       () => {}
     );
   }
+  return true;
+}
+
+function rememberPin(at: number | null): void {
+  pinnedMs = at;
+  installPinnedClock(at == null ? null : () => pinnedMs);
+}
+
+/**
+ * Shows a stored pin, or hides it, as debug mode turns on and off.
+ * Turning debug mode off leaves the stored moment, and stops using it.
+ */
+export function setPreviewEngaged(engaged: boolean): void {
+  if (!engaged) {
+    installPinnedClock(null);
+    return;
+  }
+  if (pinnedMs != null) installPinnedClock(() => pinnedMs);
 }
 
 /** So a payload written while pinned carries the moment the widgets draw at. */
@@ -242,30 +266,40 @@ type PreviewHooks = {
   onChange: () => void;
 };
 
-async function applyLink(
+let hooks: { current: PreviewHooks } | null = null;
+
+/**
+ * The debug link. False, and nothing changes, unless debug mode is already
+ * on. A link that is not this one is also false.
+ */
+export async function handleDebugAtUrl(
   raw: string,
-  api: { current: PreviewHooks }
-): Promise<void> {
+  api: { current: PreviewHooks } | null = hooks
+): Promise<boolean> {
+  await whenDebugModeReady();
+  if (!isDebugModeOn() || api == null) return false;
   const parsed = parseDebugAtUrl(
     raw,
     api.current.getSettings()?.location ?? null
   );
-  if (parsed == null) return;
+  if (parsed == null) return false;
   if (parsed.kind === "clear") await pinDebugMoment(null);
   else await pinDebugMoment(parsed.at);
   if (parsed.location != null) await api.current.setLocation(parsed.location);
+  return true;
 }
 
 let generation = 0;
 
 /**
- * Restores a pin, and listens for the debug link. Call once from the debug
- * build. The returned function stops listening.
+ * Restores a pin while debug mode is on, and listens for the debug link.
+ * The returned function stops listening.
  */
 export function startDebugDayPreview(api: {
   current: PreviewHooks;
 }): () => void {
   const mine = ++generation;
+  hooks = api;
   attachWidgetPreview();
   let linkApplied = false;
 
@@ -273,23 +307,30 @@ export function startDebugDayPreview(api: {
     if (generation === mine) api.current.onChange();
   });
 
-  void Preferences.get({ key: STORAGE_KEY })
-    .then(({ value }) => {
-      if (generation !== mine || linkApplied) return;
-      const ms = value == null ? NaN : Number(value);
-      if (Number.isFinite(ms)) {
-        pinnedMs = ms;
-        installPinnedClock(() => pinnedMs);
-      }
-    })
-    .catch(() => {});
+  void (async () => {
+    await whenDebugModeReady();
+    const stored = await Preferences.get({ key: STORAGE_KEY }).catch(() => ({
+      value: null as string | null,
+    }));
+    if (generation !== mine || linkApplied) return;
+    const ms = stored.value == null ? NaN : Number(stored.value);
+    if (Number.isFinite(ms)) pinnedMs = ms;
+    if (isDebugModeOn() && pinnedMs != null) {
+      installPinnedClock(() => pinnedMs);
+    }
+  })();
+
+  const onUrl = (raw: string) => {
+    if (generation !== mine) return;
+    void handleDebugAtUrl(raw, api).then((applied) => {
+      if (applied) linkApplied = true;
+    });
+  };
 
   const pending =
     typeof CapacitorApp.addListener === "function"
       ? CapacitorApp.addListener("appUrlOpen", (event) => {
-          if (generation !== mine) return;
-          linkApplied = true;
-          void applyLink(event.url, api);
+          onUrl(event.url);
         })
       : Promise.resolve({ remove: () => Promise.resolve() });
 
@@ -300,15 +341,14 @@ export function startDebugDayPreview(api: {
     void Promise.resolve()
       .then(() => getLaunchUrl())
       .then((launch) => {
-        if (generation !== mine || launch?.url == null) return;
-        linkApplied = true;
-        return applyLink(launch.url, api);
+        if (launch?.url != null) onUrl(launch.url);
       })
       .catch(() => {});
   }
 
   return () => {
     if (generation === mine) generation += 1;
+    if (hooks === api) hooks = null;
     stopClock();
     void pending.then((handle) => handle.remove()).catch(() => {});
   };

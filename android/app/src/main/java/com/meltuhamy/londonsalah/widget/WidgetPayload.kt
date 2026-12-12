@@ -164,9 +164,8 @@ data class WidgetPayload(
     /** How Sea's sun sets and rises (MEL-405); null for the timetable's path. */
     val sunSink: WidgetSunSink? = null,
     /**
-     * Debug builds only. The moment to treat as now, epoch milliseconds.
-     * Absent when the clock is real. Release builds ignore it
-     * (previewNowMillis).
+     * The moment to treat as now, epoch milliseconds, while the debug day
+     * preview is on. Absent when the clock is real.
      */
     val previewAt: Long? = null
 ) {

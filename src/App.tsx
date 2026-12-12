@@ -84,48 +84,13 @@ import { useThemePreview } from "./lib/themePreview";
 import { setupFromLink } from "./lib/scenarioLink";
 import DayCardPreviewPage from "./pages/DayCardPreviewPage";
 import SunsetQuizPage from "./pages/SunsetQuizPage";
+import DayPreviewPage from "./pages/DayPreviewPage";
 import FullPageSpinner from "./components/FullPageSpinner";
+import { DebugDayPreviewHost } from "./components/DebugDayPreviewHost";
 import SetupPage from "./pages/SetupPage";
 
 import { setupIonicReact } from "@ionic/react";
 setupIonicReact();
-
-/**
- * The debug menu's day preview, and the link that sets the same pin.
- * A release build compiles both out.
- */
-const DebugDayRoute: React.FC = () => {
-  const [Page, setPage] = useState<React.ComponentType | null>(null);
-  useEffect(() => {
-    if (!__DEBUG_DAY_PREVIEW__) return;
-    let live = true;
-    void import("./pages/DayPreviewPage").then((mod) => {
-      if (live) setPage(() => mod.default);
-    });
-    return () => {
-      live = false;
-    };
-  }, []);
-  if (!__DEBUG_DAY_PREVIEW__) return null;
-  if (Page == null) return <FullPageSpinner />;
-  return <Page />;
-};
-
-const DebugPreviewMount: React.FC = () => {
-  const [Host, setHost] = useState<React.ComponentType | null>(null);
-  useEffect(() => {
-    if (!__DEBUG_DAY_PREVIEW__) return;
-    let live = true;
-    void import("./components/DebugDayPreviewHost").then((mod) => {
-      if (live) setHost(() => mod.DebugDayPreviewHost);
-    });
-    return () => {
-      live = false;
-    };
-  }, []);
-  if (Host == null) return null;
-  return <Host />;
-};
 
 const App: React.FC = () => {
   const [settings, setSettings, hydrated] = useSettings();
@@ -470,7 +435,7 @@ const App: React.FC = () => {
           />
           <Route
             path="/settings/debug/day"
-            component={DebugDayRoute}
+            component={DayPreviewPage}
             exact={true}
           />
           <Route
@@ -496,7 +461,7 @@ const App: React.FC = () => {
   return (
     <IonApp>
       {contents}
-      {__DEBUG_DAY_PREVIEW__ ? <DebugPreviewMount /> : null}
+      <DebugDayPreviewHost />
       <IonToast
         isOpen={showSettingsSavedToast}
         onDidDismiss={() => setShowSettingsSavedToast(false)}

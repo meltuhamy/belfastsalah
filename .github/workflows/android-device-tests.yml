@@ -37,7 +37,6 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           platform: android
-          debug_day_preview: "true"
 
       # Built before the emulator starts, so a compile error fails in a
       # minute rather than after the emulator has booted. Scoped to :app -

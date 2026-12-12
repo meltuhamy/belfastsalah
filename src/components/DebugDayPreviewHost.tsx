@@ -4,17 +4,19 @@ import { useSettings } from "../lib/useSettings";
 import { getDefaultSettings, AppSettings } from "../lib/settings";
 import { PrayerLocation } from "../lib/PrayerTimes";
 import { now as clockNow } from "../lib/clock";
-import { startDebugDayPreview } from "../lib/debugDayPreview";
+import { setPreviewEngaged, startDebugDayPreview } from "../lib/debugDayPreview";
+import { useDebugMode } from "../lib/debugMode";
 import { refreshWidgets } from "../lib/widgets";
 import { PreviewMarker } from "./PreviewMarker";
 
 /**
  * Keeps the debug day preview alive: the link, the remembered pin, and the
- * marker. Mounted only in a debug build. The controls themselves are the
- * debug menu's Preview a day screen.
+ * marker. The controls themselves are the debug menu's Preview a day screen.
+ * A pin only shows while debug mode is on.
  */
 export const DebugDayPreviewHost: React.FC = () => {
   const [settings, setSettings, hydrated] = useSettings();
+  const debug = useDebugMode();
   const { dispatch } = useContext(AppContext);
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
@@ -52,6 +54,10 @@ export const DebugDayPreviewHost: React.FC = () => {
     };
     return startDebugDayPreview(api);
   }, [hydrated, dispatch]);
+
+  useEffect(() => {
+    setPreviewEngaged(debug);
+  }, [debug]);
 
   return <PreviewMarker />;
 };

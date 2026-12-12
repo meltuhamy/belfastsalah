@@ -124,9 +124,9 @@ object WidgetRenderer {
      * `sizeDp` is the widget's smaller side, or null when it is not known.
      *
      * `nowMillis` decides which prayer is next and what the countdown reads.
-     * The app passes nothing. A debug build then uses the payload's previewAt
-     * when the day preview is on, and the real clock otherwise. Tests pass an
-     * instant, which is what makes a rendered widget the same on every run.
+     * The app passes nothing and then uses the payload's previewAt when the
+     * day preview is on, and the real clock otherwise. Tests pass an instant,
+     * which is what makes a rendered widget the same on every run.
      *
      * `boxDp` is the widget's width and height, for the Sky palette's picture
      * to be drawn in the right proportions. Null draws it in the kind's usual

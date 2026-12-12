@@ -30,8 +30,8 @@ import "./DayPreviewPage.css";
 /**
  * Preview a day, a screen of the debug menu (DebugSettings).
  *
- * The same pin as `belfastsalah://debug/at`. Opened from the menu once debug
- * mode is on; the row below is that menu entry.
+ * The same pin as `belfastsalah://debug/at`, which does nothing until debug
+ * mode is on. Opened from the menu once it is; the row below is that entry.
  */
 export const DayPreviewMenuRow: React.FC = () => {
   const at = usePinnedAt();

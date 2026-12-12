@@ -206,8 +206,8 @@ struct WidgetPayload: Codable, Equatable {
     /** How Sea's sun sets and rises (MEL-405); nil for the timetable's path. */
     var sunSink: WidgetSunSink? = nil
     /**
-     * Debug builds only: the moment to treat as now, epoch milliseconds.
-     * Nil when the clock is real. Release builds ignore it.
+     * The moment to treat as now, epoch milliseconds, while the debug day
+     * preview is on. Nil when the clock is real.
      */
     var previewAt: Int64? = nil
 

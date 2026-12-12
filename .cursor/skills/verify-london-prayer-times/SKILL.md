@@ -252,7 +252,7 @@ After cleanup, `evidence/today-home.png` and `evidence/today.json` must still be
 
 ## Debug day preview
 
-A debug build can pin the clock from the debug menu (seven taps on Version, then hold) or with `belfastsalah://debug/at?t=2027-03-08T18:30&loc=london`. No `t` clears it. `launch` builds the web bundle with `DEBUG_DAY_PREVIEW=1`, which a release bundle leaves unset. CLAUDE.md has the adb and simctl commands. The line `Previewing …` is on screen while a moment is pinned.
+Every build can pin the clock from the debug menu. Turn it on first: seven taps on Version, then hold. The choice is kept. Then `belfastsalah://debug/at?t=2027-03-08T18:30&loc=london` sets the same moment; with debug mode off the link does nothing. No `t` clears it. CLAUDE.md has the adb and simctl commands. The line `Previewing …` is on screen while a moment is pinned.
 
 ## Helpers
 

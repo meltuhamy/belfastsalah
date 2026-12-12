@@ -136,24 +136,23 @@ CI installs its own browser and needs no override.
 
 ## Previewing a chosen day
 
-Debug builds can pin the clock, so the app and the home screen widgets show
-one moment instead of the real time. It is a row in the existing debug menu,
-not a setting of its own. Seven taps on the Version row in Settings, then a
-press held for seven seconds, turns debug mode on. **Preview a day** then
-sets the moment, offers 29 Ramadan 1448 just after Maghrib and the eve of
-Eid al-Adha 1448, or clears it. While a moment is pinned, a line at the foot
-of every screen reads `Previewing Mon 8 Mar 2027 18:30`. Reminders stay on
-the real clock.
+Every build can pin the clock, so the app and the home screen widgets show
+one moment instead of the real time. It ships with the app. The only way in
+is the existing debug menu, the same cheat code as the day card preview and
+the sunset quiz: seven taps on the Version row in Settings, then a press
+held for seven seconds. That choice is kept (`debugMode` in Preferences).
+**Preview a day** then sets the moment, offers 29 Ramadan 1448 just after
+Maghrib and the eve of Eid al-Adha 1448, or clears it. While a moment is
+pinned, a line at the foot of every screen reads `Previewing Mon 8 Mar 2027
+18:30`. Turning debug mode off stops using the pin. Reminders stay on the
+real clock.
 
-The same pin is the link `belfastsalah://debug/at`. `t` is the place's wall
-time (`2027-03-08T18:30`), or an instant that already names its zone. `loc`
-is `london`, `belfast` or `istanbul`. No `t` clears the pin.
+The same pin is the link `belfastsalah://debug/at`, and only while debug
+mode is already on. Otherwise the link does nothing. `t` is the place's
+wall time (`2027-03-08T18:30`), or an instant that already names its zone.
+`loc` is `london`, `belfast` or `istanbul`. No `t` clears the pin.
 
-A debug native build is `DEBUG_DAY_PREVIEW=1 npm run build` before
-`npx cap sync`. `npm run build` without that is the release bundle, which
-has neither the link nor the "Previewing" line. The dev server includes it,
-which is what `npm run test:e2e` runs. The verification skill's iOS and
-Android launches set the variable.
+Turn debug mode on first, then:
 
 ```bash
 adb shell am start -a android.intent.action.VIEW -d "belfastsalah://debug/at?t=2027-03-08T18:30&loc=london"
@@ -163,10 +162,8 @@ xcrun simctl openurl booted "belfastsalah://debug/at?t=2027-03-08T18:30&loc=lond
 xcrun simctl openurl booted "belfastsalah://debug/at?loc=london"
 ```
 
-The Android intent filter is in the debug manifest only. iOS registers the
-`belfastsalah` scheme so a simulator can open the link; a release build's
-web bundle has no handler, so the link does nothing there. Widgets read
-`previewAt` on the payload in debug builds and the system clock otherwise.
+Widgets follow `previewAt` on the payload when it is there, and the system
+clock when it is not. The app writes it only while debug mode is on.
 
 ## Widget tests (Android)
 

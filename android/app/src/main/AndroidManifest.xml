@@ -18,6 +18,19 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!--
+              belfastsalah://debug/at?t=2027-03-08T18:30&loc=london
+              The web layer ignores this unless debug mode is already on.
+            -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="belfastsalah"
+                    android:host="debug"
+                    android:path="/at" />
+            </intent-filter>
         </activity>
 
         <!--

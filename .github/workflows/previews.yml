@@ -49,7 +49,6 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           platform: android
-          debug_day_preview: "true"
 
       - name: Build the app and the capture
         working-directory: android
@@ -109,7 +108,6 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           platform: ios
-          debug_day_preview: "true"
 
       # The simulator takes its zone from the machine. London, so the app
       # shows the timetable's own times rather than its device-zone controls.

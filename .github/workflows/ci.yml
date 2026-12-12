@@ -141,9 +141,9 @@ jobs:
         with:
           platform: android
 
-      # The release bundle is built from this web bundle, which has no day
-      # preview. The debug APK is assembled afterwards, from a second build
-      # that includes it.
+      - name: Assemble debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
 
       # The widgets, on the JVM through Robolectric: the payload they read,
       # what each one shows at a given moment, whether its text fits at the
@@ -183,17 +183,6 @@ jobs:
         working-directory: android
         run: ./gradlew bundleRelease --no-daemon
 
-      - name: Rebuild the web app with the debug day preview
-        env:
-          DEBUG_DAY_PREVIEW: "1"
-        run: |
-          npx vite build
-          npx cap sync android
-
-      - name: Assemble debug APK
-        working-directory: android
-        run: ./gradlew assembleDebug --no-daemon
-
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: app-debug.apk
@@ -213,7 +202,6 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           platform: ios
-          debug_day_preview: "true"
 
       # No signing here, so this only proves the project compiles. Signed
       # builds come from release.yml.

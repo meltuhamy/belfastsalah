@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
 import { AsrMethod, Prayer, PrayerLocation, createPrayerTimes } from "./PrayerTimes";
 import { timetableZoneFor } from "./PrayerTimeData";
@@ -11,13 +12,16 @@ import {
 import { getDefaultSettings } from "./settings";
 import { buildWidgetPayload } from "./widgetPayload";
 import { pinnedAt } from "./clock";
+import { setDebugMode } from "./debugMode";
 import {
   attachWidgetPreview,
   debugPresets,
+  handleDebugAtUrl,
   parseDebugAtUrl,
   parseWallClock,
   pinDebugMoment,
   previewMarkerLabel,
+  setPreviewEngaged,
 } from "./debugDayPreview";
 
 const LONDON = "2027-03-08T18:30";
@@ -126,12 +130,69 @@ describe("debugPresets", () => {
   });
 });
 
+const LINK = "belfastsalah://debug/at?t=2027-03-08T18:30&loc=london";
+
+describe("the deep link and debug mode", () => {
+  afterEach(async () => {
+    await setDebugMode(true);
+    await pinDebugMoment(null);
+    await setDebugMode(false);
+  });
+
+  it("does nothing while debug mode is off", async () => {
+    await setDebugMode(false);
+    const settings = {
+      ...getDefaultSettings(),
+      location: PrayerLocation.London,
+    };
+    const applied = await handleDebugAtUrl(LINK, {
+      current: {
+        getSettings: () => settings,
+        setLocation: async () => {
+          throw new Error("the link must not change the place");
+        },
+        onChange: () => {},
+      },
+    });
+    expect(applied).toBe(false);
+    expect(pinnedAt()).toBeNull();
+    expect(settings.location).toBe(PrayerLocation.London);
+  });
+
+  it("pins once debug mode is on, and stops when debug mode is disengaged", async () => {
+    await setDebugMode(true);
+    const settings = {
+      ...getDefaultSettings(),
+      location: PrayerLocation.Belfast,
+    };
+    const applied = await handleDebugAtUrl(LINK, {
+      current: {
+        getSettings: () => settings,
+        setLocation: async (location) => {
+          settings.location = location;
+        },
+        onChange: () => {},
+      },
+    });
+    expect(applied).toBe(true);
+    expect(pinnedAt()).toBe(Date.parse("2027-03-08T18:30:00Z"));
+    expect(settings.location).toBe(PrayerLocation.London);
+    setPreviewEngaged(false);
+    expect(pinnedAt()).toBeNull();
+    setPreviewEngaged(true);
+    expect(pinnedAt()).toBe(Date.parse("2027-03-08T18:30:00Z"));
+  });
+});
+
 describe("the widget payload", () => {
   afterEach(async () => {
+    await setDebugMode(true);
     await pinDebugMoment(null);
+    await setDebugMode(false);
   });
 
   it("carries the pinned moment, and drops it when the clock is real", async () => {
+    await setDebugMode(true);
     attachWidgetPreview();
     const settings = {
       ...getDefaultSettings(),

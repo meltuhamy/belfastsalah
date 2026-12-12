@@ -182,8 +182,8 @@ export type WidgetPayload = {
    */
   sunSink?: SunSink;
   /**
-   * Debug builds only. The moment the widgets should treat as now, epoch
-   * milliseconds. Absent when the clock is real, and from a release build.
+   * The moment the widgets should treat as now, epoch milliseconds, while
+   * the debug day preview is on. Absent when the clock is real.
    */
   previewAt?: number;
 };
@@ -511,14 +511,13 @@ export async function buildWidgetPayload(
 }
 
 /**
- * A debug build attaches the pinned moment. Release builds leave the
- * payload alone: nothing here names the preview.
+ * While the debug day preview is on, the attacher adds `previewAt`. With
+ * the clock real it leaves the payload unchanged.
  */
 let attachPreview = (payload: WidgetPayload): WidgetPayload => payload;
 
 export function setWidgetPreviewAttacher(
   attacher: (payload: WidgetPayload) => WidgetPayload
 ): void {
-  if (!__DEBUG_DAY_PREVIEW__) return;
   attachPreview = attacher;
 }
