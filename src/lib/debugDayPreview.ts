@@ -33,8 +33,8 @@ import { WidgetPayload, setWidgetPreviewAttacher } from "./widgetPayload";
  *
  * The same pin the Preview a day screen sets, and that
  * `belfastsalah://debug/at` sets. While it is on, every screen and the
- * widget payload read it instead of the real clock. Release builds compile
- * this module out.
+ * widget payload read it instead of the real clock. It ships in every
+ * build, and does nothing until debug mode is on.
  */
 
 /** The link a bot opens. No `t` clears the pin. */
@@ -120,8 +120,6 @@ export function parseDebugAtUrl(
   raw: string,
   fallback: PrayerLocation | null
 ): DebugAtLink | null {
-  // The whole link, so a release bundle that drops this module no longer
-  // contains the path, and a debug bundle still does.
   if (!raw.startsWith(DEBUG_AT_URL)) return null;
   let url: URL;
   try {

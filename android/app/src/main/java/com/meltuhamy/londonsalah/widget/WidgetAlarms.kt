@@ -24,9 +24,6 @@ object WidgetAlarms {
      */
     fun scheduleNextBoundary(context: Context) {
         val payload = WidgetPayload.parse(WidgetStore.read(context)) ?: return
-        val now = previewNowMillis(context) ?: System.currentTimeMillis()
-        val at = payload.nextRedrawAfter(now) ?: return
-
         val alarmManager =
             context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val pendingIntent = PendingIntent.getBroadcast(
@@ -35,6 +32,20 @@ object WidgetAlarms {
             Intent(context, WidgetAlarmReceiver::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+
+        // While the debug day preview pins a moment the widgets stand still
+        // at it, and the app redraws them when the pin changes. Its next
+        // boundary is in the pinned day, not the real one: armed for a pinned
+        // day in the past, the alarm would come due at once and re-arm itself
+        // for ever.
+        if (payload.previewAt != null) {
+            alarmManager.cancel(pendingIntent)
+            alarmManager.cancel(skyIntent(context))
+            return
+        }
+
+        val now = System.currentTimeMillis()
+        val at = payload.nextRedrawAfter(now) ?: return
 
         // The app holds USE_EXACT_ALARM for prayer reminders, so this normally
         // succeeds. On API 31-32 the equivalent permission is revocable, and
@@ -70,12 +81,7 @@ object WidgetAlarms {
         nextPrayerAt: Long,
         sunStep: Long?
     ) {
-        val pendingIntent = PendingIntent.getBroadcast(
-            context,
-            SKY_REQUEST_CODE,
-            Intent(context, WidgetAlarmReceiver::class.java),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
+        val pendingIntent = skyIntent(context)
         val anySky = WidgetUpdater.placedIds(context).any {
             WidgetConfig.load(context, it).palette == WidgetPalette.SKY
         }
@@ -98,4 +104,12 @@ object WidgetAlarms {
         }
         alarmManager.set(AlarmManager.RTC, tick, pendingIntent)
     }
+
+    private fun skyIntent(context: Context): PendingIntent =
+        PendingIntent.getBroadcast(
+            context,
+            SKY_REQUEST_CODE,
+            Intent(context, WidgetAlarmReceiver::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
 }
