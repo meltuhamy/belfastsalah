@@ -282,6 +282,17 @@ jobs:
       #   not an APK, and that is a different Gradle task with its own way of
       #   failing, so a broken release build surfaces on an ordinary push
       #   rather than on the merge that was meant to ship it.
+      # Robolectric's Android system jars, one per API level the tests run
+      # on, which it downloads from Maven Central at test time into ~/.m2,
+      # outside Gradle's cache. Each run fetched them again, and Maven
+      # Central answering 429 failed the job. They change only with
+      # Robolectric's version.
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('android/variables.gradle', 'android/app/build.gradle') }}
+          restore-keys: robolectric-
+
       # Gradle's build cache (org.gradle.caching): the last run's task
       # outputs, so unchanged modules and tests come from it. setup-java's
       # own cache is saved only when the build files change, so it would

@@ -52,6 +52,14 @@ jobs:
         with:
           platform: android
 
+      # Robolectric's Android system jars, as ci.yml keeps them; restored
+      # only, so this job, which commits, never writes a cache.
+      - uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('android/variables.gradle', 'android/app/build.gradle') }}
+          restore-keys: robolectric-
+
       # Allowed to fail, so that the images are still committed when some
       # other assertion does not hold: seeing what a widget actually looks
       # like is how to find out why. The job still fails at the end.
