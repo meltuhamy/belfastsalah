@@ -34,7 +34,8 @@ describe("skyPoints", () => {
     ["London (Shafi)", london, LONDON_YEARS],
     ["London (Hanafi)", londonHanafi, LONDON_YEARS],
     ["Belfast", belfast, getAvailableYears(PrayerLocation.Belfast)],
-    ["Istanbul", istanbul, getAvailableYears(PrayerLocation.Istanbul)],
+    // Istanbul has no files: every year is calculated.
+    ["Istanbul", istanbul, [2026, 2027]],
   ] as const)(
     "Should be in order on every day of %s's timetables",
     async (_name, times, years) => {

@@ -9,9 +9,9 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
-  // Playwright's default is half the CPUs. The pages mostly wait on
-  // animations and timers, so a CI runner's four take four at once (MEL-424).
-  workers: process.env.CI ? 4 : undefined,
+  // Playwright's default, half the CPUs. Four at once on a CI runner's four
+  // starved the software WebGL: the water's frame-rate specs fell short and
+  // pages timed out (MEL-424). CI splits the specs across jobs instead.
   reporter: process.env.CI ? "list" : "html",
   use: {
     baseURL: "http://127.0.0.1:5173",

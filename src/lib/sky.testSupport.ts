@@ -80,3 +80,20 @@ export function readability(now: Date, day: PrayerDayTimes) {
     lower: bandWorst(lower, sky.mid, sky.horizon),
   };
 }
+
+/**
+ * Every five minutes of a year of `times`, where neither text colour reads
+ * at 4.5:1 against the sky behind it: the first ten.
+ */
+export async function unreadableAcrossYear(times: typeof london, y: number) {
+  const failures: Array<string> = [];
+  for (const day of await year(times, y)) {
+    for (const now of across(day, 5 * MINUTE)) {
+      const { upper, lower } = readability(now, day);
+      if (upper < 4.5 || lower < 4.5) {
+        failures.push(`${now.toISOString()}: ${upper.toFixed(2)} / ${lower.toFixed(2)}`);
+      }
+    }
+  }
+  return failures.slice(0, 10);
+}

@@ -128,7 +128,9 @@ touching anything date-related, because a suite that only passes in London is
 how the original bug survived. It is one vitest run with a project per zone
 (`TEST_ZONES` in `vite.config.ts`), so the zones share the workers. The Sky
 theme's year-long contrast sweeps, a minute of work that gives the same
-answer in any zone, are `src/lib/sky.year.test.ts` and run under London only.
+answer in any zone, are `src/lib/sky.year*.test.ts` and run under London only.
+CI splits `test:zones` three ways (`--shard`); vitest puts a file in a shard
+by a hash of its path, in every zone at once.
 
 In this sandbox Playwright's bundled browser version does not match the
 preinstalled one, so run e2e with:
@@ -139,7 +141,8 @@ CHROMIUM_PATH=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome npm run test:
 
 CI installs its own browser and needs no override. CI also runs the specs
 against the built bundle (`vite build`, then `vite preview`) rather than the
-dev server, on four workers, split three ways; locally `npm run test:e2e`
+dev server, split across four jobs of two workers each (four workers in a
+job starved the software WebGL); locally `npm run test:e2e`
 keeps the dev server. So a spec must not reach into `/src/...` by module
 path, which only the dev server serves: drive the app as a user or the
 phone would (the debug link spec fires Capacitor's `appUrlOpen` through

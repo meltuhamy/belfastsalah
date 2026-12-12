@@ -47,9 +47,10 @@ print("Using", best[2], "on", best[3], file=sys.stderr)
 start() {
   local udid
   udid="$(pick)"
-  # Returns once booting has begun. "Unable to boot device in current state:
-  # Booted" is fine: the device is already up.
-  xcrun simctl boot "$udid" >&2 || true
+  # In the background: simctl boot itself can take two minutes on a fresh
+  # runner. "ready" boots it anyway if this has not. "Unable to boot device
+  # in current state: Booted" is fine: the device is already up.
+  nohup xcrun simctl boot "$udid" >/dev/null 2>&1 &
   echo "$udid"
 }
 
