@@ -367,9 +367,11 @@ they read. Its Plan job decides, and says why in the run's summary.
   pull request ready, or labelling it, is not a push, so `ci.yml` also runs
   on those `pull_request` events, doing iOS alone.
 - **Everything runs, whatever changed,** with the `ci:full` label, on
-  `release/*`, on master (inside `release.yml`), when run by hand, and on a
-  push with no pull request yet, which has no base to compare. The label is
-  for a draft that wants the full check early, or a change the paths miss.
+  `release/*`, on master (inside `release.yml`), and when run by hand. A
+  push with no pull request yet, which has no base to compare, runs every
+  test but iOS. The label is for a draft that wants the full check early,
+  or a change the paths miss; labelling a draft runs iOS and Android's
+  widget tests.
 - **Open pull requests as drafts, and mark them ready when the work is
   done.** Ready means finished: iOS has to pass before a merge, and merging
   ships to testers.

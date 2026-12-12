@@ -67,7 +67,7 @@ jobs:
       !cancelled() && (
         github.event_name != 'pull_request' ||
         (github.event.action == 'labeled' && github.event.label.name == 'ci:full') ||
-        contains(github.event.pull_request.labels.*.name, 'ci:full') ||
+        (github.event.action != 'labeled' && contains(github.event.pull_request.labels.*.name, 'ci:full')) ||
         needs.changes.outputs.android == 'true' ||
         needs.changes.result == 'failure')
     runs-on: ubuntu-latest

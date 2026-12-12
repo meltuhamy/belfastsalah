@@ -26,10 +26,12 @@ permissions:
 
 # The literal "ci-" matters: inside release.yml, github.workflow is the
 # caller's name, and a group the caller already holds would deadlock. The
+# workflow's name keeps ci-fork.yml's run of a fork's pull request apart from
+# this workflow's own run on the same event, which would cancel it. The
 # label keeps a pull request's unrelated labels, release:minor say, from
 # cancelling the iOS run that marking it ready started.
 concurrency:
-  group: ci-${{ github.event_name }}-${{ github.ref }}-${{ github.event.label.name }}
+  group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}-${{ github.event.label.name }}
   cancel-in-progress: true
 
 jobs:
@@ -113,7 +115,10 @@ jobs:
           if [ "$all" = true ] || [ -z "$pr" ]; then
             android=true ios=true
           else
-            eval "$(node scripts/ci/touches.mjs "$pr")"
+            # Assigned first: eval would swallow the script's failure, and
+            # a failed lookup would skip the native tests on a green Plan.
+            changes="$(node scripts/ci/touches.mjs "$pr")"
+            eval "$changes"
           fi
 
           {
@@ -252,9 +257,9 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npm run preview:deploy
 
-  # Split four ways, against the built bundle (playwright.config.ts):
-  # about three minutes rather than ten (MEL-424). Each job keeps two
-  # workers; four starved the software WebGL.
+  # Split three ways by how long each file takes (scripts/ci/shard.mjs),
+  # against the built bundle, four workers to a job (playwright.config.ts):
+  # about two minutes rather than ten (MEL-424).
   e2e:
     name: Browser tests (${{ matrix.shard }}/3)
     # Not on a pull request's own runs, which are for iOS alone; the push
@@ -296,8 +301,11 @@ jobs:
     name: Android debug build
     needs: plan
     # Not on a pull request's own runs, which are for iOS alone; the push
-    # has already run this.
-    if: github.event_name != 'pull_request' || github.workflow != 'CI'
+    # has already run this. Labelling ci:full is the exception: a draft's
+    # pushes may have skipped the widget tests, and the label asks for them.
+    if: >-
+      github.event_name != 'pull_request' || github.workflow != 'CI' ||
+      (github.event.action == 'labeled' && github.event.label.name == 'ci:full')
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
