@@ -23,6 +23,14 @@ node -v   # v24.*
 
 If `nvm use` says it switched to 24 but `node -v` does not, another `node` is earlier on `PATH`. Prepend the directory of `nvm which current` and check `node -v` again. Stay on the major version in `.nvmrc`.
 
+In a Claude cloud session `nvm` may have no Node 24 to switch to, and `npx playwright install` cannot download a browser. There, use the Node on `PATH`, and the preinstalled Chromium:
+
+```bash
+export CHROMIUM_PATH=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome
+```
+
+The Android and iOS passes need a Mac. Without one attached, verify on the web and say that the native passes were not run.
+
 `test -d node_modules || npm install` once. Do not add packages to `package.json` from a verification run.
 
 ## Launch
