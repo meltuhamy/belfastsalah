@@ -33,8 +33,8 @@ import { WidgetPayload, setWidgetPreviewAttacher } from "./widgetPayload";
  *
  * The same pin the Preview a day screen sets, and that
  * `belfastsalah://debug/at` sets. While it is on, every screen and the
- * widget payload read it instead of the real clock. Release builds compile
- * this module out.
+ * widget payload read it instead of the real clock. It ships in every
+ * build, and does nothing until debug mode is on.
  */
 
 /** The link a bot opens. No `t` clears the pin. */
@@ -56,6 +56,13 @@ export type DebugPreset = {
 };
 
 let pinnedMs: number | null = null;
+/**
+ * Counts every pin set or cleared on this run, so the stored pin read back
+ * at start-up does not land on top of one set while it was being read: a
+ * cold start from the link reads the old pin and applies the link's at
+ * about the same time.
+ */
+let pinChanges = 0;
 
 /** The line on screen while a moment is pinned: "Previewing Mon 8 Mar 2027 18:30". */
 export function previewMarkerLabel(at: number, timeZone: string): string {
@@ -122,8 +129,6 @@ export function parseDebugAtUrl(
   raw: string,
   fallback: PrayerLocation | null
 ): DebugAtLink | null {
-  // The whole link, so a release bundle that drops this module no longer
-  // contains the path, and a debug bundle still does.
   if (!raw.startsWith(DEBUG_AT_URL)) return null;
   let url: URL;
   try {
@@ -138,7 +143,9 @@ export function parseDebugAtUrl(
   if (!url.searchParams.has("t") || url.searchParams.get("t")!.trim() === "") {
     return { kind: "clear", location };
   }
-  const at = parseWallClock(url.searchParams.get("t")!, zone);
+  // A `+` offset arrives as a space: the query decodes `+` that way.
+  const t = url.searchParams.get("t")!.replace(/ (\d{2}:\d{2})$/, "+$1");
+  const at = parseWallClock(t, zone);
   if (at == null) return null;
   return { kind: "pin", at, location };
 }
@@ -316,6 +323,7 @@ export async function pinDebugMoment(at: number | null): Promise<boolean> {
 }
 
 function rememberPin(at: number | null): void {
+  pinChanges += 1;
   pinnedMs = at;
   installPinnedClock(at == null ? null : () => pinnedMs);
 }
@@ -381,7 +389,6 @@ export function startDebugDayPreview(api: {
   const mine = ++generation;
   hooks = api;
   attachWidgetPreview();
-  let linkApplied = false;
 
   const stopClock = onClockChange(() => {
     if (generation === mine) api.current.onChange();
@@ -389,10 +396,12 @@ export function startDebugDayPreview(api: {
 
   void (async () => {
     await whenDebugModeReady();
+    const changesBefore = pinChanges;
     const stored = await Preferences.get({ key: STORAGE_KEY }).catch(() => ({
       value: null as string | null,
     }));
-    if (generation !== mine || linkApplied) return;
+    // A pin set or cleared meanwhile, by the link or the screen, is newer.
+    if (generation !== mine || pinChanges !== changesBefore) return;
     const ms = stored.value == null ? NaN : Number(stored.value);
     if (Number.isFinite(ms)) pinnedMs = ms;
     if (isDebugModeOn() && pinnedMs != null) {
@@ -402,9 +411,7 @@ export function startDebugDayPreview(api: {
 
   const onUrl = (raw: string) => {
     if (generation !== mine) return;
-    void handleDebugAtUrl(raw, api).then((applied) => {
-      if (applied) linkApplied = true;
-    });
+    void handleDebugAtUrl(raw, api);
   };
 
   const pending =
