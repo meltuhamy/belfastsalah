@@ -176,13 +176,18 @@ class WidgetPayloadTest {
 
     @Test
     fun `redraws at a notice's start and end, and shows it only between them`() {
-        val from = PayloadFixture.ONE_PM + 1_000
-        val to = PayloadFixture.THREE_PM - 1_000
+        // Both ends sit between Asr (14:01) and Maghrib (16:23), so each is
+        // the next redraw rather than a prayer that falls first.
+        val asr = PayloadFixture.on15th("14:01")
+        val from = PayloadFixture.on15th("15:00")
+        val to = PayloadFixture.on15th("15:30")
         val payload = WidgetPayload.parse(PayloadFixture.withNotice(from = from, to = to))!!
-        assertEquals(from, payload.nextRedrawAfter(PayloadFixture.ONE_PM))
+        assertEquals(asr, payload.nextRedrawAfter(PayloadFixture.ONE_PM))
+        assertEquals(from, payload.nextRedrawAfter(asr))
         assertEquals(to, payload.nextRedrawAfter(from))
         assertNull(payload.noticeAt(from - 1))
-        assertEquals("Dhul Hijjah tomorrow? ›", payload.noticeAt(from + 1)?.text)
+        assertEquals("Dhul Hijjah tomorrow? ›", payload.noticeAt(from)?.text)
+        assertEquals("Dhul Hijjah tomorrow? ›", payload.noticeAt(to - 1)?.text)
         assertNull(payload.noticeAt(to))
     }
 
