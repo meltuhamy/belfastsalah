@@ -185,8 +185,11 @@ object WidgetRenderer {
         // rest to the sky and the sea (tallPackDp); the horizon follows.
         val rowScale =
             if (sea != null && kind == WidgetKind.TALL) textScale * growth.body else null
-        if (rowScale != null) {
-            val pad = tallPackDp(boxDp ?: usualBoxDp(kind), extraDateLine, rowScale)
+        if (kind == WidgetKind.TALL) {
+            // Set either way: a launcher reapplies a new RemoteViews onto the
+            // views it already has, so a padding left from Sea would stay
+            // after the widget leaves it.
+            val pad = rowScale?.let { tallPackDp(boxDp ?: usualBoxDp(kind), extraDateLine, it) } ?: 0.0
             val density = context.resources.displayMetrics.density
             views.setViewPadding(R.id.prayer_list, 0, (pad * density).roundToInt(), 0, 0)
         }

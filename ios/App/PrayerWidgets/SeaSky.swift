@@ -556,7 +556,11 @@ enum SeaPainter {
 
     static func picture(for scene: SeaScene, size: CGSize, family: WidgetFamily) -> Picture? {
         guard size.width > 0, size.height > 0 else { return nil }
-        let key = "\(scene.at)-\(Int(size.width.rounded()))x\(Int(size.height.rounded()))-\(familyKey(family))" as NSString
+        // The moment's disc and view too, not the instant alone: a payload
+        // with another sun size, sink or place draws another picture at the
+        // same instant, and the process outlives a timeline reload.
+        let m = scene.moment
+        let key = "\(scene.at)-\(m.sun.el)-\(m.sun.discEl)-\(m.sunRadius)-\(m.bearing)-\(Int(size.width.rounded()))x\(Int(size.height.rounded()))-\(familyKey(family))" as NSString
         if let cached = pictures.object(forKey: key) { return cached }
         guard let picture = render(scene, size: size, family: family) else { return nil }
         pictures.setObject(picture, forKey: key)

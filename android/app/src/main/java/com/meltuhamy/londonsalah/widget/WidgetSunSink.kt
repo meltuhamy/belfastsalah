@@ -27,17 +27,6 @@ data class WidgetSunSink(val seconds: Double, val ease: Ease) {
         }
     }
 
-    /**
-     * Whether the disc is moving on its own at this instant - rising after
-     * Shuruq or sinking before Maghrib - so a widget showing it wants
-     * redrawing more often than the sky alone does.
-     */
-    fun moving(nowMillis: Long, times: SkyTimes): Boolean {
-        val span = (seconds * 1000).toLong()
-        return (nowMillis >= times.shuruq && nowMillis < times.shuruq + span) ||
-            (nowMillis >= times.maghrib - span && nowMillis < times.maghrib)
-    }
-
     companion object {
         private const val MAX_SECONDS = 600.0
 
