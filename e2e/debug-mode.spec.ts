@@ -69,6 +69,15 @@ test("turns debug mode on with seven taps and a seven-second hold", async ({ pag
   await unlock(page, 7, 7400);
   await expect(page.getByTestId("debug-section")).toBeVisible();
   await expect(page.getByText("Debug mode is on")).toBeVisible();
+  await expect(page.getByTestId("debug-day-card")).toBeVisible();
+  await expect(page.getByTestId("debug-preview-day")).toBeVisible();
+  await expect(page.getByText("Sunset quiz")).toHaveCount(0);
+
+  // The quiz route is gone. Nothing there is the quiz.
+  await page.goto("/settings/debug/sunset-quiz");
+  await expect(page.getByText("Sunset quiz")).toHaveCount(0);
+  await expect(page.getByTestId("sunset-quiz-setup")).toHaveCount(0);
+  await page.goto("/settings");
 
   // It stays on, and turns off from its own row.
   await page.reload();
