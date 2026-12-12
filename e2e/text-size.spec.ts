@@ -345,14 +345,18 @@ test.describe("at twice the text size", () => {
           th.getBoundingClientRect().top - scroller.getBoundingClientRect().top
         );
       });
-    expect(
-      await content.evaluate(
-        async (el) =>
-          (
-            await (el as HTMLIonContentElement).getScrollElement()
-          ).scrollTop
+    // Polled: until the page has slid in, the row has not started flashing
+    // either, so the wait above can pass before the screen goes to today.
+    await expect
+      .poll(() =>
+        content.evaluate(
+          async (el) =>
+            (
+              await (el as HTMLIonContentElement).getScrollElement()
+            ).scrollTop
+        )
       )
-    ).toBeGreaterThan(0);
+      .toBeGreaterThan(0);
     await expect.poll(gap).toBeCloseTo(0, 0);
     await expect(
       page.locator(".MonthPrayerTable thead th").nth(1)

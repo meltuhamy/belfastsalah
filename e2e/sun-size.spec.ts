@@ -28,7 +28,7 @@ const stored = (page: Page) =>
 
 test.beforeEach(async ({ page }) => {
   await pinDate(page, AFTERNOON);
-  await completeSetup(page, { theme: "Sea" });
+  await completeSetup(page, { theme: "skyV2" });
   // Saved before the tests load other pages.
   await expect.poll(async () => (await stored(page)).theme).toBe("skyV2");
 });

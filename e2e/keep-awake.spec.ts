@@ -67,7 +67,7 @@ test.beforeEach(async ({ page }) => {
   // The painted Sky, not Sea: these sample the pill's animation frame by
   // frame, and on CI's runner Sea's water, drawn by software WebGL on the
   // same two cores, starves it of frames. A phone draws it on its GPU.
-  await completeSetup(page, { theme: "Sky" });
+  await completeSetup(page, { theme: "sky" });
   await waitForAnimation(page);
 });
 

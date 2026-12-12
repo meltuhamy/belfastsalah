@@ -212,7 +212,7 @@ jobs:
   # about three minutes rather than ten (MEL-424). Each job keeps two
   # workers; four starved the software WebGL.
   e2e:
-    name: Browser tests (${{ matrix.shard }}/4)
+    name: Browser tests (${{ matrix.shard }}/3)
     # Not on a pull request's own runs, which are for iOS alone; the push
     # has already run this.
     if: github.event_name != 'pull_request' || github.workflow != 'CI'
@@ -221,7 +221,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -235,7 +235,11 @@ jobs:
       - name: Run Playwright tests
         env:
           SHARD: ${{ matrix.shard }}
-        run: npm run test:e2e -- --shard="$SHARD/4"
+        # Whole files, dealt out by how long each takes (e2e/timings.json),
+        # not Playwright's --shard, which kept the slow files together.
+        run: |
+          mapfile -t files < <(node scripts/e2e/shard.mjs "$SHARD" 3)
+          npm run test:e2e -- "${files[@]}"
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: failure()
