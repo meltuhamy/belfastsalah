@@ -97,3 +97,27 @@ export async function unreadableAcrossYear(times: typeof london, y: number) {
   }
   return failures.slice(0, 10);
 }
+
+/**
+ * One of the Sky theme's year-long contrast sweeps, each a file of its own
+ * (`sky.year.*.test.ts`) so vitest's workers and CI's shards spread them.
+ * About fifteen seconds each, and the same answer in every zone - skyAt
+ * works on instants and the day's own times - so test:zones runs them in
+ * London alone (MEL-424).
+ *
+ * Text on the card sits on the top half of the sky, and the strip's
+ * highlight on the lower half. Whatever the hour, one of the two text
+ * colours has to read at 4.5:1 against all of the sky behind it, including
+ * the minutes when the sky is changing between dark and light.
+ */
+export function sweepYear(name: string, times: typeof london, y: number) {
+  describe.skipIf(process.env.TZ !== "Europe/London")("skyAt over a whole year", () => {
+    it(
+      `Should keep its text readable every five minutes of ${name}'s ${y}`,
+      async () => {
+        expect(await unreadableAcrossYear(times, y)).toEqual([]);
+      },
+      60_000
+    );
+  });
+}

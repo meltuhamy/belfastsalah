@@ -176,7 +176,11 @@ jobs:
       - name: Test
         env:
           SHARD: ${{ matrix.shard }}
-        run: npm run test:zones -- --shard="$SHARD/3"
+        # Files dealt out by how long each takes (src/test/unitTimings.json),
+        # not vitest's --shard, which goes by a hash of the path.
+        run: |
+          mapfile -t files < <(node scripts/ci/shard.mjs unit "$SHARD" 3)
+          npm run test:zones -- "${files[@]}"
 
   # The web app, built and uploaded to the private Cloudflare Pages project
   # (scripts/preview/deploy.mjs): a link to this push in under a minute, in
@@ -238,7 +242,7 @@ jobs:
         # Whole files, dealt out by how long each takes (e2e/timings.json),
         # not Playwright's --shard, which kept the slow files together.
         run: |
-          mapfile -t files < <(node scripts/e2e/shard.mjs "$SHARD" 3)
+          mapfile -t files < <(node scripts/ci/shard.mjs e2e "$SHARD" 3)
           npm run test:e2e -- "${files[@]}"
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1

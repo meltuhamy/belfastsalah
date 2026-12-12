@@ -2,6 +2,7 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { execSync } from "node:child_process";
+import { ZONE_TESTS } from "./src/test/zoneTests.ts";
 
 /**
  * The commit this build is made from, short, for the Version row in
@@ -24,7 +25,8 @@ function commit(): string {
 
 /**
  * The zones test:zones runs the suite in: the timetables' own, UTC, and
- * three far from them on either side.
+ * three far from them on either side. London runs every file; the others
+ * only the files that read the local time (ZONE_TESTS, src/test/zoneTests.ts).
  */
 const TEST_ZONES = [
   "Europe/London",
@@ -74,7 +76,11 @@ export default defineConfig({
       ? {
           projects: TEST_ZONES.map((zone) => ({
             extends: true,
-            test: { name: zone, env: { TZ: zone } },
+            test: {
+              name: zone,
+              env: { TZ: zone },
+              ...(zone === "Europe/London" ? {} : { include: [...ZONE_TESTS] }),
+            },
           })),
         }
       : {}),

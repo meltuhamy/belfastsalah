@@ -99,6 +99,12 @@ correctness, not for screens. `e2e/support/app.ts` holds the shared driving
 (complete setup, navigate, pick from a select, read the today card or month
 table) so specs stay about behaviour.
 
+`completeSetup` sets the app up through a link (Settings from a link,
+below), not by tapping through setup, which `setup-page.spec.ts` covers, and
+on the Light theme. A new install's Sea draws its sky and water with WebGL,
+which headless Chrome runs on the CPU: when every spec drew it, four workers
+starved each other. Specs about Sea ask for it (`{ theme: "skyV2" }`).
+
 Two rules make the e2e assertions stable enough to hardcode:
 
 - **Pin the clock** with `pinDate` before the first `goto`. The times on
@@ -123,14 +129,24 @@ The app shows extra controls when the device's clock differs from the
 timetable's, so both suites pin a timezone rather than inheriting the machine's:
 `playwright.config.ts` sets `timezoneId: "Europe/London"`, and specs about that
 behaviour override it with `test.use({ timezoneId })`. On the vitest side,
-`npm run test:zones` runs the whole suite under six zones — run it after
+`npm run test:zones` runs the suite under six zones — run it after
 touching anything date-related, because a suite that only passes in London is
 how the original bug survived. It is one vitest run with a project per zone
-(`TEST_ZONES` in `vite.config.ts`), so the zones share the workers. The Sky
-theme's year-long contrast sweeps, a minute of work that gives the same
-answer in any zone, are `src/lib/sky.year*.test.ts` and run under London only.
-CI splits `test:zones` three ways (`--shard`); vitest puts a file in a shard
-by a hash of its path, in every zone at once.
+(`TEST_ZONES` in `vite.config.ts`), so the zones share the workers. London
+runs every file; the other five run only the files that read the local time,
+`ZONE_TESTS` in `src/test/zoneTests.ts`. That list keeps itself honest:
+`src/test/zoneWatch.ts`, in every run, watches Date's local getters, a Date
+built from local parts and `Intl.DateTimeFormat` without a zone, and fails
+any file that uses them without being listed - add it there. The Sky
+theme's year-long contrast sweeps, about fifteen seconds a year that give
+the same answer in any zone, are `src/lib/sky.year.*.test.ts`, one year
+each, and skip themselves outside London.
+
+CI splits `test:zones` three ways, and the browser tests three ways, by how
+long each file takes (`scripts/ci/shard.mjs`, from `src/test/unitTimings.json`
+and `e2e/timings.json`), not by the runners' own `--shard`, which put the
+slow files together. A file the timings do not name counts as the median and
+still runs; refresh them now and then with `--update` (the script says how).
 
 In this sandbox Playwright's bundled browser version does not match the
 preinstalled one, so run e2e with:
@@ -141,8 +157,7 @@ CHROMIUM_PATH=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome npm run test:
 
 CI installs its own browser and needs no override. CI also runs the specs
 against the built bundle (`vite build`, then `vite preview`) rather than the
-dev server, split across four jobs of two workers each (four workers in a
-job starved the software WebGL); locally `npm run test:e2e`
+dev server, four workers to a job; locally `npm run test:e2e`
 keeps the dev server. So a spec must not reach into `/src/...` by module
 path, which only the dev server serves: drive the app as a user or the
 phone would (the debug link spec fires Capacitor's `appUrlOpen` through
@@ -393,11 +408,24 @@ owner in, on the main address and every branch's.
   ("Authorization failed", on `/pages/assets/check-missing`). Reading the
   project works; deploying does not.
 - **Scenario links** open the app onto the day card preview
-  (`/settings/debug/day-card?location=istanbul&theme=skyV2&at=...`). On a
-  browser that has never set the app up, a link that names a place skips
-  setup and sets that place up (`src/lib/scenarioLink.ts`,
-  `e2e/scenario-link.spec.ts`); Pages serves the app for any path, so the
-  link loads as it is.
+  (`/settings/debug/day-card?location=istanbul&theme=skyV2&at=...`). Pages
+  serves the app for any path, so the link loads as it is, and sets the app
+  up as it says (Settings from a link, below).
+
+## Settings from a link
+
+On a browser or install that has never been set up, a link that names a
+place - `?location=london` on any path - skips setup and sets the app up
+from the link (`setupFromLink`, `src/lib/scenarioLink.ts`): the defaults,
+that place, and any other setting the link names by its own name in
+`AppSettings`: `theme`, `asrMethod`, `timeFormat`, `hijriDates`,
+`hijriCalendar`, `hijriDayStart`, `hijriAdjustment`, and `true`/`false` for
+`notify`, `keepAwake`, `showTimesInDeviceZone` and `timeZoneNoticeSeen`
+(true unless the link says otherwise, so a link opens on what it shows).
+Each is checked against the values it can take, and anything else is
+ignored. It is only ever a first setup: a link does not change settings
+already made. The browser tests set the app up this way (`completeSetup`),
+and `e2e/scenario-link.spec.ts` covers it.
 
 ## The once-a-second re-render
 

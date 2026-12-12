@@ -145,6 +145,8 @@ describe("isAppFile", () => {
     "e2e/home-page.spec.ts",
     "src/lib/prayerStrip.test.ts",
     "src/setupTests.ts",
+    "src/test/zoneWatch.ts",
+    "src/lib/sky.testSupport.ts",
     "fixtures/widget-payload/london-2026-01-15.json",
     "store/screenshots/1-today.png",
     "android/app/src/test/java/com/meltuhamy/londonsalah/widget/WidgetFitTest.kt",
