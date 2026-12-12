@@ -2,6 +2,7 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { execSync } from "node:child_process";
+import { ZONE_TESTS } from "./src/test/zoneTests.ts";
 
 /**
  * The commit this build is made from, short, for the Version row in
@@ -21,6 +22,20 @@ function commit(): string {
     return "unknown";
   }
 }
+
+/**
+ * The zones test:zones runs the suite in: the timetables' own, UTC, and
+ * three far from them on either side. London runs every file; the others
+ * only the files that read the local time (ZONE_TESTS, src/test/zoneTests.ts).
+ */
+const TEST_ZONES = [
+  "Europe/London",
+  "UTC",
+  "Pacific/Auckland",
+  "America/Los_Angeles",
+  "Asia/Dubai",
+  "Europe/Istanbul",
+];
 
 export default defineConfig({
   plugins: [react()],
@@ -53,5 +68,21 @@ export default defineConfig({
     // own zone, so the suite has to pass wherever the machine happens to be -
     // run it under several with npm run test:zones.
     env: { TZ: process.env.TZ ?? "Europe/London" },
+    // npm run test:zones: the whole suite once per zone, as one run, so the
+    // zones share vitest's workers instead of queueing one after another.
+    // A worker takes its zone from its project's TZ, which Node applies as
+    // soon as it is set.
+    ...(process.env.TEST_ZONES
+      ? {
+          projects: TEST_ZONES.map((zone) => ({
+            extends: true,
+            test: {
+              name: zone,
+              env: { TZ: zone },
+              ...(zone === "Europe/London" ? {} : { include: [...ZONE_TESTS] }),
+            },
+          })),
+        }
+      : {}),
   },
 });

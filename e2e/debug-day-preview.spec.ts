@@ -10,17 +10,23 @@ import { PRAYER_STRIP, completeSetup, openSettings, pinDate } from "./support/ap
 
 const LINK = "belfastsalah://debug/at?t=2027-03-08T18:30&loc=london";
 
+/**
+ * Opens the link the way the phone does: as Capacitor's appUrlOpen event, to
+ * the app's own listener. Through the plugin registry rather than a module
+ * import, which only Vite's dev server can serve; CI runs on the built bundle.
+ */
 async function openDebugLink(page: Page, url: string) {
-  // The same function the app's listener calls, in the page's own module.
-  // A string so the test typecheck does not look the file up as a package.
-  return page.evaluate(async (link) => {
-    const load = new Function(
-      "return import('/src/lib/debugDayPreview.ts')"
-    ) as () => Promise<{
-      handleDebugAtUrl: (url: string) => Promise<boolean>;
-    }>;
-    const mod = await load();
-    return mod.handleDebugAtUrl(link);
+  await page.evaluate(async (link) => {
+    const app = (
+      window as unknown as {
+        Capacitor: {
+          Plugins: {
+            App: { notifyListeners: (event: string, data: object) => Promise<void> };
+          };
+        };
+      }
+    ).Capacitor.Plugins.App;
+    await app.notifyListeners("appUrlOpen", { url: link });
   }, url);
 }
 
@@ -42,7 +48,10 @@ test("is not in settings until debug mode is on, and the deep link is ignored", 
   await expect(page.getByTestId("debug-preview-day")).toHaveCount(0);
   await page.goto("/");
   await expect(page.locator(PRAYER_STRIP)).toBeVisible();
-  expect(await openDebugLink(page, LINK)).toBe(false);
+  await openDebugLink(page, LINK);
+  // Nothing to wait for when nothing should happen: give the listener the
+  // time it takes to act when debug mode is on, and more.
+  await page.waitForTimeout(1000);
   await expect(page.getByTestId("day-date")).toHaveText("Mon 15 Jun");
   await expect(page.getByTestId("preview-marker")).toHaveCount(0);
 });
@@ -127,12 +136,12 @@ test("pins a day from the debug menu and returns to the real time", async ({ pag
   });
 
   // The same pin, from the link, once debug mode is on.
-  expect(await openDebugLink(page, LINK)).toBe(true);
+  await openDebugLink(page, LINK);
   await expect(page.getByTestId("preview-marker")).toHaveText(
     "Previewing Mon 8 Mar 2027 18:30"
   );
   await expect(page.getByTestId("day-date")).toHaveText("Mon 8 Mar");
-  expect(await openDebugLink(page, "belfastsalah://debug/at")).toBe(true);
+  await openDebugLink(page, "belfastsalah://debug/at");
   await expect(page.getByTestId("preview-marker")).toHaveCount(0);
   await expect(page.getByTestId("day-date")).toHaveText("Mon 15 Jun");
 });

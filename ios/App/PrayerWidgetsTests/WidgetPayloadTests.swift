@@ -5,7 +5,7 @@ import XCTest
  * buildWidgetPayload changes shape, the fixtures change with it and these are
  * the tests that notice.
  */
-final class WidgetPayloadTests: XCTestCase {
+class WidgetPayloadTests: XCTestCase {
 
     func testReadsTheDayAsTheAppWroteIt() {
         let payload = Fixture.payload()
@@ -361,5 +361,29 @@ final class SkyTests: XCTestCase {
         )
         XCTAssertNil(colors.sky)
         XCTAssertEqual(colors.background, .white)
+    }
+}
+
+// The same tests in zones far from London. Nothing on the native side should
+// do calendar arithmetic, and these are what would catch it if it started
+// to, as test:zones does for the TypeScript (useTimeZone, Support.swift).
+final class WidgetPayloadTestsInAuckland: WidgetPayloadTests {
+    override func setUp() {
+        super.setUp()
+        useTimeZone("Pacific/Auckland", for: self)
+    }
+}
+
+final class WidgetPayloadTestsInLosAngeles: WidgetPayloadTests {
+    override func setUp() {
+        super.setUp()
+        useTimeZone("America/Los_Angeles", for: self)
+    }
+}
+
+final class WidgetPayloadTestsInDubai: WidgetPayloadTests {
+    override func setUp() {
+        super.setUp()
+        useTimeZone("Asia/Dubai", for: self)
     }
 }

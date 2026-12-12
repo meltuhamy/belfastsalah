@@ -8,11 +8,13 @@ name: Android device tests
 # redraws what is on the home screen (HostedWidgetTest). Then a real launcher
 # adds the tile through its own dialog (LauncherPinTest).
 #
-# An emulator adds several minutes, so this runs on pull requests and nightly
-# rather than on every push.
+# An emulator adds several minutes, so this runs nightly and on pull requests
+# that are ready for review and change something Android's tests read, or
+# that are labelled ci:full - not on drafts, as ci.yml's iOS job (MEL-424).
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, labeled]
   schedule:
     - cron: "17 3 * * *"
   workflow_dispatch:
@@ -20,13 +22,54 @@ on:
 permissions:
   contents: read
 
+# The label, as in ci.yml: an unrelated label must not cancel a run.
 concurrency:
-  group: device-tests-${{ github.ref }}
+  group: device-tests-${{ github.ref }}-${{ github.event.label.name }}
   cancel-in-progress: true
 
 jobs:
+  # A ready pull request runs the emulator only if it changes something the
+  # widgets' tests can see (scripts/ci/touches.mjs, as ci.yml's Plan job).
+  # ci:full, the nightly run and a run by hand always run it.
+  changes:
+    name: Android changes
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.action != 'labeled' &&
+      !github.event.pull_request.draft &&
+      !contains(github.event.pull_request.labels.*.name, 'ci:full')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read # the pull request's files
+    outputs:
+      android: ${{ steps.touches.outputs.android }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/ci
+      - id: touches
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          node scripts/ci/touches.mjs "$PR_NUMBER" >> "$GITHUB_OUTPUT"
+          if grep -q '^android=false' "$GITHUB_OUTPUT"; then
+            echo "Skipped: the pull request changes nothing the widgets' tests read." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
   device:
     name: Widgets on an emulator
+    needs: changes
+    if: >-
+      !cancelled() && (
+        github.event_name != 'pull_request' ||
+        (github.event.action == 'labeled' && github.event.label.name == 'ci:full') ||
+        (github.event.action != 'labeled' && contains(github.event.pull_request.labels.*.name, 'ci:full')) ||
+        needs.changes.outputs.android == 'true' ||
+        needs.changes.result == 'failure')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -37,6 +80,18 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           platform: android
+
+      # The device test runner's own jars (UTP: com.google.testing.platform
+      # and what it pulls in), which only connectedAndroidTest resolves.
+      # setup-java's Gradle cache is saved by whichever job first builds a
+      # given set of build files - usually ci.yml's, which never runs on a
+      # device - so this job fetched them from Maven Central every time, and
+      # a 429 from it failed the run. Saved here, by this job.
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: gradle-device-modules-${{ hashFiles('android/**/*.gradle', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-device-modules-
 
       # Built before the emulator starts, so a compile error fails in a
       # minute rather than after the emulator has booted. Scoped to :app -

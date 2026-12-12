@@ -9,6 +9,11 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
+  // A CI runner has four CPUs. Four workers once starved the software WebGL,
+  // when every spec drew Sea's sky (MEL-424); now only the specs about Sea
+  // do (completeSetup sets up Light), and four keep up. Locally, Playwright's
+  // default: half the CPUs.
+  workers: process.env.CI ? 4 : undefined,
   reporter: process.env.CI ? "list" : "html",
   use: {
     baseURL: "http://127.0.0.1:5173",
@@ -43,8 +48,13 @@ export default defineConfig({
       },
     },
   ],
+  // CI serves the built bundle, the one Capacitor ships: about a fifth
+  // quicker than Vite's dev server, which transforms every module on request.
+  // Locally the dev server, so a spec can run against code being edited.
   webServer: {
-    command: "npx vite --port 5173 --host 127.0.0.1",
+    command: process.env.CI
+      ? "npx vite build --logLevel error && npx vite preview --port 5173 --strictPort --host 127.0.0.1"
+      : "npx vite --port 5173 --host 127.0.0.1",
     url: "http://127.0.0.1:5173",
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

@@ -145,13 +145,14 @@ describe("isAppFile", () => {
     "e2e/home-page.spec.ts",
     "src/lib/prayerStrip.test.ts",
     "src/setupTests.ts",
+    "src/test/zoneWatch.ts",
+    "src/lib/sky.testSupport.ts",
     "fixtures/widget-payload/london-2026-01-15.json",
     "store/screenshots/1-today.png",
     "android/app/src/test/java/com/meltuhamy/londonsalah/widget/WidgetFitTest.kt",
     "android/app/src/test/screenshots/home-small.png",
     "android/app/src/androidTest/java/com/meltuhamy/londonsalah/HostedWidgetTest.kt",
     "ios/App/PrayerWidgetsTests/WidgetFitTests.swift",
-    "ios/App/PreviewCapture/PreviewCapture.swift",
     "ios/App/AdHocSigning.xcconfig",
   ])("Should not count %s as the app", (file) => {
     expect(isAppFile(file)).toBe(false);

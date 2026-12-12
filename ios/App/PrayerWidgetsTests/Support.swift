@@ -235,3 +235,17 @@ struct WidgetFrame: View {
         }
     }
 }
+
+/**
+ * Sets the time zone that Foundation's dates, calendars and formatters read
+ * for the rest of `test`, and puts it back after. The widget logic's tests
+ * run again in zones far from the timetables' (`...InAuckland` and the
+ * others, after each class), in the same run as everything else: as a
+ * process of their own, through TEST_RUNNER_TZ, each zone cost half a
+ * minute of start-up for under a second of tests (MEL-424).
+ */
+func useTimeZone(_ identifier: String, for test: XCTestCase) {
+    let previous = NSTimeZone.default
+    NSTimeZone.default = TimeZone(identifier: identifier)!
+    test.addTeardownBlock { NSTimeZone.default = previous }
+}

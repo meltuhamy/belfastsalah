@@ -48,7 +48,9 @@ async function unlock(page: Page, taps: number, holdMs: number) {
     await page.waitForTimeout(150);
   }
   await page.mouse.down();
-  await page.waitForTimeout(holdMs);
+  // The hold is timed by the page's own clock, which pinDate has replaced:
+  // fast-forward it rather than wait seven seconds for real.
+  await page.clock.runFor(holdMs);
   await page.mouse.up();
 }
 
@@ -64,7 +66,6 @@ test("shows the version and the commit it was built from", async ({ page }) => {
 });
 
 test("turns debug mode on with seven taps and a seven-second hold", async ({ page }) => {
-  test.slow();
   await expect(page.getByTestId("debug-section")).toHaveCount(0);
   await unlock(page, 7, 7400);
   await expect(page.getByTestId("debug-section")).toBeVisible();
@@ -87,18 +88,18 @@ test("turns debug mode on with seven taps and a seven-second hold", async ({ pag
 });
 
 test("stays off for six taps, or a hold let go too soon", async ({ page }) => {
-  test.slow();
   await unlock(page, 6, 7400);
   await expect(page.getByTestId("debug-section")).toHaveCount(0);
-  await page.waitForTimeout(1600);
+  // Long enough apart to be a new run of taps.
+  await page.clock.runFor(1600);
   await unlock(page, 7, 5000);
-  await page.waitForTimeout(2500);
+  // Past the seven seconds: a hold let go at five does not unlock later.
+  await page.clock.runFor(2500);
   await expect(page.getByTestId("debug-section")).toHaveCount(0);
 });
 
 test.describe("the day card preview", () => {
   test.beforeEach(async ({ page }) => {
-    test.slow();
     await unlock(page, 7, 7400);
     await page.getByTestId("debug-day-card").click();
     await expect(page.getByTestId("day-card-preview")).toBeVisible();

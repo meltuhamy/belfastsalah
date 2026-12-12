@@ -1,15 +1,23 @@
 name: CI
 
-# Lint, tests and native builds. Runs on every push to a branch, so the Android
-# and iOS toolchains are checked before a pull request exists - this is the
-# only place they are - and GitHub shows that run on the branch's pull request.
-# On master it runs inside release.yml instead, which only releases a commit
-# that passes, and a pull request from a fork, whose pushes do not run here,
-# runs it through ci-fork.yml.
+# Lint, tests and native builds. Runs on every push to a branch, so the
+# toolchains are checked before a pull request exists, and GitHub shows that
+# run on the branch's pull request. On master it runs inside release.yml
+# instead, which only releases a commit that passes, and a pull request from a
+# fork, whose pushes do not run here, runs it through ci-fork.yml.
+#
+# Drafts get a fast lane (MEL-424): everything but iOS, which is the slowest
+# job by far and the one a work-in-progress push needs least. iOS runs once a
+# pull request is ready for review, or carries the ci:full label, and always
+# on release branches, on master and by hand. The Plan job decides. Marking a
+# pull request ready, or labelling it, is not a push, so those events start
+# a run of their own that does only iOS.
 
 on:
   push:
     branches-ignore: [master]
+  pull_request:
+    types: [opened, reopened, ready_for_review, labeled]
   workflow_dispatch:
   workflow_call:
 
@@ -17,14 +25,128 @@ permissions:
   contents: read
 
 # The literal "ci-" matters: inside release.yml, github.workflow is the
-# caller's name, and a group the caller already holds would deadlock.
+# caller's name, and a group the caller already holds would deadlock. The
+# workflow's name keeps ci-fork.yml's run of a fork's pull request apart from
+# this workflow's own run on the same event, which would cancel it. The
+# label keeps a pull request's unrelated labels, release:minor say, from
+# cancelling the iOS run that marking it ready started.
 concurrency:
-  group: ci-${{ github.event_name }}-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}-${{ github.event.label.name }}
   cancel-in-progress: true
 
 jobs:
+  # Whether this run builds and tests iOS, and which commit. Only ever more
+  # than a push asks for: a release, a fork's pull request through
+  # ci-fork.yml, a run by hand, a pull request that is ready or labelled
+  # ci:full.
+  plan:
+    name: Plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read # whether the branch's pull request is ready, and its files
+    outputs:
+      ios: ${{ steps.plan.outputs.ios }}
+      android_tests: ${{ steps.plan.outputs.android_tests }}
+      sha: ${{ steps.plan.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/ci
+
+      # Two questions. Is the work ready for iOS: a pull request ready for
+      # review, or labelled ci:full, or a release branch? And does it change
+      # anything the native tests can see (scripts/ci/touches.mjs)? Android's
+      # widget tests run on the second alone, iOS on both. ci:full, release
+      # branches and a run by hand run everything, whatever changed; so does
+      # a push with no pull request yet, which has no base to compare.
+      - name: Plan
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          WORKFLOW: ${{ github.workflow }}
+          ACTION: ${{ github.event.action }}
+          LABEL: ${{ github.event.label.name }}
+          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+          DRAFT: ${{ github.event.pull_request.draft }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          ready=false all=false hint='' pr=''
+          if [ "$WORKFLOW" != CI ]; then
+            # Inside release.yml or ci-fork.yml, which name themselves here.
+            ready=true all=true why="called by $WORKFLOW"
+          elif [ "$EVENT" = workflow_dispatch ]; then
+            ready=true all=true why="run by hand"
+          elif [ "$GITHUB_REF" = refs/heads/master ] || [[ "$GITHUB_REF" == refs/heads/release/* ]]; then
+            ready=true all=true why="a release branch"
+          elif [ "$EVENT" = pull_request ]; then
+            pr="$PR_NUMBER"
+            if [ "$HEAD_REPO" != "$GITHUB_REPOSITORY" ]; then
+              why="a fork's pull request, which ci-fork.yml runs" pr=''
+            elif [ "$ACTION" = labeled ]; then
+              if [ "$LABEL" = ci:full ]; then ready=true all=true why="labelled ci:full"; else why="labelled $LABEL"; fi
+            elif jq -e 'index("ci:full")' <<<"$LABELS" >/dev/null; then
+              ready=true all=true why="the pull request is labelled ci:full"
+            elif [ "$DRAFT" = false ]; then
+              ready=true why="the pull request is ready for review"
+            else
+              why="the pull request is a draft" hint=true
+            fi
+          else
+            prs="$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&head=$GITHUB_REPOSITORY_OWNER:$GITHUB_REF_NAME" \
+              --jq '[.[] | {number, ready: (.draft == false), full: any(.labels[]; .name == "ci:full")}]')"
+            pr="$(jq -r '.[0].number // empty' <<<"$prs")"
+            if jq -e 'any(.full)' <<<"$prs" >/dev/null; then
+              ready=true all=true why="the branch's pull request is labelled ci:full"
+            elif jq -e 'any(.ready)' <<<"$prs" >/dev/null; then
+              ready=true why="the branch's pull request is ready for review"
+            elif [ -z "$pr" ]; then
+              all=true why="no pull request for this branch yet" hint=true
+            else
+              why="the branch's pull request is a draft" hint=true
+            fi
+          fi
+
+          if [ "$all" = true ] || [ -z "$pr" ]; then
+            android=true ios=true
+          else
+            # Assigned first: eval would swallow the script's failure, and
+            # a failed lookup would skip the native tests on a green Plan.
+            changes="$(node scripts/ci/touches.mjs "$pr")"
+            eval "$changes"
+          fi
+
+          {
+            if [ "$android" = true ]; then
+              echo "Android's widget tests run."
+            else
+              echo "Android's widget tests are skipped: the pull request changes nothing they read. The APK is still built."
+            fi
+            if [ "$ready" = true ] && [ "$ios" = true ]; then
+              echo "iOS runs: $why."
+            elif [ "$ready" = true ]; then
+              echo "iOS is skipped: the pull request changes nothing iOS reads."
+            else
+              echo "iOS is skipped: $why.${hint:+ Mark the pull request ready for review, or label it ci:full, to run it.}"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          [ "$ready" = true ] && [ "$ios" = true ] && run_ios=true || run_ios=false
+          {
+            echo "android_tests=$android"
+            echo "ios=$run_ios"
+            echo "sha=${HEAD_SHA:-$GITHUB_SHA}"
+          } >> "$GITHUB_OUTPUT"
+
   workflows:
     name: Workflows
+    # Not on a pull request's own runs, which are for iOS alone; the push
+    # has already run this.
+    if: github.event_name != 'pull_request' || github.workflow != 'CI'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -46,7 +168,10 @@ jobs:
         run: docker run --rm -v "$PWD:/repo" --workdir /repo ghcr.io/zizmorcore/zizmor:1.30.1@sha256:a2eb396d886c053073405c7a980f2139ba2248ec172243cfa3841e57196e8101 --offline --format=github .
 
   web:
-    name: Lint, typecheck, test, build
+    name: Lint, typecheck, build
+    # Not on a pull request's own runs, which are for iOS alone; the push
+    # has already run this.
+    if: github.event_name != 'pull_request' || github.workflow != 'CI'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -62,12 +187,6 @@ jobs:
       - name: Typecheck
         run: npx tsc --noEmit
 
-      # test:zones rather than test: the app reads and renders the timetable in
-      # its own zone, and a suite that only passes in the runner's zone is how
-      # the original wrong-day-abroad bug survived.
-      - name: Test
-        run: npm run test:zones
-
       - name: Build
         run: npx vite build
 
@@ -77,6 +196,37 @@ jobs:
           path: build
           retention-days: 30
 
+  # test:zones rather than test: the app reads and renders the timetable in
+  # its own zone, and a suite that only passes in the runner's zone is how
+  # the original wrong-day-abroad bug survived. Split three ways, by file
+  # across every zone's project: one job took about four minutes (MEL-424).
+  unit:
+    name: Unit tests (${{ matrix.shard }}/3)
+    # Not on a pull request's own runs, which are for iOS alone; the push
+    # has already run this.
+    if: github.event_name != 'pull_request' || github.workflow != 'CI'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup
+
+      - name: Test
+        env:
+          SHARD: ${{ matrix.shard }}
+        # Files dealt out by how long each takes (src/test/unitTimings.json),
+        # not vitest's --shard, which goes by a hash of the path.
+        run: |
+          mapfile -t files < <(node scripts/ci/shard.mjs unit "$SHARD" 3)
+          npm run test:zones -- "${files[@]}"
+
   # The web app, built and uploaded to the private Cloudflare Pages project
   # (scripts/preview/deploy.mjs): a link to this push in under a minute, in
   # the run's summary. Beside the tests rather than after them. Where there
@@ -84,6 +234,9 @@ jobs:
   # calls without them - it does nothing.
   preview:
     name: Web preview
+    # Not on a pull request's own runs, which are for iOS alone; the push
+    # has already run this.
+    if: github.event_name != 'pull_request' || github.workflow != 'CI'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -104,10 +257,20 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npm run preview:deploy
 
+  # Split three ways by how long each file takes (scripts/ci/shard.mjs),
+  # against the built bundle, four workers to a job (playwright.config.ts):
+  # about two minutes rather than ten (MEL-424).
   e2e:
-    name: Browser tests
+    name: Browser tests (${{ matrix.shard }}/3)
+    # Not on a pull request's own runs, which are for iOS alone; the push
+    # has already run this.
+    if: github.event_name != 'pull_request' || github.workflow != 'CI'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -119,17 +282,30 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Run Playwright tests
-        run: npm run test:e2e
+        env:
+          SHARD: ${{ matrix.shard }}
+        # Whole files, dealt out by how long each takes (e2e/timings.json),
+        # not Playwright's --shard, which kept the slow files together.
+        run: |
+          mapfile -t files < <(node scripts/ci/shard.mjs e2e "$SHARD" 3)
+          npm run test:e2e -- "${files[@]}"
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: failure()
         with:
-          name: playwright-report
-          path: playwright-report
+          name: playwright-report-${{ matrix.shard }}
+          path: test-results
           retention-days: 30
 
   android:
     name: Android debug build
+    needs: plan
+    # Not on a pull request's own runs, which are for iOS alone; the push
+    # has already run this. Labelling ci:full is the exception: a draft's
+    # pushes may have skipped the widget tests, and the label asks for them.
+    if: >-
+      github.event_name != 'pull_request' || github.workflow != 'CI' ||
+      (github.event.action == 'labeled' && github.event.label.name == 'ci:full')
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -141,28 +317,59 @@ jobs:
         with:
           platform: android
 
-      - name: Assemble debug APK
-        working-directory: android
-        run: ./gradlew assembleDebug --no-daemon
-
-      # The widgets, on the JVM through Robolectric: the payload they read,
-      # what each one shows at a given moment, whether its text fits at the
-      # sizes it is used at, and screenshots compared against the committed
-      # ones in android/app/src/test/screenshots.
+      # One Gradle run, so the build is configured once (MEL-424):
       #
-      # The comparison is skipped while record-widget-screenshots.yml is
-      # replacing those references - on a commit that asks it to, or before
-      # there are any - and every other assertion still runs.
-      - name: Android unit tests
+      # - the debug APK, handed back as an artifact below;
+      # - the widgets, on the JVM through Robolectric: the payload they read,
+      #   what each one shows at a given moment, whether its text fits at the
+      #   sizes it is used at, and screenshots compared against the committed
+      #   ones in android/app/src/test/screenshots. The comparison is skipped
+      #   while record-widget-screenshots.yml is replacing those references -
+      #   on a commit that asks it to, or before there are any - and every
+      #   other assertion still runs;
+      # - the release bundle, unsigned. The Play Store takes an app bundle,
+      #   not an APK, and that is a different Gradle task with its own way of
+      #   failing, so a broken release build surfaces on an ordinary push
+      #   rather than on the merge that was meant to ship it.
+      # Robolectric's Android system jars, one per API level the tests run
+      # on, which it downloads from Maven Central at test time into ~/.m2,
+      # outside Gradle's cache. Each run fetched them again, and Maven
+      # Central answering 429 failed the job. They change only with
+      # Robolectric's version.
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('android/variables.gradle', 'android/app/build.gradle') }}
+          restore-keys: robolectric-
+
+      # Gradle's build cache (org.gradle.caching): the last run's task
+      # outputs, so unchanged modules and tests come from it. setup-java's
+      # own cache is saved only when the build files change, so it would
+      # keep the first run's outputs for good; this one is saved every run.
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~/.gradle/caches/build-cache-1
+          key: gradle-build-cache-${{ runner.os }}-${{ github.sha }}
+          restore-keys: gradle-build-cache-${{ runner.os }}-
+
+      - name: Build and test
         working-directory: android
         env:
-          RECORDING: ${{ contains(github.event.head_commit.message, '[record screenshots]') }}
+          RECORDING: ${{ contains(github.event.head_commit.message, '[record screenshots]') && github.ref != 'refs/heads/master' && !startsWith(github.ref, 'refs/heads/release/') }}
+          TESTS: ${{ needs.plan.outputs.android_tests }}
         run: |
-          if [ "$RECORDING" = "true" ] || [ ! -d app/src/test/screenshots ]; then
-            ./gradlew testDebugUnitTest --no-daemon
-          else
-            ./gradlew verifyRoborazziDebug --no-daemon
+          # The APK always: it carries the web app. The tests and the release
+          # bundle only when the change reaches them (the Plan job).
+          tasks=(assembleDebug)
+          if [ "$TESTS" = true ]; then
+            if [ "$RECORDING" = "true" ] || [ ! -d app/src/test/screenshots ]; then
+              tasks+=(testDebugUnitTest)
+            else
+              tasks+=(verifyRoborazziDebug)
+            fi
+            tasks+=(bundleRelease)
           fi
+          ./gradlew "${tasks[@]}" --no-daemon
 
       # What a failure looks like: the test report, and for a screenshot that
       # changed, the new image and a diff against the reference.
@@ -175,14 +382,6 @@ jobs:
             android/app/build/outputs/roborazzi
           retention-days: 30
 
-      # The Play Store takes an app bundle, not an APK, and that is a different
-      # Gradle task with its own way of failing. Building it unsigned here
-      # means a broken release build surfaces on an ordinary push rather than
-      # on the merge that was meant to ship it.
-      - name: Assemble release bundle (unsigned)
-        working-directory: android
-        run: ./gradlew bundleRelease --no-daemon
-
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: app-debug.apk
@@ -190,7 +389,9 @@ jobs:
           retention-days: 30
 
   ios:
-    name: iOS build (unsigned)
+    name: iOS build and widget tests
+    needs: plan
+    if: needs.plan.outputs.ios == 'true'
     # macOS runners are free and unmetered on public repositories.
     runs-on: macos-26
     timeout-minutes: 60
@@ -198,52 +399,68 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          ref: ${{ needs.plan.outputs.sha }}
+
+      # First, so the simulator boots while everything else is set up and
+      # built: a fresh runner's first boot takes 4 to 9 minutes (MEL-424).
+      # In the background: simctl boot itself took nearly two minutes.
+      - name: Start a simulator
+        id: sim
+        run: echo "udid=$(scripts/ios/boot-simulator.sh start)" >> "$GITHUB_OUTPUT"
 
       - uses: ./.github/actions/setup
         with:
           platform: ios
 
-      # No signing here, so this only proves the project compiles. Signed
-      # builds come from release.yml.
-      - name: Build without signing
+      # The Swift packages, checked out: resolving them took about a minute.
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ios/App/build/SourcePackages
+          key: spm-${{ runner.os }}-${{ hashFiles('ios/App/App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+
+      # One build, for the widget tests, which builds the app they run in as
+      # well - so it is also the check that the app compiles. Signed builds
+      # come from release.yml.
+      #
+      # Signed ad hoc (AdHocSigning.xcconfig) rather than not at all: a
+      # simulator only grants entitlements - the App Group among them - to a
+      # signed app, and that needs no certificate.
+      - name: Build
         working-directory: ios/App
+        env:
+          UDID: ${{ steps.sim.outputs.udid }}
         run: |
-          xcodebuild \
-            -scheme App \
+          xcodebuild build-for-testing \
             -project App.xcodeproj \
-            -configuration Debug \
-            -destination 'generic/platform=iOS Simulator' \
+            -scheme PrayerWidgetsTests \
+            -destination "id=$UDID" \
             -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO \
-            build
+            -xcconfig AdHocSigning.xcconfig
+
+      - name: Wait for the simulator
+        env:
+          UDID: ${{ steps.sim.outputs.udid }}
+        run: scripts/ios/boot-simulator.sh ready "$UDID"
 
       # The widgets, on a simulator: the payload as the TypeScript writes it
       # (fixtures/widget-payload), the timeline built from it, the App Group
       # the app and the widget share, whether any text is cut off, and
       # snapshots compared against ios/App/PrayerWidgetsTests/__Snapshots__.
       #
-      # Signed ad hoc (AdHocSigning.xcconfig) rather than not at all: a
-      # simulator only grants entitlements - the App Group among them - to a
-      # signed app, and that needs no certificate.
-      #
       # As on Android, the snapshot comparison is skipped while
       # record-widget-screenshots.yml is replacing the references, or before
       # there are any; every other test still runs.
-      - name: Boot a simulator
-        id: sim
-        run: echo "udid=$(scripts/ios/boot-simulator.sh)" >> "$GITHUB_OUTPUT"
-
       - name: Widget tests
         working-directory: ios/App
         env:
-          RECORDING: ${{ contains(github.event.head_commit.message, '[record screenshots]') }}
+          RECORDING: ${{ contains(github.event.head_commit.message, '[record screenshots]') && github.ref != 'refs/heads/master' && !startsWith(github.ref, 'refs/heads/release/') }}
           UDID: ${{ steps.sim.outputs.udid }}
         run: |
           skip=()
           if [ "$RECORDING" = "true" ] || [ ! -d PrayerWidgetsTests/__Snapshots__ ]; then
             skip=(-skip-testing:PrayerWidgetsTests/WidgetSnapshotTests)
           fi
-          xcodebuild test \
+          xcodebuild test-without-building \
             -project App.xcodeproj \
             -scheme PrayerWidgetsTests \
             -destination "id=$UDID" \
@@ -251,26 +468,6 @@ jobs:
             -resultBundlePath "$RUNNER_TEMP/PrayerWidgetsTests.xcresult" \
             -xcconfig AdHocSigning.xcconfig \
             "${skip[@]}"
-
-      # The logic again in zones far from London. Nothing on the native side
-      # should do calendar arithmetic, and this is what would catch it if it
-      # started to - as test:zones does for the TypeScript.
-      - name: Widget logic in other time zones
-        working-directory: ios/App
-        env:
-          UDID: ${{ steps.sim.outputs.udid }}
-        run: |
-          for zone in Pacific/Auckland America/Los_Angeles Asia/Dubai; do
-            echo "--- TZ=$zone ---"
-            TEST_RUNNER_TZ="$zone" xcodebuild test-without-building \
-              -project App.xcodeproj \
-              -scheme PrayerWidgetsTests \
-              -destination "id=$UDID" \
-              -derivedDataPath build \
-              -only-testing:PrayerWidgetsTests/WidgetPayloadTests \
-              -only-testing:PrayerWidgetsTests/PrayerTimelineTests \
-              -xcconfig AdHocSigning.xcconfig
-          done
 
       # What a failure looks like: the result bundle, and for a snapshot that
       # changed, the new image beside the reference.

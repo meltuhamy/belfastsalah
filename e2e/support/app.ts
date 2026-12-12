@@ -32,15 +32,35 @@ export async function openSetup(page: Page) {
   await page.waitForSelector(LOCATION_SELECT);
 }
 
-/** Loads the app and completes setup, landing on the home screen. */
-export async function completeSetup(page: Page, options: { theme?: string } = {}) {
-  await openSetup(page);
-  if (options.theme != null) {
-    await chooseFromSelect(page, "[data-testid=theme-select]", options.theme);
-  }
-  await page.getByRole("button", { name: "Done" }).click();
-  await expect(page.getByRole("button", { name: "Done" })).toHaveCount(0);
+/**
+ * Sets the app up, landing on the home screen: through a link that names the
+ * settings (`setupFromLink`, scenarioLink.ts), not by tapping through the
+ * setup screen, which setup-page.spec.ts and the specs that open it cover.
+ * London, as setup starts on, with the clock prompt still to come, as after
+ * setup.
+ *
+ * The theme is Light unless a spec asks for another. A new install's is
+ * Sea, whose WebGL sky and water are drawn by the CPU in headless Chrome,
+ * and only the specs about Sea should pay for that.
+ */
+export async function completeSetup(
+  page: Page,
+  options: { theme?: string; settings?: Record<string, string> } = {}
+) {
+  const link = new URLSearchParams({
+    location: "london",
+    theme: options.theme ?? "light",
+    timeZoneNoticeSeen: "false",
+    ...options.settings,
+  });
+  await page.goto(`/?${link}`);
   await expect(page.locator(PRAYER_STRIP)).toBeVisible();
+  // Settings from a link are written at once, but asynchronously: wait
+  // until they are stored, so a spec that navigates away straight after
+  // does not land on setup again.
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem("CapacitorStorage.settings")))
+    .not.toBeNull();
 }
 
 export async function openSettings(page: Page) {

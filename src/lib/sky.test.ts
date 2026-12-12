@@ -1,97 +1,30 @@
-import {
-  AsrMethod,
-  Prayer,
-  PrayerDayTimes,
-  PrayerLocation,
-  createPrayerTimes,
-} from "./PrayerTimes";
+import { Prayer, PrayerLocation } from "./PrayerTimes";
 import { getAvailableYears } from "./PrayerTimeData";
 import {
-  TEXT_COLOURS,
+  HOUR,
+  LONDON_YEARS,
+  MINUTE,
+  across,
+  bandWorst,
+  belfast,
+  istanbul,
+  largestChange,
+  london,
+  londonHanafi,
+  readability,
+  year,
+} from "./sky.testSupport";
+import {
   contrastRatio,
   dayBand,
   dayFraction,
   mixOklab,
-  mixSrgb,
   skyAt,
   skyPoints,
   skyProperties,
   fajrThread,
   skyTints,
 } from "./sky";
-
-const MINUTE = 60_000;
-const HOUR = 60 * MINUTE;
-
-const london = createPrayerTimes(PrayerLocation.London, AsrMethod.Shafi);
-const londonHanafi = createPrayerTimes(PrayerLocation.London, AsrMethod.Hanafi);
-const belfast = createPrayerTimes(PrayerLocation.Belfast, AsrMethod.Shafi);
-const istanbul = createPrayerTimes(PrayerLocation.Istanbul, AsrMethod.Shafi);
-
-const lastYear = (location: PrayerLocation) => {
-  const years = getAvailableYears(location);
-  return years[years.length - 1];
-};
-
-// London's files stop in 2026 and its later years are calculated on the
-// device, so those are named rather than listed: the first, one in the middle
-// and the last the old files reached.
-const LONDON_YEARS = [...getAvailableYears(PrayerLocation.London), 2027, 2050, 2076];
-
-async function year(times: typeof london, y: number): Promise<Array<PrayerDayTimes>> {
-  const days: Array<PrayerDayTimes> = [];
-  for (let month = 0; month < 12; month++) {
-    days.push(...(await times.getMonth(month, y)));
-  }
-  return days;
-}
-
-/** Every instant from three hours before Fajr until a day later, `step` apart. */
-function* across(day: PrayerDayTimes, step: number) {
-  const start = day[0].time.getTime() - 3 * HOUR;
-  for (let t = start; t < start + 24 * HOUR; t += step) {
-    yield new Date(t);
-  }
-}
-
-function channels(hex: string): Array<number> {
-  const n = parseInt(hex.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
-
-function largestChange(a: string, b: string): number {
-  const x = channels(a);
-  const y = channels(b);
-  return Math.max(...x.map((v, i) => Math.abs(v - y[i])));
-}
-
-/**
- * How well the chosen text reads over the part of the sky it is drawn on.
- *
- * The card and the widgets paint an sRGB gradient between their stops, and
- * sRGB is gamma-encoded: its middle can be darker than either stop. The text
- * has to answer to the painted gradient, not to the colours it was made from.
- */
-function bandWorst(text: string, a: string, b: string): number {
-  let worst = Infinity;
-  // Sixteen points is enough to find the trough of an sRGB segment: each
-  // channel's luminance is a smooth, single-bend function of the position.
-  for (let i = 0; i <= 16; i++) {
-    worst = Math.min(worst, contrastRatio(text, mixSrgb(a, b, i / 16)));
-  }
-  return worst;
-}
-
-/** How well the chosen text reads on the part of the sky it is drawn over. */
-function readability(now: Date, day: PrayerDayTimes) {
-  const sky = skyAt(now, day);
-  const upper = TEXT_COLOURS[sky.text];
-  const lower = TEXT_COLOURS[sky.lowerText];
-  return {
-    upper: bandWorst(upper, sky.top, sky.mid),
-    lower: bandWorst(lower, sky.mid, sky.horizon),
-  };
-}
 
 describe("skyPoints", () => {
   // The blend between points assumes they are in order. Fajr - 60 and
@@ -101,7 +34,8 @@ describe("skyPoints", () => {
     ["London (Shafi)", london, LONDON_YEARS],
     ["London (Hanafi)", londonHanafi, LONDON_YEARS],
     ["Belfast", belfast, getAvailableYears(PrayerLocation.Belfast)],
-    ["Istanbul", istanbul, getAvailableYears(PrayerLocation.Istanbul)],
+    // Istanbul has no files: every year is calculated.
+    ["Istanbul", istanbul, [2026, 2027]],
   ] as const)(
     "Should be in order on every day of %s's timetables",
     async (_name, times, years) => {
@@ -203,33 +137,6 @@ describe("skyAt", () => {
     const b = skyAt(new Date("2026-01-16T00:00:00Z"), after);
     expect([b.top, b.mid, b.horizon]).toEqual([a.top, a.mid, a.horizon]);
   });
-
-  // Text on the card sits on the top half of the sky, and the strip's
-  // highlight on the lower half. Whatever the hour, one of the two text
-  // colours has to read at 4.5:1 against all of the sky behind it - including
-  // the minutes when the sky is changing between dark and light.
-  it.each([
-    ["London (Shafi)", london, 2026],
-    ["London (Hanafi)", londonHanafi, 2026],
-    ["London", london, 2076],
-    ["Belfast", belfast, lastYear(PrayerLocation.Belfast)],
-    ["Istanbul", istanbul, lastYear(PrayerLocation.Istanbul)],
-  ] as const)(
-    "Should keep its text readable every five minutes of %s's %i",
-    async (_name, times, y) => {
-      const failures: Array<string> = [];
-      for (const day of await year(times, y)) {
-        for (const now of across(day, 5 * MINUTE)) {
-          const { upper, lower } = readability(now, day);
-          if (upper < 4.5 || lower < 4.5) {
-            failures.push(`${now.toISOString()}: ${upper.toFixed(2)} / ${lower.toFixed(2)}`);
-          }
-        }
-      }
-      expect(failures.slice(0, 10)).toEqual([]);
-    },
-    60_000
-  );
 
   // Days where something could go wrong: the shortest and longest, and the
   // two clock changes, checked minute by minute rather than every five.

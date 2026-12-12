@@ -204,8 +204,9 @@ was stored can just be left to expire.
 Releases change only the release notes. Edit the listings' text and
 screenshots in App Store Connect and Play Console.
 
-- **App Store screenshots**: the latest from `master`, at the size Apple
-  wants, are on the `previews` branch under
-  [`master/ios`](https://github.com/meltuhamy/belfastsalah/tree/previews/master/ios).
+- **App Store screenshots**: take them from a simulator at the size Apple
+  wants (the verification skill, `.claude/skills/verify-london-prayer-times`,
+  drives one). CI no longer makes them: the `previews` branch went with
+  `previews.yml` in MEL-424.
 - **Google Play screenshots**: `npm run screenshots` writes a set to
   `store/screenshots`.

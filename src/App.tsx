@@ -121,7 +121,7 @@ const App: React.FC = () => {
   const [linkSetup] = useState(() => setupFromLink(window.location.search));
   const settingUpFromLink = hydrated && settings == null && linkSetup != null;
   useEffect(() => {
-    if (settingUpFromLink) void setSettings(linkSetup);
+    if (settingUpFromLink) void setSettings(linkSetup, { now: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settingUpFromLink]);
   const { dispatch } = useContext(AppContext);
