@@ -945,10 +945,11 @@ private struct RectangularContent: View {
                 .font(.title3.weight(.semibold))
                 .monospacedDigit()
             if let line = placeLine(times, settings) {
-                // "London · 30 Dhu al-Qaʿdah" is wider than the widget from
-                // the larger text sizes up, so it shrinks rather than end "Dhu al-…".
+                // "London · Dhul Hijjah tomorrow? ›" is the widest this line
+                // gets (MEL-393), past "London · 30 Dhu al-Qaʿdah". On an SE
+                // at the largest sizes it needs the small widget's floor.
                 Text(line).font(.caption).foregroundStyle(.secondary)
-                    .shrinkable("location", minimumScale: 0.6)
+                    .shrinkable("location", minimumScale: smallDateMinimumScale)
             }
         }
         .lineLimit(1)
@@ -1008,7 +1009,11 @@ private struct InlineContent: View {
  * long (MEL-394).
  */
 private let dateMinimumScale: CGFloat = 0.6
-/** The small widget's, further: an SE's at its largest text needs it. */
+/**
+ * The small widget's date, and the lock screen's "London · …" line. An SE
+ * at its largest text needs half size once that line is
+ * "Dhul Hijjah tomorrow? ›" (MEL-393).
+ */
 private let smallDateMinimumScale: CGFloat = 0.5
 
 private struct CountdownFrozenAtKey: EnvironmentKey {

@@ -39,6 +39,12 @@ final class WidgetFitTests: XCTestCase {
         cases.append(("notice-ask", Fixture.entry(
             built: Fixture.noticed("Dhul Hijjah tomorrow? ›", kind: "ask")
         )))
+        // Belfast is the longer of the two city names on that same line.
+        cases.append(("belfast-notice-ask", Fixture.entry(
+            built: Fixture.noticed(
+                "Dhul Hijjah tomorrow? ›", kind: "ask", fixture: "belfast-2026-01-15"
+            )
+        )))
         cases.append(("notice-greeting", Fixture.entry(
             settings: WidgetSettings(palette: .sky),
             built: Fixture.noticed("Eid Mubarak", kind: "greeting")

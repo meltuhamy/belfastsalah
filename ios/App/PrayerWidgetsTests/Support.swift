@@ -88,11 +88,12 @@ enum Fixture {
         _ text: String,
         kind: String,
         from: Int64 = 0,
-        to: Int64 = 9_000_000_000_000
+        to: Int64 = 9_000_000_000_000,
+        fixture: String = "london-2026-01-15"
     ) -> WidgetPayload {
         let notice =
             "\"notices\":[{\"from\":\(from),\"to\":\(to),\"text\":\"\(text)\",\"kind\":\"\(kind)\",\"link\":\"/\"}],"
-        let text = json("london-2026-01-15").replacingOccurrences(
+        let text = json(fixture).replacingOccurrences(
             of: "\"days\":", with: notice + "\"days\":"
         )
         guard let payload = WidgetPayload.parse(text) else {
