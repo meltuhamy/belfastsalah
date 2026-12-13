@@ -18,7 +18,8 @@ struct PrayerEntry: TimelineEntry {
     var note: String? = nil
     /**
      * The sky at `date`, for the Sky palette, worked out from the payload by
-     * WidgetSky. Nil for every other palette, and for an empty entry.
+     * WidgetSky - or, on Sea's minutes countdown, at the last step of the sky
+     * before it (PrayerTimeline). Nil for every other palette, and for an empty entry.
      */
     var sky: SkyState? = nil
 
@@ -87,7 +88,8 @@ struct PrayerEntry: TimelineEntry {
  * The Sky palette is the other: the sky moves all day, so there is an entry
  * at every quarter of an hour as well, each with its own sky - about a
  * hundred a day, so a timeline of sixty lasts about fifteen hours and it
- * reloads about twice a day. On Sea, with the sun's sink on, there is an
+ * reloads about twice a day. Sea's pictures cut that shorter, to about 20
+ * reloads a day on a large widget. On Sea, with the sun's sink on, there is an
  * entry a minute while the disc rises after Shuruq and sinks before
  * Maghrib, about ten more a day.
  */

@@ -244,6 +244,27 @@ class PrayerTimelineTests: XCTestCase {
         }
     }
 
+    func testTheSunsStepsAlwaysMoveOnWhateverTheSinksLength() throws {
+        // In seconds, 83 / 5 rounded back to the step it was given, and the
+        // minutes countdown waited on it for ever.
+        for seconds in 1...600 {
+            var payload = Fixture.payload()
+            payload.sunSink = WidgetSunSink(seconds: Double(seconds), ease: .plunge)
+            var at = Fixture.on15th("00:01")
+            var steps = 0
+            while let next = payload.sunStep(after: at), steps < 100 {
+                guard next > at else { return XCTFail("\(seconds)s stuck at \(at)") }
+                at = next
+                steps += 1
+            }
+            XCTAssertLessThan(steps, 100, "\(seconds)s")
+        }
+        var payload = Fixture.payload()
+        payload.sunSink = WidgetSunSink(seconds: 83, ease: .plunge)
+        let (entries, _) = build(at: Fixture.threePM, Self.seaMinutes, payload: payload)
+        XCTAssertEqual(entries.count, PrayerTimeline.maxMinuteEntries)
+    }
+
     func testThePaintedSkyKeepsAnEntrysOwnSkyOnTheMinutesCountdown() {
         let payload = Fixture.payload(painted: true)
         let (entries, _) = build(at: Fixture.onePM, Self.seaMinutes, payload: payload)
@@ -287,7 +308,9 @@ class PrayerTimelineTests: XCTestCase {
             let day = reloads(Self.seaMinutes, size)
             XCTAssertLessThanOrEqual(day.count, most, name)
             XCTAssertGreaterThanOrEqual(day.shortest, minutes * 60, name)
-            XCTAssertLessThanOrEqual(reloads(WidgetSettings(palette: .sky), size).count, most, name)
+            let seconds = reloads(WidgetSettings(palette: .sky), size)
+            XCTAssertLessThanOrEqual(seconds.count, most, name)
+            XCTAssertGreaterThanOrEqual(seconds.shortest, minutes * 60, name)
         }
     }
 
