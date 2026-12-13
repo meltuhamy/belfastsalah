@@ -1223,11 +1223,21 @@ draws the real sky and its sea when the app is on `skyV2`.
   a picture; it matched WebGL to 1/255 on four moments. Then the painter's
   stars, the words' judgement and the view's lens flare, as on Android.
   **WidgetKit refuses a timeline whose archive is too big** ("too large
-  timeline archive" in chronod's log: 6.3MB passed on the simulator, 11MB
-  did not), and every entry carries its picture, so a Sea timeline holds
-  only as many entries as about 6MB allows (`SeaPainter.entryLimit`: about
-  11 for a large widget at 3x) and reloads at its end. The picture cache
-  keeps four: holding a whole timeline's took the extension past 100MB.
+  timeline archive" in chronod's log: 10.2MB passed on the simulator, 11.0MB
+  did not). Apple publishes no limit and another phone's could be lower, so
+  the cap is 7MB, not the most that passed. Entries that show the same
+  picture share one copy of it, so what counts is pictures, plus about 13KB
+  an entry: a Sea timeline is cut where that passes the cap
+  (`SeaPainter.entriesThatFit`) and reloads at its end. iOS allows a widget
+  about 40 to 70 reloads a day and then stops answering, so on the minutes
+  countdown, with its entry a minute, the sky is held from one quarter hour
+  (or step of the sun) to the next. With a picture a minute a large widget
+  reloaded every eight minutes and its countdown froze (MEL-419); now it is
+  about 23 reloads a day, and fewer on the smaller ones, which
+  `PrayerTimelineTests` pins. The archives are the `.chrono-timeline` files
+  in the simulator's `SystemData/com.apple.chrono/timelines`. The picture
+  cache keeps four: holding a whole timeline's took the extension past
+  100MB.
 - **Android's fallback, and iOS's, paint it on the CPU** (`SeaPainter.kt`,
   `SeaPainter` in `SeaSky.swift`): the same single scattering, dawn, shafaq
   and sea. Android's works it out at most 96 pixels wide and scales it up;

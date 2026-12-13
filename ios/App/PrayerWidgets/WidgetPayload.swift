@@ -322,22 +322,25 @@ struct WidgetPayload: Codable, Equatable {
      * a step at a time through the rise after Shuruq and the sink before
      * Maghrib, which the sky's quarter-hour entries would otherwise miss.
      * Nil when the disc is not about to move on its own: not Sea, no sink,
-     * or past the day's last window. Android's `sunStepAfter`.
+     * or past the day's last window. Always later than `now`, so a caller
+     * can step through them: in whole milliseconds, since in seconds a step
+     * such as 16.6 could round back to the moment it was given. Android's
+     * `sunStepAfter`.
      */
     func sunStep(after now: Date) -> Date? {
         guard skyStyle == .sea, place != nil, !days.isEmpty, let sink = sunSink,
               let times = skyTimes(at: now)
         else { return nil }
-        let t = now.timeIntervalSince1970
-        let span = sink.seconds
-        let step = min(WidgetPayload.sunStep, max(WidgetPayload.sunStepMin, span / 5))
-        let shuruq = Double(times.shuruq) / 1000, maghrib = Double(times.maghrib) / 1000
-        let next = [(shuruq, shuruq + span), (maghrib - span, maghrib)].compactMap { from, to -> Double? in
+        let t = Int64((now.timeIntervalSince1970 * 1000).rounded())
+        let span = Int64((sink.seconds * 1000).rounded())
+        let step = Int64((min(WidgetPayload.sunStep, max(WidgetPayload.sunStepMin, sink.seconds / 5)) * 1000).rounded())
+        let shuruq = Int64(times.shuruq), maghrib = Int64(times.maghrib)
+        let next = [(shuruq, shuruq + span), (maghrib - span, maghrib)].compactMap { from, to -> Int64? in
             if t < from { return from }
-            if t < to { return min(to, from + (((t - from) / step).rounded(.down) + 1) * step) }
+            if t < to { return min(to, from + ((t - from) / step + 1) * step) }
             return nil
         }.min()
-        return next.map { Date(timeIntervalSince1970: $0) }
+        return next.map { Date(timeIntervalSince1970: Double($0) / 1000) }
     }
 
     func seaAt(_ now: Date) -> SeaScene? {

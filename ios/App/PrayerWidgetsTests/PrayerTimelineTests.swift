@@ -215,6 +215,105 @@ class PrayerTimelineTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(times(entries[63])).nextName, "Maghrib")
     }
 
+    // MARK: The minutes countdown on Sea
+
+    private static let seaMinutes = WidgetSettings(palette: .sky, countdown: .minutes)
+
+    func testAMinuteOnSeaShowsTheSkyOfItsStep() throws {
+        // A sky a minute was a picture a minute (MEL-419).
+        let (entries, _) = build(at: Fixture.onePM, Self.seaMinutes)
+        let payload = Fixture.payload()
+        func sky(at clock: String) throws -> SkyState? {
+            try XCTUnwrap(entries.first { $0.date == Fixture.on15th(clock) }, clock).sky
+        }
+        for (minute, step) in [
+            ("13:00", "13:00"), ("13:14", "13:00"), ("13:15", "13:15"), ("14:01", "14:00"),
+            // Asr's own, as on the seconds countdown, then the next quarter.
+            ("14:02", "14:02"), ("14:14", "14:02"), ("14:15", "14:15"),
+        ] {
+            XCTAssertEqual(try sky(at: minute), payload.skyState(at: Fixture.on15th(step)), minute)
+        }
+    }
+
+    func testTheSinkingDiscStillMovesEachMinuteOnTheMinutesCountdown() throws {
+        let (entries, _) = build(at: Fixture.threePM, Self.seaMinutes)
+        let payload = Fixture.payload()
+        for clock in ["16:19", "16:20", "16:21", "16:22", "16:23", "16:24"] {
+            let at = Fixture.on15th(clock)
+            XCTAssertEqual(entries.first { $0.date == at }?.sky, payload.skyState(at: at), clock)
+        }
+    }
+
+    func testTheSunsStepsAlwaysMoveOnWhateverTheSinksLength() throws {
+        // In seconds, 83 / 5 rounded back to the step it was given, and the
+        // minutes countdown waited on it for ever.
+        for seconds in 1...600 {
+            var payload = Fixture.payload()
+            payload.sunSink = WidgetSunSink(seconds: Double(seconds), ease: .plunge)
+            var at = Fixture.on15th("00:01")
+            var steps = 0
+            while let next = payload.sunStep(after: at), steps < 100 {
+                guard next > at else { return XCTFail("\(seconds)s stuck at \(at)") }
+                at = next
+                steps += 1
+            }
+            XCTAssertLessThan(steps, 100, "\(seconds)s")
+        }
+        var payload = Fixture.payload()
+        payload.sunSink = WidgetSunSink(seconds: 83, ease: .plunge)
+        let (entries, _) = build(at: Fixture.threePM, Self.seaMinutes, payload: payload)
+        XCTAssertEqual(entries.count, PrayerTimeline.maxMinuteEntries)
+    }
+
+    func testThePaintedSkyKeepsAnEntrysOwnSkyOnTheMinutesCountdown() {
+        let payload = Fixture.payload(painted: true)
+        let (entries, _) = build(at: Fixture.onePM, Self.seaMinutes, payload: payload)
+        for entry in entries.prefix(30) {
+            XCTAssertEqual(entry.sky, payload.skyState(at: entry.date))
+        }
+        XCTAssertEqual(SeaPainter.entriesThatFit(entries, size: CGSize(width: 378, height: 394), scale: 3),
+                       PrayerTimeline.maxMinuteEntries)
+    }
+
+    /**
+     * A whole day of reloads, each asked for when the last timeline ran out:
+     * iOS allows a widget about 40 to 70, and past that it stops answering
+     * and the minutes stand still. At 3x on the biggest phone.
+     */
+    func testSeaReloadsWellWithinADaysBudget() throws {
+        let payload = Fixture.payload()
+        func reloads(_ settings: WidgetSettings, _ size: CGSize) -> (count: Int, shortest: TimeInterval) {
+            var now = Fixture.on15th("00:00")
+            let end = now.addingTimeInterval(86_400)
+            var count = 0
+            var shortest = TimeInterval.infinity
+            while now < end, count < 500 {
+                let all = PrayerTimeline.build(payload: payload, now: now, settings: settings).entries
+                let fits = SeaPainter.entriesThatFit(all, size: size, scale: 3)
+                let last = all[fits - 1].date
+                shortest = min(shortest, last.timeIntervalSince(now))
+                guard last > now else { break }
+                now = last
+                count += 1
+            }
+            return (count, shortest)
+        }
+        let sizes: [(String, CGSize, Int, Double)] = [
+            ("small", CGSize(width: 177, height: 177), 9, 170),
+            ("medium", CGSize(width: 378, height: 177), 12, 80),
+            // Shortest over sunset, whose sink is a picture a minute.
+            ("large", CGSize(width: 378, height: 394), 25, 20),
+        ]
+        for (name, size, most, minutes) in sizes {
+            let day = reloads(Self.seaMinutes, size)
+            XCTAssertLessThanOrEqual(day.count, most, name)
+            XCTAssertGreaterThanOrEqual(day.shortest, minutes * 60, name)
+            let seconds = reloads(WidgetSettings(palette: .sky), size)
+            XCTAssertLessThanOrEqual(seconds.count, most, name)
+            XCTAssertGreaterThanOrEqual(seconds.shortest, minutes * 60, name)
+        }
+    }
+
     // MARK: The Sky palette
 
     func testTheSkyMovesOnEveryQuarterOfAnHour() throws {
