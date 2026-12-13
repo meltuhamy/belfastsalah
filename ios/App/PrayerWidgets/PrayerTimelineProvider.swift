@@ -41,15 +41,12 @@ struct PrayerTimelineProvider<Intent: SettingsIntent>: AppIntentTimelineProvider
         } else {
             reason = "the written times have run out"
         }
-        // WidgetKit archives a whole timeline's pictures at once and refuses
-        // the lot past a few MB: Sea's, drawn at the screen's scale, hold
-        // fewer entries and reload sooner (SeaPainter.entryLimit).
-        if entries.first?.sky?.sea != nil {
-            let limit = SeaPainter.entryLimit(for: size)
-            if entries.count > limit {
-                entries = Array(entries.prefix(limit))
-                reload = .atEnd
-            }
+        // WidgetKit refuses a timeline whose archive is too big, and Sea's
+        // pictures are most of one: what does not fit waits for a reload.
+        let fits = SeaPainter.entriesThatFit(entries, size: size)
+        if fits < entries.count {
+            entries = Array(entries.prefix(fits))
+            reload = .atEnd
         }
         if entries.first.map({ $0.content == .empty }) ?? true {
             NSLog("PrayerWidget: timeline is empty: %@", reason)

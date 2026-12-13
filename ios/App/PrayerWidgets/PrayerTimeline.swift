@@ -78,6 +78,11 @@ struct PrayerEntry: TimelineEntry {
  * leaves out seconds, so in that mode there is an entry for every minute,
  * each with its own fixed text. A timeline is capped at `maxEntries` and asks
  * for the next one when it runs out, which is a few reloads a day even then.
+ * On Sea every sky is a picture, and a timeline holds few of them
+ * (SeaPainter.entriesThatFit), so there a minute's entry shows the sky of the
+ * last step below, not its own: with one each, a large widget asked for a
+ * timeline every eight minutes, past what iOS allows in a day, and its
+ * countdown froze (MEL-419).
  *
  * The Sky palette is the other: the sky moves all day, so there is an entry
  * at every quarter of an hour as well, each with its own sky - about a
@@ -131,6 +136,7 @@ enum PrayerTimeline {
         }
 
         let limit = settings.countdown == .minutes ? maxMinuteEntries : maxEntries
+        let sea = settings.palette == .sky && payload.skyStyle == .sea
         var entries: [PrayerEntry] = []
         var start = now
 
@@ -148,15 +154,26 @@ enum PrayerTimeline {
 
             if settings.countdown == .minutes {
                 var moment = start
+                // Sea's sky is held from one step to the next, as it is on
+                // the seconds countdown, so a run of minutes shares a picture.
+                var skyAt = start
                 while moment < upcoming.date {
+                    if sea {
+                        while case let step = nextSkyStep(after: skyAt, payload), step <= moment {
+                            skyAt = step
+                        }
+                    } else {
+                        skyAt = moment
+                    }
                     let left = minutesLeft(from: moment, to: upcoming.date)
-                    entries.append(entry(moment, settings, payload, day, upcoming, left))
+                    entries.append(entry(moment, settings, payload, day, upcoming, left, skyAt: skyAt))
                     if entries.count >= limit { return (entries, .atEnd) }
                     // The instant the count drops by one; at 0, the prayer.
                     let following = upcoming.date.addingTimeInterval(-Double(left) * 60)
                     if let turn = turnsBetween(moment, following) {
                         entries.append(entry(turn, settings, payload, day, upcoming,
-                                             minutesLeft(from: turn, to: upcoming.date)))
+                                             minutesLeft(from: turn, to: upcoming.date),
+                                             skyAt: sea ? skyAt : turn))
                         if entries.count >= limit { return (entries, .atEnd) }
                     }
                     moment = following
@@ -212,7 +229,8 @@ enum PrayerTimeline {
         _ payload: WidgetPayload,
         _ day: WidgetDay,
         _ next: WidgetUpcoming,
-        _ minutesLeft: Int
+        _ minutesLeft: Int,
+        skyAt: Date? = nil
     ) -> PrayerEntry {
         let order = settings.calendar.order(app: payload.hijriDates)
         let dates = day.dateLines(
@@ -254,7 +272,7 @@ enum PrayerTimeline {
                 nextAt: next.date,
                 minutesLeft: minutesLeft
             )),
-            sky: settings.palette == .sky ? payload.skyState(at: date) : nil
+            sky: settings.palette == .sky ? payload.skyState(at: skyAt ?? date) : nil
         )
     }
 }

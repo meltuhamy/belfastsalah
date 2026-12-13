@@ -568,20 +568,43 @@ enum SeaPainter {
     }
 
     /**
-     * The most Sea entries one timeline may hold at `size`. WidgetKit
+     * The biggest archive a Sea timeline may make, in bytes. WidgetKit
      * archives every entry's view, pictures and all, and refuses a timeline
-     * whose archive is too large: on the simulator 6.3MB went through and
-     * 11MB did not, and the GPU's pictures, at the screen's scale with the
-     * sea's ripples a pixel apart, come to up to half a byte a pixel by day
-     * (a quarter at night). So about 6MB, at most `PrayerTimeline.maxEntries`,
-     * and never fewer than 6.
+     * whose archive is too large: on the simulator 10.2MB went through and
+     * 11.0MB did not. Apple publishes no limit and another phone's could be
+     * lower, so this stays well under it: a refused timeline may leave the
+     * widget as it was, where a shorter one only costs a few more reloads.
      */
-    static func entryLimit(for size: CGSize) -> Int {
-        let scale = min(3, max(1, UIScreen.main.scale))
-        let pixels = Double(size.width * scale) * Double(size.height * scale)
-        guard pixels > 0 else { return PrayerTimeline.maxEntries }
-        let perEntry = pixels * 0.5
-        return min(PrayerTimeline.maxEntries, max(6, Int(6_000_000 / perEntry)))
+    static let archiveBudget = 7_000_000.0
+
+    /**
+     * What a picture adds to the archive, for each of its pixels, at midday
+     * when the ripples are brightest, and what an entry adds besides.
+     * Measured at 3x: 780KB and 13KB on a large widget, 0.58 a pixel, and
+     * 450KB on a medium one, 0.75, more of which is sea. Entries that show
+     * the same picture share one copy of it.
+     */
+    static let archivePerPixel = 0.75
+    static let archivePerEntry = 13_000.0
+
+    /**
+     * How many of `entries`, from the first, WidgetKit will take at `size`:
+     * all of them, unless they are Sea's and their pictures are too much.
+     */
+    static func entriesThatFit(
+        _ entries: [PrayerEntry], size: CGSize, scale: CGFloat = UIScreen.main.scale
+    ) -> Int {
+        let scale = min(3, max(1, scale))
+        let perPicture = Double(size.width * scale) * Double(size.height * scale) * archivePerPixel
+        var pictures = Set<Int64>()
+        var bytes = 0.0
+        for (index, entry) in entries.enumerated() {
+            guard let sea = entry.sky?.sea else { continue }
+            bytes += archivePerEntry
+            if pictures.insert(sea.at).inserted { bytes += perPicture }
+            if bytes > archiveBudget { return max(1, index) }
+        }
+        return entries.count
     }
 
     /** The sky as the widget's words are read on it: toneState's, with the colour judged on the picture. */
