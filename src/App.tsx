@@ -10,7 +10,7 @@ import {
   uses24Hour as resolveUses24Hour,
 } from "./lib/timeFormat";
 import { useDeviceUses24Hour } from "./lib/useTimeFormat";
-import { locationTimeZones, timetableZoneFor } from "./lib/PrayerTimeData";
+import { locationTimeZone, timetableZoneFor } from "./lib/PrayerTimeData";
 import HomePage from "./pages/HomePage";
 import MonthPage from "./pages/MonthPage";
 import SettingsPage from "./pages/SettingsPage";
@@ -215,7 +215,7 @@ const App: React.FC = () => {
 
     const notificationZone = inputs.showTimesInDeviceZone
       ? getDeviceTimeZone()
-      : locationTimeZones[inputs.location];
+      : locationTimeZone(inputs.location);
 
     // The real clock, not the debug day preview: pinning a moment must not
     // schedule reminders for it.

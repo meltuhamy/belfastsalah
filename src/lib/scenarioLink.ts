@@ -1,5 +1,6 @@
 import { AppSettings, getDefaultSettings } from "./settings";
-import supportsHanafiAsr, { AsrMethod, PrayerLocation } from "./PrayerTimes";
+import supportsHanafiAsr, { AsrMethod } from "./PrayerTimes";
+import { isKnownLocation } from "./PrayerTimeData";
 import { THEMES } from "./theme";
 import { TIME_FORMATS } from "./timeFormat";
 import { HIJRI_CALENDARS, HIJRI_DATES, HIJRI_DAY_STARTS } from "./hijri";
@@ -18,7 +19,7 @@ import { HIJRI_CALENDARS, HIJRI_DATES, HIJRI_DAY_STARTS } from "./hijri";
 export function setupFromLink(search: string): AppSettings | null {
   const params = new URLSearchParams(search);
   const location = params.get("location");
-  if (!isOneOf(location, Object.values(PrayerLocation))) return null;
+  if (!isKnownLocation(location)) return null;
   return {
     ...getDefaultSettings(),
     // Straight to what the link shows, without the "your clock is not this
@@ -41,7 +42,8 @@ export function setupFromLink(search: string): AppSettings | null {
 export function settingsFromLink(params: URLSearchParams): Partial<AppSettings> {
   const settings: Partial<AppSettings> = {};
   const location = params.get("location");
-  if (isOneOf(location, Object.values(PrayerLocation))) settings.location = location;
+  // A timetable's name, or an authority's place as `<authority>:<key>`.
+  if (isKnownLocation(location)) settings.location = location;
   const theme = params.get("theme");
   if (isOneOf(theme, THEMES)) settings.theme = theme;
   const asrMethod = params.get("asrMethod");

@@ -1475,6 +1475,41 @@ location with no files.
   as for Belfast. Turkey is Hanafi; settings deliberately says nothing about
   madhab rather than label Diyanet's Asr "Shafi'i".
 
+### Authority places: "Nearest to me"
+
+Besides the three timetables, a location can be a place with its own local
+authority's times: `<authority>:<key>`, such as `saudi:74` (Jeddah) or
+`diyanet:9560` (Izmir). They come from `prayer-places`, vendored as
+`vendor/prayer-places-<version>.tgz` like adhanfork, built from the private
+repo at `~/dev/prayer-places` (MEL-429). It has 3,230 places of 18
+authorities: Turkey's Diyanet districts, Saudi Arabia's Umm al-Qura calendar,
+Egypt, Morocco, Algeria, Tunisia, Indonesia, Pakistan (Banuri), Iran, the
+Gulf states, Jordan and Palestine, Kazakhstan, the Maldives, Brunei, and
+Albania with Kosovo.
+
+- **Chosen by "Nearest to me"** in the location picker (`nearbyPlace.ts`):
+  the coarse location only, read when asked, and the nearest place within
+  100 km. Farther than that, the picker says how far the nearest is and keeps
+  what was chosen. The chosen place is listed in the picker while it is
+  chosen.
+- **Times are instants, not rows.** `AuthorityPrayerTimes` asks the library
+  for the day in the place's own zone; there are no `src/prayer_data` files
+  and no `PrayerDataRow`s, because east of UTC+5 Fajr falls on the UTC day
+  before and a row of UTC clock strings cannot say so.
+- **Exact where checked.** Each authority's method is in the library, and
+  each year's corrections are in its pack, so the times are its printed table
+  to the minute on the days the tables were read for (the library's
+  `tools/verify.ts`); other days are the method alone. Egypt has no
+  corrections: its survey authority does not allow its tables to be copied.
+- **One Asr** everywhere but London, so `supportsHanafiAsr` is false.
+- **Turkey's districts behave like Istanbul** (`isTurkish`): Diyanet's Hijri
+  calendar by default, and calculated month starts, no questions.
+- `PrayerLocation` is the three timetable names plus `` `${string}:${string}` ``.
+  Use `locationName`, `locationTimeZone` and `skyPlaceFor`, never a table
+  indexed by location. `isKnownLocation` checks a stored or linked one;
+  settings drop a place the installed library does not know.
+- Links can name one: `?location=saudi:74`.
+
 ### The vendored adhan-js: `adhanfork`
 
 The calculation library is `adhanfork`, not the npm `adhan` package. It is
@@ -1483,8 +1518,10 @@ The calculation library is `adhanfork`, not the npm `adhan` package. It is
 `develop` plus the London Unified method (`SolarModel.Noon`, per-day
 `fajrInterval`/`ishaInterval`, `methodDailyAdjustments`,
 `CalculationMethod.LondonUnified()`), Diyanet's method for Istanbul
-(`solarPositionHour`, `SolarEphemeris`, `CalculationMethod.Diyanet()`), and
-that repo's own build plumbing.
+(`solarPositionHour`, `SolarEphemeris`, `CalculationMethod.Diyanet()`), the
+settings other authorities' programs need (`authority-methods`: the iterated
+and first-guess sun models, rounding down and per prayer, and others, all off
+by default; prayer-places uses them), and that repo's own build plumbing.
 
 - **Never edit or rebuild the tarball here.** Builds come only from that
   repo's Sync workflow (`london-sync.yml`), which rebases onto upstream, runs

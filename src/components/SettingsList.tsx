@@ -23,7 +23,7 @@ import {
   openOutline,
   warningOutline,
 } from "ionicons/icons";
-import { PrayerLocation, locationNames } from "../lib/PrayerTimeData";
+import { PrayerLocation, locationName } from "../lib/PrayerTimeData";
 import supportsHanafiAsr, { AsrMethod } from "../lib/PrayerTimes";
 import { AppSettings } from "../lib/settings";
 import SkyDayBar from "./SkyDayBar";
@@ -47,6 +47,7 @@ import {
 import { useTodayHijri } from "../lib/useHijri";
 import CrescentIcon from "./CrescentIcon";
 import LocationSelector from "./LocationSelector";
+import { authoritySourceNote } from "../lib/authoritySource";
 import { Capacitor } from "@capacitor/core";
 import { App as CapacitorApp } from "@capacitor/app";
 import { LocalNotifications } from "@capacitor/local-notifications";
@@ -211,6 +212,15 @@ const SettingsList: React.FC<Props> = ({
           onChange={onLocationChange}
         />
       </IonItem>
+      {authoritySourceNote(settings.location) !== null && (
+        <IonItem lines="none" className="settings-list__note-item">
+          <IonLabel className="ion-text-wrap">
+            <p className="settings-list__note" data-testid="location-source">
+              {authoritySourceNote(settings.location)}
+            </p>
+          </IonLabel>
+        </IonItem>
+      )}
       {settings.location !== null && supportsHanafiAsr(settings.location) && (
         <IonItem>
           <IonIcon icon={sunny} slot="start" />
@@ -251,7 +261,7 @@ const SettingsList: React.FC<Props> = ({
               }
             >
               <IonSelectOption value={false}>
-                {locationNames[settings.location]} time
+                {locationName(settings.location)} time
               </IonSelectOption>
               <IonSelectOption value={true}>My clock</IonSelectOption>
             </IonSelect>

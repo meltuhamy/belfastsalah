@@ -1,5 +1,6 @@
 import { Preferences } from "@capacitor/preferences";
 import { AsrMethod, PrayerLocation } from "./PrayerTimes";
+import { isKnownLocation } from "./PrayerTimeData";
 import { Theme } from "./theme";
 import { TimeFormat } from "./timeFormat";
 import { HijriCalendar, HijriDates, HijriDayStart } from "./hijri";
@@ -154,6 +155,9 @@ export function migrateSettings(stored: unknown): AppSettings {
   return {
     ...defaults,
     ...rest,
+    // A place a later version knew and this one does not is no place at all:
+    // setup asks again rather than failing to find its times.
+    location: isKnownLocation(rest.location) ? rest.location : null,
     ...(theme === null ? {} : { theme }),
     sunSize: sanitizeSunSize(rest.sunSize),
     reminders: migrateReminders(reminders, { notifyMinutes, notifySound, fajrSound }),

@@ -15,7 +15,7 @@ import supportsHanafiAsr, {
   PrayerLocation,
   prayerToString,
 } from "../lib/PrayerTimes";
-import { locationNames, timetableZoneFor } from "../lib/PrayerTimeData";
+import { locationName, timetableZoneFor } from "../lib/PrayerTimeData";
 import { SettingsOverride, useSettings } from "../lib/useSettings";
 import { getDefaultSettings } from "../lib/settings";
 import { THEMES, Theme, themeLabels } from "../lib/theme";
@@ -354,7 +354,7 @@ const DayCardPreviewPage: React.FC = () => {
               </span>
               <span className="DayCardPreview__date">
                 {part("weekday")} {part("day")} {part("month")} {part("year")} ·{" "}
-                {locationNames[location]}
+                {locationName(location)}
               </span>
             </div>
 
@@ -441,7 +441,7 @@ const DayCardPreviewPage: React.FC = () => {
                     remember("location", l);
                   }}
                 >
-                  {locationNames[l]}
+                  {locationName(l)}
                 </button>
               ))}
             </fieldset>

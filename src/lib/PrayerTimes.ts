@@ -1,11 +1,14 @@
 import { getDaysInMonth } from "date-fns";
+import { createPrayerPlaces } from "prayer-places";
+import { loadBundledPack } from "prayer-places/bundled";
 import {
+  authorityPlace,
   getDay,
   PrayerData,
   PrayerLocation,
-  locationTimeZones
+  locationTimeZone
 } from "./PrayerTimeData";
-import { middayOn, shiftZonedDay } from "./timeZone";
+import { getZonedDateParts, middayOn, shiftZonedDay } from "./timeZone";
 
 // Re-exported so callers can keep importing it from either module. It used to
 // be declared separately in both, which made two nominally distinct types.
@@ -36,6 +39,14 @@ export class PrayerTime {
   constructor(prayer: PrayerData, year: number) {
     this.prayer = prayer.prayer;
     this.time = prayer.toDate(year);
+  }
+
+  /** A time that is already an instant: an authority place's, from prayer-places. */
+  static at(prayer: Prayer, time: Date): PrayerTime {
+    const t = Object.create(PrayerTime.prototype) as PrayerTime;
+    t.prayer = prayer;
+    t.time = time;
+    return t;
   }
 }
 export type PrayerDayTimes = [
@@ -117,7 +128,7 @@ export class PrayerTimes {
 export class LondonPrayerTimes extends PrayerTimes {
   constructor(asrMethod: AsrMethod) {
     super({
-      timeZone: locationTimeZones[PrayerLocation.London],
+      timeZone: locationTimeZone(PrayerLocation.London),
       async getDay(date: Date) {
         // The year comes back from the lookup because it is the year in the
         // timetable's zone, which is not always the device's year.
@@ -135,7 +146,7 @@ export class LondonPrayerTimes extends PrayerTimes {
 export class BelfastPrayerTimes extends PrayerTimes {
   constructor() {
     super({
-      timeZone: locationTimeZones[PrayerLocation.Belfast],
+      timeZone: locationTimeZone(PrayerLocation.Belfast),
       async getDay(date: Date) {
         const { prayers, year } = await getDay(
           date,
@@ -153,7 +164,7 @@ export class BelfastPrayerTimes extends PrayerTimes {
 export class IstanbulPrayerTimes extends PrayerTimes {
   constructor() {
     super({
-      timeZone: locationTimeZones[PrayerLocation.Istanbul],
+      timeZone: locationTimeZone(PrayerLocation.Istanbul),
       async getDay(date: Date) {
         const { prayers, year } = await getDay(
           date,
@@ -164,6 +175,46 @@ export class IstanbulPrayerTimes extends PrayerTimes {
       }
     });
   }
+}
+
+// The packs ship inside the app, each its own chunk, loaded the first time a
+// place of that authority is shown.
+const prayerPlaces = createPrayerPlaces({ loadPack: loadBundledPack });
+
+/**
+ * A local authority's own times for one of its places: the nearest supported
+ * place to the reader (prayer-places). The authority's method at its own
+ * point, plus that year's corrections where its published table has been
+ * checked, so the minutes are the ones the authority prints. Instants, not a
+ * table's clock strings: east of UTC+5 Fajr falls on the UTC day before.
+ * Each authority publishes one Asr, so there is no asr switch.
+ */
+export class AuthorityPrayerTimes extends PrayerTimes {
+  constructor(placeId: string) {
+    const place = authorityPlace(placeId);
+    if (!place) throw new Error(`Unknown place ${placeId}`);
+    super({
+      timeZone: place.timeZone,
+      async getDay(date: Date) {
+        const { year, month, day } = getZonedDateParts(date, place.timeZone);
+        const iso = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+        const { times } = await prayerPlaces.timesFor(place, iso);
+        return [times.fajr, times.sunrise, times.dhuhr, times.asr, times.maghrib, times.isha].map((t, i) =>
+          PrayerTime.at(i as Prayer, t)
+        ) as PrayerDayTimes;
+      }
+    });
+  }
+}
+
+/** Where a place's times come from, for settings to name: its authority and whether they are its printed table. */
+export async function authoritySourceFor(placeId: string, date: Date) {
+  const place = authorityPlace(placeId);
+  if (!place) return null;
+  const { year, month, day } = getZonedDateParts(date, place.timeZone);
+  const iso = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+  const { status, source } = await prayerPlaces.timesFor(place, iso);
+  return { status, ...source };
 }
 
 /**
@@ -182,6 +233,8 @@ export function createPrayerTimes(
       return new BelfastPrayerTimes();
     case PrayerLocation.Istanbul:
       return new IstanbulPrayerTimes();
+    default:
+      return new AuthorityPrayerTimes(location);
   }
 }
 
@@ -203,11 +256,7 @@ export function prayerToString(prayer: Prayer): string {
 }
 
 export default function supportsHanafiAsr(location: PrayerLocation): boolean {
-  switch (location) {
-    case PrayerLocation.Belfast:
-    case PrayerLocation.Istanbul:
-      return false;
-    case PrayerLocation.London:
-      return true;
-  }
+  // London's timetable alone prints both. Belfast's, Istanbul's and every
+  // authority's place print one.
+  return location === PrayerLocation.London;
 }

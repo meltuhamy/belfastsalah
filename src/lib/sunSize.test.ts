@@ -11,7 +11,7 @@ import {
 } from "./sunSize";
 import {
   SKY_LOOK,
-  SKY_PLACES,
+  skyPlaceFor,
   SkyTimes,
   discElFor,
   discShowing,
@@ -112,14 +112,14 @@ describe("Sea's disc at another size", () => {
 
   const showing = (at: number, day: SkyTimes, scale: number) => {
     const radius = sunRadiusFor(scale);
-    const sun = shownSun(at, day, SKY_PLACES[PrayerLocation.London]);
+    const sun = shownSun(at, day, skyPlaceFor(PrayerLocation.London));
     return discShowing(discElFor(at, day, sun.el, radius), radius);
   };
 
   it("is where it always was at the usual size", async () => {
     const day = await londonTimes("2026-02-15");
     for (const at of [day.shuruq + 30 * MINUTE, day.duhr, day.maghrib - 5 * MINUTE]) {
-      const sun = shownSun(at, day, SKY_PLACES[PrayerLocation.London]);
+      const sun = shownSun(at, day, skyPlaceFor(PrayerLocation.London));
       expect(discElFor(at, day, sun.el, SKY_LOOK.sunRadius)).toBeCloseTo(sun.discEl, 9);
     }
   });
@@ -158,7 +158,7 @@ describe("the sunset before Maghrib (sunSink.ts)", () => {
 
   const showing = (at: number, day: SkyTimes, scale: number, sink: SunSink) => {
     const radius = sunRadiusFor(scale);
-    const sun = shownSun(at, day, SKY_PLACES[PrayerLocation.London]);
+    const sun = shownSun(at, day, skyPlaceFor(PrayerLocation.London));
     return discShowing(discElFor(at, day, sun.el, radius, sink), radius);
   };
 
@@ -193,7 +193,7 @@ describe("the sunset before Maghrib (sunSink.ts)", () => {
         let last = Infinity;
         // From a little after Duhr, which is a little after the sun is highest.
         for (let at = day.duhr + 10 * 60 * SECOND; at <= day.maghrib; at += 10 * SECOND) {
-          const sun = shownSun(at, day, SKY_PLACES[PrayerLocation.London]);
+          const sun = shownSun(at, day, skyPlaceFor(PrayerLocation.London));
           const el = discElFor(at, day, sun.el, sunRadiusFor(scale), { seconds: 300, ease: "linger" });
           expect(el).toBeLessThanOrEqual(last + 1e-9);
           last = el;
@@ -233,7 +233,7 @@ describe("the sunset before Maghrib (sunSink.ts)", () => {
       for (const scale of [1, 3, 4]) {
         let last = -Infinity;
         for (let at = day.shuruq; at <= day.duhr - 15 * 60 * SECOND; at += 10 * SECOND) {
-          const sun = shownSun(at, day, SKY_PLACES[PrayerLocation.London]);
+          const sun = shownSun(at, day, skyPlaceFor(PrayerLocation.London));
           const el = discElFor(at, day, sun.el, sunRadiusFor(scale), { seconds: 300, ease: "plunge" });
           expect(el).toBeGreaterThanOrEqual(last - 1e-9);
           last = el;

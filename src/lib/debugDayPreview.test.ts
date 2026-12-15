@@ -182,7 +182,7 @@ describe("the deep link and debug mode", () => {
     await setDebugMode(true);
     const settings = {
       ...getDefaultSettings(),
-      location: PrayerLocation.Belfast,
+      location: PrayerLocation.Belfast as PrayerLocation,
     };
     const applied = await handleDebugAtUrl(LINK, {
       current: {
