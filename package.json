@@ -32,7 +32,7 @@
     "date-fns": "^4.4.0",
     "ionicons": "^8.1.0",
     "motion": "^14.12.0",
-    "prayer-places": "file:vendor/prayer-places-0.1.0.tgz",
+    "prayer-places": "file:vendor/prayer-places-4.4.6-fork.2.tgz",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-router": "^5.3.4",
