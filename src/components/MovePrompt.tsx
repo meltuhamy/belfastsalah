@@ -4,7 +4,7 @@ import { useSettings } from "../lib/useSettings";
 import { locateNearestPlace } from "../lib/nearbyPlace";
 import { PrayerLocation } from "../lib/PrayerTimes";
 import { foundAt, homeOf, placeName, placeSettings, savedPlaces, shouldOfferMove } from "../lib/places";
-import { asrLabel, methodLabel } from "../lib/placeLabels";
+import { asrShown, methodLabel } from "../lib/placeLabels";
 import { AppSettings } from "../lib/settings";
 import "./PlacesUI.css";
 import "./MovePrompt.css";
@@ -66,7 +66,8 @@ const MovePrompt: React.FC = () => {
   const place = placeSettings(settings, found);
   const { name, official } = methodLabel(found, place.method);
   const saved = savedPlaces(settings).some((p) => p.location === found);
-  const methodLine = `${name}${official ? " (official)" : ""}, ${asrLabel(place.asrMethod)}${saved ? ", from your places." : "."}`;
+  const asr = asrShown(found, place.method, place.asrMethod);
+  const methodLine = `${name}${official ? " (official)" : ""}${asr ? `, ${asr}` : ""}${saved ? ", from your places." : "."}`;
 
   const keep = () => {
     const now = latest.current;

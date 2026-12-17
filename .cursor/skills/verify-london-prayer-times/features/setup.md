@@ -8,7 +8,7 @@ Shown whenever `CapacitorStorage.settings` is missing. The same list as Settings
 - Groups, in order: Prayer time settings, Notifications, Appearance, About.
 - Location defaults to `london` on `[data-testid=location-select]`. The options are London and Belfast.
 - Tapping the location row, including its trailing edge away from the control, opens an `ion-alert`. Choosing Belfast and pressing **Choose** sets the select's value to `belfast`. Switching back to London sets `london`.
-- **Use Hanafi Asr** is visible for London and absent for Belfast. Belfast's timetable has no second asr column.
+- **Use later Asr** is visible for London and absent for Belfast. Belfast's timetable has no second asr column.
 - Theme defaults to Match device (`system`) on `[data-testid=theme-select]`. Changing it repaints immediately, before **Done**, via the setup screen's theme preview. The class on `<html>` is `ion-palette-dark` when the effective theme is dark.
 - The privacy policy row (`[data-testid=privacy-policy-link]`) is visible, contains "Privacy policy" and "No data leaves your device", and its `href` is `https://meltuhamy.com/privacy-policy/` with `target="_blank"`.
 

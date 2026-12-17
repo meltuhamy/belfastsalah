@@ -1,4 +1,4 @@
-import { AsrMethod, PrayerLocation } from "./PrayerTimes";
+import { AsrMethod, PrayerLocation, asrAdjusted, defaultAsr } from "./PrayerTimes";
 import { MethodId, methodName } from "./calculationMethods";
 import { authorityPlace, locationName } from "./PrayerTimeData";
 
@@ -18,7 +18,19 @@ export function placeLabel(location: PrayerLocation): string {
 }
 
 export function asrLabel(asrMethod: AsrMethod): string {
-  return asrMethod === AsrMethod.Hanafi ? "Hanafi Asr" : "Standard Asr";
+  return asrMethod === AsrMethod.Later ? "Later Asr" : "Earlier Asr";
+}
+
+/**
+ * The Asr as a place's rows show it (MEL-429), or null to show none. Official
+ * times say nothing while the Asr is the one they start with; any other is
+ * named, and called adjusted where it is worked out from the printed one.
+ * A calculation method always names its Asr.
+ */
+export function asrShown(location: PrayerLocation, method: MethodId | undefined, asrMethod: AsrMethod): string | null {
+  if ((method ?? "official") !== "official") return asrLabel(asrMethod);
+  if (asrMethod === defaultAsr(location)) return null;
+  return asrAdjusted(location, method, asrMethod) ? `${asrLabel(asrMethod)}, adjusted` : asrLabel(asrMethod);
 }
 
 /** The method's name, and whether it is the place's official one. */

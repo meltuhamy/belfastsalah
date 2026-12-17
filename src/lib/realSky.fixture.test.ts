@@ -51,7 +51,7 @@ const round = (x: number) => Math.round(x * 1e6) / 1e6;
 describe("real sky fixtures", () => {
   for (const [file, location, date] of FIXTURES) {
     it(`${file} is what realSky.ts says`, async () => {
-      const times = createPrayerTimes(location, AsrMethod.Shafi);
+      const times = createPrayerTimes(location, AsrMethod.Earlier);
       const zone = timetableZoneFor(location);
       const midday = new Date(`${date}T12:00:00Z`);
       const [y, t, n] = await Promise.all([

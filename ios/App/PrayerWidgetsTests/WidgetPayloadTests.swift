@@ -27,7 +27,7 @@ class WidgetPayloadTests: XCTestCase {
 
     func testFollowsTheAsrMethodAndTheLocation() {
         XCTAssertNotEqual(
-            Fixture.payload("london-hanafi-2026-01-15").days[0].prayers[3].time,
+            Fixture.payload("london-later-2026-01-15").days[0].prayers[3].time,
             Fixture.times[3]
         )
         XCTAssertEqual(Fixture.payload("belfast-2026-01-15").locationLabel, "Belfast")

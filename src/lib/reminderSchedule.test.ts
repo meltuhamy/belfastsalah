@@ -101,7 +101,7 @@ describe("planReminders", () => {
 // Against the real timetable rather than a synthetic one. GMT dates, so the
 // times are london-2026.json's own strings.
 describe("planReminders on the London timetable", () => {
-  const london = new LondonPrayerTimes(AsrMethod.Shafi);
+  const london = new LondonPrayerTimes(AsrMethod.Earlier);
   const getNext = (from: Date) => london.getNext(from);
 
   it("Should run from the day's next reminder to a month out on Android", async () => {
@@ -244,7 +244,7 @@ describe("planReminders on the London timetable", () => {
 });
 
 describe("planReminders with each prayer's own reminder", () => {
-  const london = new LondonPrayerTimes(AsrMethod.Shafi);
+  const london = new LondonPrayerTimes(AsrMethod.Earlier);
   const getNext = (from: Date) => london.getNext(from);
 
   it("Should remind after a prayer that has just passed", async () => {

@@ -1,0 +1,48 @@
+.AsrSwitch__header {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-top: 20px;
+  padding-bottom: 4px;
+}
+
+.AsrSwitch__info {
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: none;
+  color: var(--pl-sub) !important;
+}
+
+.AsrSwitch__pill {
+  display: flex;
+  margin: 0 16px;
+  border: 1px solid var(--pl-blue);
+  border-radius: 22px;
+  overflow: hidden;
+}
+
+.AsrSwitch__pill button {
+  flex: 1;
+  min-height: 44px;
+  border: 0;
+  background: var(--pl-bg);
+  color: var(--pl-text) !important;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.AsrSwitch__pill button.AsrSwitch--on {
+  background: var(--pl-blue);
+  color: #fff !important;
+}
+
+.AsrSwitch__note {
+  margin: 10px 16px 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--pl-sub);
+}

@@ -9,7 +9,7 @@ import {
   locationTimeZone
 } from "./PrayerTimeData";
 import { getZonedDateParts, middayOn, shiftZonedDay } from "./timeZone";
-import { CalculatedMethodId, MethodId, calculateDay, hanafiAsrDelay } from "./calculationMethods";
+import { CalculatedMethodId, MethodId, calculateDay, laterAsrDelay } from "./calculationMethods";
 
 // Re-exported so callers can keep importing it from either module. It used to
 // be declared separately in both, which made two nominally distinct types.
@@ -25,8 +25,8 @@ export enum Prayer {
 }
 
 export enum AsrMethod {
-  Shafi = "shafi",
-  Hanafi = "hanafi"
+  Earlier = "earlier",
+  Later = "later"
 }
 
 export type PrayerDay = Array<Prayer>;
@@ -152,7 +152,7 @@ export class BelfastPrayerTimes extends PrayerTimes {
         const { prayers, year } = await getDay(
           date,
           PrayerLocation.Belfast,
-          AsrMethod.Shafi
+          AsrMethod.Earlier
         );
         return prayers.map(p => new PrayerTime(p, year)) as PrayerDayTimes;
       }
@@ -170,7 +170,7 @@ export class IstanbulPrayerTimes extends PrayerTimes {
         const { prayers, year } = await getDay(
           date,
           PrayerLocation.Istanbul,
-          AsrMethod.Shafi
+          AsrMethod.Earlier
         );
         return prayers.map(p => new PrayerTime(p, year)) as PrayerDayTimes;
       }
@@ -228,7 +228,7 @@ export class CalculatedPrayerTimes extends PrayerTimes {
     super({
       timeZone: locationTimeZone(location),
       async getDay(date: Date) {
-        return calculateDay(location, method, asrMethod === AsrMethod.Hanafi, date).map((t, i) =>
+        return calculateDay(location, method, asrMethod === AsrMethod.Later, date).map((t, i) =>
           PrayerTime.at(i as Prayer, t)
         ) as PrayerDayTimes;
       }
@@ -251,16 +251,21 @@ export function createPrayerTimes(
     return new CalculatedPrayerTimes(location, method, asrMethod);
   }
   const official = officialPrayerTimes(location, asrMethod);
-  // London's timetable prints Hanafi Asr. Everywhere else prints the first
-  // Asr only: Hanafi is that, moved by how much later the shadow reaches
-  // twice the length that day, so the rest stays as the authority prints it.
-  if (asrMethod === AsrMethod.Hanafi && location !== PrayerLocation.London) {
+  const printed = printedAsr(location);
+  // London's timetable prints both Asrs. Everywhere else prints one: the
+  // other is that one, moved by how far apart the two shadows are that day,
+  // so the rest stays exactly as the authority prints it.
+  if (printed !== "both" && asrMethod !== printed) {
+    const sign = asrMethod === AsrMethod.Later ? 1 : -1;
     return new PrayerTimes({
       timeZone: locationTimeZone(location),
       async getDay(date: Date) {
         const day = [...(await official.getDay(date))] as PrayerDayTimes;
         const asr = day[Prayer.Asr];
-        day[Prayer.Asr] = PrayerTime.at(Prayer.Asr, new Date(asr.time.getTime() + hanafiAsrDelay(location, asr.time)));
+        day[Prayer.Asr] = PrayerTime.at(
+          Prayer.Asr,
+          new Date(asr.time.getTime() + sign * laterAsrDelay(location, asr.time))
+        );
         return day;
       }
     });
@@ -298,15 +303,33 @@ export function prayerToString(prayer: Prayer): string {
   }
 }
 
+// The authorities whose tables print the later Asr (two shadow lengths), as
+// prayer-places reproduces them (printedAsr.test.ts checks every authority).
+// The rest print the earlier, as do Belfast's and Diyanet's Istanbul tables.
+const LATER_ASR_AUTHORITIES: ReadonlySet<string> = new Set(["banuri", "kazakhstan"]);
+
 /**
- * Whether a place can show Hanafi Asr: every place can (MEL-429). London's
- * timetable prints it; elsewhere it is the printed Asr moved by the day's
- * difference (createPrayerTimes), and a calculation method gives either.
- * Kept as a function so callers say what they rely on.
+ * Which Asr a place's official times print (MEL-429): London's timetable
+ * prints both; every other authority prints one. The other is calculated
+ * from it (createPrayerTimes).
  */
-export default function supportsHanafiAsr(
-  _location?: PrayerLocation,
-  _method: MethodId = "official"
-): boolean {
-  return true;
+export function printedAsr(location: PrayerLocation): AsrMethod | "both" {
+  if (location === PrayerLocation.London) return "both";
+  const place = authorityPlace(location);
+  return place && LATER_ASR_AUTHORITIES.has(place.authority) ? AsrMethod.Later : AsrMethod.Earlier;
+}
+
+/** The Asr a place starts with: the one its official times print, London's earlier. */
+export function defaultAsr(location: PrayerLocation): AsrMethod {
+  const printed = printedAsr(location);
+  return printed === "both" ? AsrMethod.Earlier : printed;
+}
+
+/**
+ * Whether the Asr shown is not the authority's own: official times, a place
+ * that prints one Asr, and the other chosen. Calculated methods give either.
+ */
+export function asrAdjusted(location: PrayerLocation, method: MethodId | undefined, asrMethod: AsrMethod): boolean {
+  const printed = printedAsr(location);
+  return (method ?? "official") === "official" && printed !== "both" && asrMethod !== printed;
 }

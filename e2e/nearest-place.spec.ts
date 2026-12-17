@@ -56,7 +56,7 @@ test.describe("in Jeddah", () => {
     await openSettings(page);
     await useCurrentLocation(page);
     await expect(page.getByTestId("place-row-current")).toContainText(
-      "Current location · JeddahUmm al-Qura calendar (Saudi Arabia)OfficialStandard Asr"
+      "Current location · JeddahUmm al-Qura calendar (Saudi Arabia)Official"
     );
     await backToSettings(page);
     await expect(homeName(page)).toHaveText("Current location · Jeddah");

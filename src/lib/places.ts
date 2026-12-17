@@ -1,6 +1,6 @@
 import { AppSettings, SavedPlace } from "./settings";
 import { PrayerLocation, authorityPlace, locationName } from "./PrayerTimeData";
-import supportsHanafiAsr, { AsrMethod } from "./PrayerTimes";
+import { AsrMethod, defaultAsr } from "./PrayerTimes";
 import { MethodId } from "./calculationMethods";
 
 /**
@@ -41,22 +41,17 @@ export function savedPlaces(settings: AppSettings): Array<SavedPlace> {
   return places;
 }
 
-/** Hanafi only where the method gives it; Standard everywhere else. */
+/** A place with its method filled in. Every place offers both Asrs (MEL-429). */
 function withValidAsr(place: SavedPlace): SavedPlace {
-  const method = place.method ?? "official";
-  return {
-    location: place.location,
-    method,
-    asrMethod: supportsHanafiAsr(place.location, method) ? place.asrMethod : AsrMethod.Shafi,
-  };
+  return { location: place.location, method: place.method ?? "official", asrMethod: place.asrMethod };
 }
 
-/** The settings a place has: its own if added, else its official times with Standard Asr. */
+/** The settings a place has: its own if added, else its official times and the Asr they print. */
 export function placeSettings(settings: AppSettings, location: PrayerLocation): SavedPlace {
   return (
     savedPlaces(settings).find((p) => p.location === location) ?? {
       location,
-      asrMethod: AsrMethod.Shafi,
+      asrMethod: defaultAsr(location),
       method: "official",
     }
   );
@@ -109,7 +104,7 @@ export function addPlace(settings: AppSettings, location: PrayerLocation): AppSe
   if (places.some((p) => p.location === location)) return resolveHome({ ...settings, places });
   return resolveHome({
     ...settings,
-    places: [...places, { location, asrMethod: AsrMethod.Shafi, method: "official" }],
+    places: [...places, { location, asrMethod: defaultAsr(location), method: "official" }],
   });
 }
 

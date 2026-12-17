@@ -24,34 +24,6 @@
   flex: 1;
 }
 
-.PlaceMethodPage__asr-header {
-  padding-top: 20px;
-  padding-bottom: 8px;
-}
-
-.PlaceMethodPage__asr {
-  display: flex;
-  margin: 0 16px;
-  border: 1px solid var(--pl-blue);
-  border-radius: 22px;
-  overflow: hidden;
-}
-
-.PlaceMethodPage__asr button {
-  flex: 1;
-  min-height: 44px;
-  border: 0;
-  background: var(--pl-bg);
-  color: var(--pl-text);
-  font-size: 15px;
-  font-weight: 600;
-}
-
-.PlaceMethodPage__asr button.PlaceMethodPage__asr--on {
-  background: var(--pl-blue);
-  color: #fff;
-}
-
 .PlaceMethodPage__remove {
   display: block;
   margin: 24px 16px 32px;

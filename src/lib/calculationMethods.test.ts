@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AsrMethod, PrayerLocation, createPrayerTimes } from "./PrayerTimes";
-import { calculateDay, hanafiAsrDelay, methodName, officialSource } from "./calculationMethods";
+import { calculateDay, laterAsrDelay, methodName, officialSource } from "./calculationMethods";
 
 const JEDDAH = "saudi:74" as PrayerLocation;
 const at = (d: Date, zone: string) =>
@@ -16,20 +16,20 @@ describe("calculation methods", () => {
   it.each(["2026-03-10", "2026-05-10"])("calculates Umm al-Qura at Jeddah within two minutes of Saudi Arabia's own times on %s", async (iso) => {
     // 10 March 2026 is in Ramadan, when Isha is two hours after Maghrib.
     const day = new Date(`${iso}T12:00:00Z`);
-    const official = await createPrayerTimes(JEDDAH, AsrMethod.Shafi).getDay(day);
+    const official = await createPrayerTimes(JEDDAH, AsrMethod.Earlier).getDay(day);
     const calculated = calculateDay(JEDDAH, "ummalqura", false, day);
     official.forEach((time, i) => {
       expect(Math.abs(time.time.getTime() - calculated[i].getTime())).toBeLessThanOrEqual(2 * 60_000);
     });
   });
 
-  it("puts Hanafi Asr later, and only Asr moves", async () => {
+  it("puts later Asr later, and only Asr moves", async () => {
     const day = new Date("2026-06-21T12:00:00Z");
-    const shafi = await createPrayerTimes(PrayerLocation.London, AsrMethod.Shafi, "mwl").getDay(day);
-    const hanafi = await createPrayerTimes(PrayerLocation.London, AsrMethod.Hanafi, "mwl").getDay(day);
-    expect(hanafi[3].time.getTime() - shafi[3].time.getTime()).toBeGreaterThan(60 * 60_000);
-    expect(hanafi.map((t) => t.time)).toEqual(
-      shafi.map((t, i) => (i === 3 ? hanafi[3].time : t.time))
+    const earlier = await createPrayerTimes(PrayerLocation.London, AsrMethod.Earlier, "mwl").getDay(day);
+    const later = await createPrayerTimes(PrayerLocation.London, AsrMethod.Later, "mwl").getDay(day);
+    expect(later[3].time.getTime() - earlier[3].time.getTime()).toBeGreaterThan(60 * 60_000);
+    expect(later.map((t) => t.time)).toEqual(
+      earlier.map((t, i) => (i === 3 ? later[3].time : t.time))
     );
   });
 
@@ -42,26 +42,40 @@ describe("calculation methods", () => {
   });
 });
 
-describe("Hanafi Asr for official times that print one Asr", () => {
+describe("later Asr for official times that print one Asr", () => {
   it.each(["2026-01-15", "2026-04-15", "2026-07-15", "2026-10-15"])(
-    "moves London's first Asr to within two minutes of its printed Hanafi Asr on %s",
+    "moves London's first Asr to within two minutes of its printed later Asr on %s",
     async (iso) => {
       // London prints both, so it checks the rule used everywhere else.
       const day = new Date(`${iso}T12:00:00Z`);
-      const printed = await createPrayerTimes(PrayerLocation.London, AsrMethod.Hanafi).getDay(day);
-      const first = await createPrayerTimes(PrayerLocation.London, AsrMethod.Shafi).getDay(day);
-      const moved = first[3].time.getTime() + hanafiAsrDelay(PrayerLocation.London, first[3].time);
+      const printed = await createPrayerTimes(PrayerLocation.London, AsrMethod.Later).getDay(day);
+      const first = await createPrayerTimes(PrayerLocation.London, AsrMethod.Earlier).getDay(day);
+      const moved = first[3].time.getTime() + laterAsrDelay(PrayerLocation.London, first[3].time);
       expect(Math.abs(moved - printed[3].time.getTime())).toBeLessThanOrEqual(2 * 60_000);
     }
   );
 
   it("moves only Asr for Istanbul", async () => {
     const day = new Date("2026-03-10T12:00:00Z");
-    const shafi = await createPrayerTimes(PrayerLocation.Istanbul, AsrMethod.Shafi).getDay(day);
-    const hanafi = await createPrayerTimes(PrayerLocation.Istanbul, AsrMethod.Hanafi).getDay(day);
-    const delay = hanafi[3].time.getTime() - shafi[3].time.getTime();
+    const earlier = await createPrayerTimes(PrayerLocation.Istanbul, AsrMethod.Earlier).getDay(day);
+    const later = await createPrayerTimes(PrayerLocation.Istanbul, AsrMethod.Later).getDay(day);
+    const delay = later[3].time.getTime() - earlier[3].time.getTime();
     expect(delay).toBeGreaterThan(30 * 60_000);
     expect(delay).toBeLessThan(80 * 60_000);
-    expect(hanafi.filter((_, i) => i !== 3).map((t) => t.time)).toEqual(shafi.filter((_, i) => i !== 3).map((t) => t.time));
+    expect(later.filter((_, i) => i !== 3).map((t) => t.time)).toEqual(earlier.filter((_, i) => i !== 3).map((t) => t.time));
+  });
+});
+
+describe("the earlier Asr for official times that print the later", () => {
+  it("moves Almaty's printed later Asr back, and nothing else", async () => {
+    // Kazakhstan's tables print the later Asr (MEL-429).
+    const almaty = "kazakhstan:72" as PrayerLocation;
+    const day = new Date("2026-03-10T06:00:00Z");
+    const later = await createPrayerTimes(almaty, AsrMethod.Later).getDay(day);
+    const earlier = await createPrayerTimes(almaty, AsrMethod.Earlier).getDay(day);
+    const gap = later[3].time.getTime() - earlier[3].time.getTime();
+    expect(gap).toBe(laterAsrDelay(almaty, later[3].time));
+    expect(gap).toBeGreaterThan(30 * 60_000);
+    expect(earlier.filter((_, i) => i !== 3).map((t) => t.time)).toEqual(later.filter((_, i) => i !== 3).map((t) => t.time));
   });
 });

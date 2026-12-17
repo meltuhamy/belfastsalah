@@ -20,6 +20,7 @@ import { isKnownLocation } from "../lib/PrayerTimeData";
 import { CALCULATED_METHODS, MethodId, methodDetail, officialSource } from "../lib/calculationMethods";
 import { homeOf, placeSettings, removePlace, savedPlaces, setPlaceSettings } from "../lib/places";
 import { placeName } from "../lib/placeLabels";
+import AsrSwitch from "../components/AsrSwitch";
 import "../components/PlacesUI.css";
 import "./PlaceMethodPage.css";
 
@@ -113,29 +114,12 @@ const PlaceMethodPage: React.FC = () => {
               />
             ))}
           </div>
-          <div className="pl-header PlaceMethodPage__asr-header">Asr</div>
-          <div
-            role="radiogroup"
-            aria-label="Asr"
-            className="PlaceMethodPage__asr"
-            data-testid="asr-switch"
-            data-value={place.asrMethod}
-          >
-            {([AsrMethod.Shafi, AsrMethod.Hanafi] as const).map((asr) => (
-              <button
-                key={asr}
-                type="button"
-                role="radio"
-                aria-checked={place.asrMethod === asr}
-                className={place.asrMethod === asr ? "PlaceMethodPage__asr--on" : undefined}
-                data-testid={asr === AsrMethod.Shafi ? "asr-standard" : "asr-hanafi"}
-                onClick={() => void change({ asrMethod: asr })}
-              >
-                {asr === AsrMethod.Shafi ? "Standard" : "Hanafi"}
-              </button>
-            ))}
-          </div>
-          <p className="PlaceMethodPage__note">Hanafi puts Asr later: when a shadow is twice an object's length.</p>
+          <AsrSwitch
+            location={location}
+            method={method}
+            asrMethod={place.asrMethod}
+            onChange={(asrMethod) => void change({ asrMethod })}
+          />
           {canRemove && (
             <button
               type="button"

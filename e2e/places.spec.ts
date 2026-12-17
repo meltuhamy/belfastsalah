@@ -25,7 +25,7 @@ const NOON_IN_JEDDAH = "2026-03-01T09:00:00Z";
 // The Umm al-Qura calendar's published table for Jeddah, 1 March 2026.
 const JEDDAH = { Fajr: "05:28", Shuruq: "06:44", Duhr: "12:36", Asr: "15:58", Maghrib: "18:28", Isha: "20:28" };
 
-// london-2026.json, 1 March (Standard Asr).
+// london-2026.json, 1 March (earlier Asr).
 const LONDON = { Fajr: "05:06", Shuruq: "06:43", Duhr: "12:18", Asr: "15:04", Maghrib: "17:44", Isha: "19:10" };
 
 /** London by the Muslim World League's angles at the timetable's point, worked out here with adhan itself. */
@@ -73,7 +73,7 @@ test("lists Current location and home, and says what home is in Settings", async
   await openSettings(page);
   await expect(page.locator(LOCATION_ROW)).toHaveAttribute("aria-label", "Location and method");
   await expect(page.getByTestId("home-name")).toHaveText("London, England");
-  await expect(page.getByTestId("home-method")).toHaveText("London Unified Prayer TimetableOfficialStandard Asr");
+  await expect(page.getByTestId("home-method")).toHaveText("London Unified Prayer TimetableOfficial");
 
   await openPlaces(page);
   await expect(radio(page, "current")).toHaveAttribute("aria-checked", "false");
@@ -85,7 +85,7 @@ test("adds a place without moving home, then makes it home", async ({ page }) =>
   await openSettings(page);
   await openPlaces(page);
   await addPlace(page, "jedd", "saudi:74");
-  await expect(page.getByTestId("place-row-saudi:74")).toContainText("Umm al-Qura calendar (Saudi Arabia)OfficialStandard Asr");
+  await expect(page.getByTestId("place-row-saudi:74")).toContainText("Umm al-Qura calendar (Saudi Arabia)Official");
   await expect(radio(page, "london")).toHaveAttribute("aria-checked", "true");
   await backToSettings(page);
   await goHome(page);
@@ -105,9 +105,9 @@ test("calculates a place's times with another method, for home and the month", a
   await openPlaceSettings(page, "london");
   await page.getByTestId("method-mwl").click();
   await backToPlaces(page);
-  await expect(page.getByTestId("place-row-london")).toContainText("Muslim World LeagueStandard Asr");
+  await expect(page.getByTestId("place-row-london")).toContainText("Muslim World LeagueEarlier Asr");
   await backToSettings(page);
-  await expect(page.getByTestId("home-method")).toHaveText("Muslim World LeagueStandard Asr");
+  await expect(page.getByTestId("home-method")).toHaveText("Muslim World LeagueEarlier Asr");
 
   const expected = londonByMwl();
   expect(expected.Fajr).not.toBe(LONDON.Fajr);
@@ -124,14 +124,30 @@ test("keeps each place's Asr through a change of method", async ({ page }) => {
   await addPlace(page, "jedd", "saudi:74");
   await openPlaceSettings(page, "saudi:74");
   await page.getByTestId("method-ummalqura").click();
-  await page.getByTestId("asr-hanafi").click();
+  await page.getByTestId("asr-later").click();
   await backToPlaces(page);
-  await expect(page.getByTestId("place-row-saudi:74")).toContainText("Umm al-QuraHanafi Asr");
-  // Back to the official times, keeping Hanafi: the printed Asr, moved.
+  await expect(page.getByTestId("place-row-saudi:74")).toContainText("Umm al-QuraLater Asr");
+  // Back to the official times, keeping Later: the printed Asr, moved.
   await openPlaceSettings(page, "saudi:74");
   await page.getByTestId("method-official").click();
   await backToPlaces(page);
-  await expect(page.getByTestId("place-row-saudi:74")).toContainText("OfficialHanafi Asr");
+  await expect(page.getByTestId("place-row-saudi:74")).toContainText("OfficialLater Asr, adjusted");
+});
+
+test("starts a place on the Asr its authority prints: Kazakhstan's later", async ({ page }) => {
+  await completeSetup(page);
+  await openSettings(page);
+  await openPlaces(page);
+  await addPlace(page, "almaty", "kazakhstan:72");
+  // Its own Asr: no Asr named on the row.
+  await expect(page.getByTestId("place-row-kazakhstan:72")).toContainText("Official");
+  await expect(page.getByTestId("place-row-kazakhstan:72")).not.toContainText("Asr");
+  await openPlaceSettings(page, "kazakhstan:72");
+  await expect(page.getByTestId("asr-switch")).toHaveAttribute("data-value", "later");
+  await expect(page.getByTestId("asr-note")).toContainText("print the later. The earlier is worked out from it.");
+  await page.getByTestId("asr-earlier").click();
+  await backToPlaces(page);
+  await expect(page.getByTestId("place-row-kazakhstan:72")).toContainText("OfficialEarlier Asr, adjusted");
 });
 
 test("removes a place, but never home", async ({ page }) => {

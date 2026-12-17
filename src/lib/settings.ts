@@ -104,7 +104,7 @@ export function getDefaultSettings(): AppSettings {
     // Five minutes before every prayer with the phone's own sound, as
     // reminders always were. An adhan is opt-in.
     reminders: defaultReminders(),
-    asrMethod: AsrMethod.Shafi,
+    asrMethod: AsrMethod.Earlier,
     // Sea (skyV2) is the default for a new install: the real sky on the day
     // card, and dark or light by the day's prayer times rather than the
     // device. Settings saved before it keep whatever theme they had, Sky

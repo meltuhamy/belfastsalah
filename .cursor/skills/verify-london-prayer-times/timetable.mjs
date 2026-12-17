@@ -1,10 +1,10 @@
 /**
  * Timetable rows, formatted the way the app prints them.
  *
- * The JSON stores UTC instants (month, day, fajr, shuruq, duhr, shafi asr,
- * hanafi asr, maghrib, isha). The screen prints those instants in
+ * The JSON stores UTC instants (month, day, fajr, shuruq, duhr, earlier asr,
+ * later asr, maghrib, isha). The screen prints those instants in
  * Europe/London: the JSON clock time in winter, an hour later during British
- * Summer Time. Shafi asr is the first asr column.
+ * Summer Time. Earlier asr is the first asr column.
  *
  * Belfast publishes one file (belfast-2019.json). The app serves that file for
  * any later year and applies its clock times to the calendar year being
@@ -137,7 +137,7 @@ function pack(row, instantYear, month, day, file) {
         formatLondon(instantYear, month, day, hhmm),
       ])
     ),
-    hanafiAsr: row[6] ? formatLondon(instantYear, month, day, row[6]) : null,
+    laterAsr: row[6] ? formatLondon(instantYear, month, day, row[6]) : null,
     ishaInstant: Date.UTC(
       instantYear,
       month - 1,

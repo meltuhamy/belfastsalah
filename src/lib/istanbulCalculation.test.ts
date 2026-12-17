@@ -8,7 +8,7 @@ import {
   PrayerLocation,
   createPrayerTimes
 } from "./PrayerTimes";
-import supportsHanafiAsr from "./PrayerTimes";
+import { printedAsr } from "./PrayerTimes";
 
 // Diyanet's own 2026 table for Istanbul (district 9541), as published on
 // namazvakitleri.diyanet.gov.tr: [year, month, day, İmsak, Güneş, Öğle,
@@ -30,7 +30,7 @@ describe("Istanbul calculation", () => {
     const misses: Array<string> = [];
     for (const [, month, day, ...times] of published) {
       const row = rows.find(r => r[0] === String(month) && r[1] === String(day))!;
-      // The rows are UTC, with the empty Hanafi column after Asr.
+      // The rows are UTC, with the empty Later column after Asr.
       const [fajr, sunrise, dhuhr, asr, asr2, maghrib, isha] = row.slice(2);
       expect(asr2).toBeNull();
       [fajr, sunrise, dhuhr, asr, maghrib, isha].forEach((time, i) => {
@@ -53,15 +53,15 @@ describe("Istanbul calculation", () => {
     ).not.toEqual(day2026.map(p => p.time.getUTCHours() * 60 + p.time.getUTCMinutes()));
   });
 
-  it("Should move Diyanet's Asr later, not crash, when Hanafi Asr is chosen", async () => {
-    // Diyanet prints the first Asr only; Hanafi is that, moved (MEL-429).
-    expect(supportsHanafiAsr(PrayerLocation.Istanbul)).toBe(true);
-    const hanafi = createPrayerTimes(PrayerLocation.Istanbul, AsrMethod.Hanafi);
+  it("Should move Diyanet's Asr later, not crash, when later Asr is chosen", async () => {
+    // Diyanet prints the first Asr only; Later is that, moved (MEL-429).
+    expect(printedAsr(PrayerLocation.Istanbul)).toBe(AsrMethod.Earlier);
+    const later = createPrayerTimes(PrayerLocation.Istanbul, AsrMethod.Later);
     // 15 January 2026 in the table: İkindi 15:45 in Istanbul, 12:45 UTC.
-    const day = await hanafi.getDay(new Date(Date.UTC(2026, 0, 15, 9)));
+    const day = await later.getDay(new Date(Date.UTC(2026, 0, 15, 9)));
     expect(day[Prayer.Asr].time.getTime()).toBeGreaterThan(Date.parse("2026-01-15T13:15:00.000Z"));
     await expect(
-      getPrayerData(PrayerLocation.Istanbul, AsrMethod.Shafi, 2026)
+      getPrayerData(PrayerLocation.Istanbul, AsrMethod.Earlier, 2026)
     ).resolves.toHaveLength(12);
   });
 

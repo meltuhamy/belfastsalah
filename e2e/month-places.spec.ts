@@ -10,7 +10,7 @@ import {
 } from "./support/app";
 
 // The month view's place chips (MEL-429). 15 January 2026; times read from
-// src/prayer_data: London's 2026 file (Shafi'i Asr) and Belfast's, which
+// src/prayer_data: London's 2026 file (Earlier'i Asr) and Belfast's, which
 // serves every year.
 const DAY = "2026-01-15T14:00:00Z";
 const LONDON_15 = ["15", "06:20", "07:57", "12:15", "14:02", "16:24", "18:01"];
@@ -21,7 +21,7 @@ async function addPlaces(page: Page, locations: Array<string>) {
   await page.evaluate((added) => {
     const key = "CapacitorStorage.settings";
     const settings = JSON.parse(localStorage.getItem(key)!);
-    settings.places = added.map((location) => ({ location, asrMethod: "shafi" }));
+    settings.places = added.map((location) => ({ location, asrMethod: "earlier" }));
     localStorage.setItem(key, JSON.stringify(settings));
   }, locations);
   await page.reload();

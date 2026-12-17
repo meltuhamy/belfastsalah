@@ -113,7 +113,7 @@ export function methodDetail(method: CalculatedMethodId): string {
 /** The method's settings at a point, with the Asr asked for. */
 export function calculationParameters(
   method: CalculatedMethodId,
-  hanafi: boolean,
+  later: boolean,
   point: Coordinates
 ): CalculationParameters {
   const params = CALCULATED_METHODS.find((m) => m.id === method)!.params();
@@ -122,7 +122,7 @@ export function calculationParameters(
     // usual ninety minutes; adhan's method leaves that out.
     params.ishaInterval = (date: Date) => (isRamadan(date) ? 120 : 90);
   }
-  params.madhab = hanafi ? Madhab.Hanafi : Madhab.Shafi;
+  params.madhab = later ? Madhab.Hanafi : Madhab.Shafi;
   // Far north, twilight can last all night in summer: the method's own
   // answer for that latitude rather than no Isha at all.
   params.highLatitudeRule = HighLatitudeRule.recommended(point);
@@ -136,23 +136,23 @@ export function calculationParameters(
 export function calculateDay(
   location: PrayerLocation,
   method: CalculatedMethodId,
-  hanafi: boolean,
+  later: boolean,
   date: Date
 ): [Date, Date, Date, Date, Date, Date] {
   const [latitude, longitude] = placePoint(location)!;
   const point = new Coordinates(latitude, longitude);
   const { year, month, day } = getZonedDateParts(date, locationTimeZone(location));
   // adhan reads the calendar day with the local getters: a day, not a moment.
-  const times = new AdhanTimes(point, new Date(year, month - 1, day), calculationParameters(method, hanafi, point));
+  const times = new AdhanTimes(point, new Date(year, month - 1, day), calculationParameters(method, later, point));
   return [times.fajr, times.sunrise, times.dhuhr, times.asr, times.maghrib, times.isha];
 }
 
 /**
- * How much later Hanafi Asr is than the first Asr, on a place's calendar day,
+ * How much later later Asr is than the first Asr, on a place's calendar day,
  * in milliseconds: for official times that print only the first (MEL-429).
  * Asr is the sun's position alone, so the method's angles do not matter.
  */
-export function hanafiAsrDelay(location: PrayerLocation, date: Date): number {
+export function laterAsrDelay(location: PrayerLocation, date: Date): number {
   const [latitude, longitude] = placePoint(location)!;
   const point = new Coordinates(latitude, longitude);
   const { year, month, day } = getZonedDateParts(date, locationTimeZone(location));

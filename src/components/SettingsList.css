@@ -127,3 +127,14 @@
   line-height: 1.4;
   color: var(--pl-sub);
 }
+
+/* The Asr switch in setup spans the row (MEL-429). */
+.settings-list__asr-item {
+  --padding-start: 0;
+  --inner-padding-end: 0;
+}
+
+.settings-list__asr-item .AsrSwitch {
+  width: 100%;
+  padding-bottom: 12px;
+}

@@ -1,0 +1,48 @@
+import { readFileSync, readdirSync } from "node:fs";
+import { computeDay } from "prayer-places";
+import { CalculationMethod, Coordinates, Madhab, PrayerTimes as AdhanTimes } from "adhanfork";
+import { AsrMethod, PrayerLocation, defaultAsr, printedAsr } from "./PrayerTimes";
+
+// Which Asr each authority prints (MEL-429), read from its own data: for each
+// of a few places and a day in every month, the Asr prayer-places reproduces
+// from the published tables is nearer one of the two shadow rules by tens of
+// minutes. printedAsr has to agree, or the switch would move the wrong one.
+const PACKS = "node_modules/prayer-places/packs";
+
+function nearer(place: { latitude: number; longitude: number }, date: Date, asr: Date): AsrMethod {
+  const at = (madhab: typeof Madhab.Shafi | typeof Madhab.Hanafi) => {
+    const params = CalculationMethod.MuslimWorldLeague();
+    params.madhab = madhab;
+    return new AdhanTimes(new Coordinates(place.latitude, place.longitude), date, params).asr.getTime();
+  };
+  const earlier = Math.abs(asr.getTime() - at(Madhab.Shafi));
+  const later = Math.abs(asr.getTime() - at(Madhab.Hanafi));
+  return earlier < later ? AsrMethod.Earlier : AsrMethod.Later;
+}
+
+describe("printedAsr", () => {
+  const packs = readdirSync(PACKS).map((file) => JSON.parse(readFileSync(`${PACKS}/${file}`, "utf8")));
+
+  it.each(packs.map((pack) => [pack.authority, pack]))("names the Asr %s prints", (_, pack) => {
+    const year = pack.published?.[0] ? Number(pack.published[0][0].slice(0, 4)) : 2026;
+    for (const place of pack.places.slice(0, 3)) {
+      const location = `${pack.authority}:${place.key}` as PrayerLocation;
+      for (let month = 1; month <= 12; month++) {
+        const day = computeDay(pack, place, `${year}-${String(month).padStart(2, "0")}-15`);
+        expect(nearer(place, new Date(Date.UTC(year, month - 1, 15, 12)), day.times.asr)).toBe(printedAsr(location));
+      }
+    }
+  });
+
+  it("says London prints both, and starts it on the earlier", () => {
+    expect(printedAsr(PrayerLocation.London)).toBe("both");
+    expect(defaultAsr(PrayerLocation.London)).toBe(AsrMethod.Earlier);
+  });
+
+  it("starts Pakistan's and Kazakhstan's places on the later, Diyanet's on the earlier", () => {
+    expect(defaultAsr("banuri:7537" as PrayerLocation)).toBe(AsrMethod.Later);
+    expect(defaultAsr("kazakhstan:72" as PrayerLocation)).toBe(AsrMethod.Later);
+    expect(defaultAsr(PrayerLocation.Istanbul)).toBe(AsrMethod.Earlier);
+    expect(defaultAsr(PrayerLocation.Belfast)).toBe(AsrMethod.Earlier);
+  });
+});

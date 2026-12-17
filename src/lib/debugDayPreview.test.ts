@@ -94,7 +94,7 @@ describe("debugPresets", () => {
   it("is one minute after Maghrib on 29 Ramadan and the eve of Eid al-Adha", async () => {
     const presets = await debugPresets(
       PrayerLocation.London,
-      AsrMethod.Shafi
+      AsrMethod.Earlier
     );
     expect(presets.map((preset) => preset.id)).toEqual([
       "london-ramadan-ask",
@@ -131,7 +131,7 @@ describe("debugPresets", () => {
       );
       const times = await createPrayerTimes(
         PrayerLocation.London,
-        AsrMethod.Shafi
+        AsrMethod.Earlier
       ).getDay(midday);
       expect(preset!.at).toBe(times[Prayer.Maghrib].time.getTime() + 60_000);
       expect(

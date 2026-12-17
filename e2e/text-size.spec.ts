@@ -17,7 +17,7 @@ import {
 // (textScale.ts), so what is checked here is the layout they get.
 
 // 15 January 2026, a winter afternoon: Asr is next. Times from
-// src/prayer_data/london-2026.json, row 1/15 (Shafi'i Asr).
+// src/prayer_data/london-2026.json, row 1/15 (Earlier'i Asr).
 const AFTERNOON = "2026-01-15T14:00:00Z";
 const TIMES = {
   Fajr: "06:20",
@@ -328,7 +328,7 @@ test.describe("at twice the text size", () => {
     await page.evaluate(() => {
       const key = "CapacitorStorage.settings";
       const settings = JSON.parse(localStorage.getItem(key)!);
-      settings.places = ["istanbul", "saudi:74", "kazakhstan:72"].map((location) => ({ location, asrMethod: "shafi" }));
+      settings.places = ["istanbul", "saudi:74", "kazakhstan:72"].map((location) => ({ location, asrMethod: "earlier" }));
       localStorage.setItem(key, JSON.stringify(settings));
     });
     await page.reload();

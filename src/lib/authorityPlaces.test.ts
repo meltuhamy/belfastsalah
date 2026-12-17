@@ -8,7 +8,7 @@ import { migrateSettings } from "./settings";
 import { defaultHijriCalendar } from "./hijri";
 import { announcementPolicy } from "./announcements";
 import { skyPlaceFor } from "./realSky";
-import supportsHanafiAsr from "./PrayerTimes";
+import { printedAsr } from "./PrayerTimes";
 import { authoritySourceNote } from "./authoritySource";
 
 const utc = (d: Date) => d.toISOString().slice(11, 16);
@@ -40,20 +40,20 @@ describe("an authority's place", () => {
     expect(locationTimeZone("saudi:74")).toBe("Asia/Riyadh");
     expect(timetableZoneFor("indonesia:195")).toBe("Asia/Jakarta");
     expect(skyPlaceFor("saudi:1001")).toEqual({ lat: 24.67, lon: 46.69 });
-    // One printed Asr, and Hanafi moved from it (MEL-429).
-    expect(supportsHanafiAsr("saudi:1001")).toBe(true);
+    // One printed Asr, the earlier; the later is worked out from it (MEL-429).
+    expect(printedAsr("saudi:1001")).toBe(AsrMethod.Earlier);
     expect(authoritySourceNote("saudi:74")).toBe("Times as the Umm al-Qura calendar (Saudi Arabia) gives them for Jeddah.");
     expect(authoritySourceNote("london")).toBeNull();
   });
 
   it("shows Riyadh's published times, Isha two hours after Maghrib in Ramadan", async () => {
-    const day = await createPrayerTimes("saudi:1001", AsrMethod.Shafi).getDay(new Date("2026-03-01T12:00:00Z"));
+    const day = await createPrayerTimes("saudi:1001", AsrMethod.Earlier).getDay(new Date("2026-03-01T12:00:00Z"));
     expect(day.map(t => utc(t.time))).toEqual(["01:58", "03:16", "09:06", "12:27", "14:56", "16:56"]);
     expect(day.map(t => t.prayer)).toEqual([Prayer.Fajr, Prayer.Shuruq, Prayer.Duhr, Prayer.Asr, Prayer.Maghrib, Prayer.Isha]);
   });
 
   it("reads the day in the place's own zone: Jakarta's Fajr is on the UTC day before", async () => {
-    const jakarta = createPrayerTimes("indonesia:195", AsrMethod.Shafi);
+    const jakarta = createPrayerTimes("indonesia:195", AsrMethod.Earlier);
     // 03:00 in Jakarta on 2 December is 20:00 UTC on the 1st.
     const day = await jakarta.getDay(new Date("2026-12-01T20:00:00Z"));
     expect(day[Prayer.Fajr].time.toISOString().slice(0, 10)).toBe("2026-12-01");

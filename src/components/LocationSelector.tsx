@@ -6,13 +6,12 @@ import {
   authorityPlace,
   locationName
 } from "../lib/PrayerTimeData";
-import supportsHanafiAsr, { AsrMethod } from "../lib/PrayerTimes";
+import { AsrMethod, defaultAsr } from "../lib/PrayerTimes";
 import { useLargeText } from "../lib/textScale";
 import { useFindNearby } from "../lib/useFindNearby";
 
 type Props = {
   location: PrayerLocation | null;
-  asrMethod: AsrMethod;
   /** `nearby` when found by "Nearest to me": home then follows the phone. */
   onChange: (newLocation: PrayerLocation, newAsrMethod: AsrMethod, nearby: boolean) => void;
 };
@@ -40,7 +39,6 @@ import { placeLabel } from "../lib/placeLabels";
  */
 const LocationSelector: React.FC<Props> = ({
   location,
-  asrMethod,
   onChange,
 }) => {
   // Above the value at a large text size, where beside it there is no room.
@@ -51,9 +49,8 @@ const LocationSelector: React.FC<Props> = ({
   const choose = (newLocation: PrayerLocation, nearby = false) =>
     onChange(
       newLocation,
-      // Only London's timetable has a second asr column, so hanafi asr has
-      // to fall back elsewhere or the data parser throws.
-      supportsHanafiAsr(newLocation) ? asrMethod : AsrMethod.Shafi,
+      // The Asr the place's official times print (MEL-429).
+      defaultAsr(newLocation),
       nearby
     );
 

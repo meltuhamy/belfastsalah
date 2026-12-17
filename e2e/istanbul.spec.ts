@@ -86,16 +86,17 @@ test.describe("on a phone set to Istanbul time", () => {
   });
 });
 
-test("shows Diyanet's Asr, with no asr switch, for someone who chose Hanafi", async ({
+test("starts Istanbul on Diyanet's own Asr, whatever London's was", async ({
   page,
 }) => {
   await completeSetup(page);
   await openSettings(page);
-  await setAsr(page, "london", "Hanafi");
+  await setAsr(page, "london", "Later");
   await chooseHome(page, "istanbul", "Istanbul");
 
-  // Diyanet publishes one Asr, so its own times have no switch, as Belfast's.
-  await expect(page.getByTestId("home-method")).toHaveText("Diyanet (Turkey)OfficialStandard Asr");
+  // A new place starts on the Asr its authority prints: Diyanet's earlier,
+  // so the row names no Asr (MEL-429).
+  await expect(page.getByTestId("home-method")).toHaveText("Diyanet (Turkey)Official");
 
   await goHome(page);
   await expect.poll(() => todayTimes(page)).toEqual(ISTANBUL);

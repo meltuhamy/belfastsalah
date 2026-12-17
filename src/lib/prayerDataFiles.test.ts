@@ -6,7 +6,7 @@ const files = import.meta.glob<{ default: Array<PrayerDataRow> }>(
   { eager: true }
 );
 
-const prayerColumns = ["Fajr", "Shuruq", "Duhr", "Asr", "Asr (Hanafi)", "Maghrib", "Isha"];
+const prayerColumns = ["Fajr", "Shuruq", "Duhr", "Asr", "Asr (Later)", "Maghrib", "Isha"];
 
 function toMinutes(time: string): number {
   const [hours, minutes] = time.split(":").map(Number);

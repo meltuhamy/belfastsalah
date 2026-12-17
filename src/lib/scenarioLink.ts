@@ -1,5 +1,5 @@
 import { AppSettings, getDefaultSettings } from "./settings";
-import supportsHanafiAsr, { AsrMethod } from "./PrayerTimes";
+import { AsrMethod, defaultAsr } from "./PrayerTimes";
 import { isKnownLocation } from "./PrayerTimeData";
 import { THEMES } from "./theme";
 import { TIME_FORMATS } from "./timeFormat";
@@ -34,9 +34,9 @@ export function setupFromLink(search: string): AppSettings | null {
  * The settings a link names, each by its own name in AppSettings and checked
  * against the values it can take; anything else is ignored:
  *
- * `?location=london&theme=light&asrMethod=hanafi&timeFormat=12`
+ * `?location=london&theme=light&asrMethod=later&timeFormat=12`
  *
- * Booleans are `true` or `false`. A Hanafi Asr is dropped for a place
+ * Booleans are `true` or `false`. A later Asr is dropped for a place
  * whose timetable has only one Asr, as the settings screen would.
  */
 export function settingsFromLink(params: URLSearchParams): Partial<AppSettings> {
@@ -47,13 +47,11 @@ export function settingsFromLink(params: URLSearchParams): Partial<AppSettings> 
   const theme = params.get("theme");
   if (isOneOf(theme, THEMES)) settings.theme = theme;
   const asrMethod = params.get("asrMethod");
-  if (
-    isOneOf(asrMethod, Object.values(AsrMethod)) &&
-    (asrMethod === AsrMethod.Shafi ||
-      settings.location == null ||
-      supportsHanafiAsr(settings.location))
-  ) {
+  if (isOneOf(asrMethod, Object.values(AsrMethod))) {
     settings.asrMethod = asrMethod;
+  } else if (settings.location != null) {
+    // The Asr the place's official times print (MEL-429).
+    settings.asrMethod = defaultAsr(settings.location);
   }
   const timeFormat = params.get("timeFormat");
   if (isOneOf(timeFormat, TIME_FORMATS)) settings.timeFormat = timeFormat;

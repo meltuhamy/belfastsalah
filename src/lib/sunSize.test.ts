@@ -99,7 +99,7 @@ describe("Sea's disc at another size", () => {
   const MINUTE = 60_000;
 
   async function londonTimes(iso: string): Promise<SkyTimes> {
-    const prayerTimes = createPrayerTimes(PrayerLocation.London, AsrMethod.Shafi);
+    const prayerTimes = createPrayerTimes(PrayerLocation.London, AsrMethod.Earlier);
     const zone = timetableZoneFor(PrayerLocation.London);
     const midday = new Date(`${iso}T12:00:00Z`);
     const [y, t, n] = await Promise.all([
@@ -145,7 +145,7 @@ describe("the sunset before Maghrib (sunSink.ts)", () => {
   const SECOND = 1000;
 
   async function londonTimes(iso: string): Promise<SkyTimes> {
-    const prayerTimes = createPrayerTimes(PrayerLocation.London, AsrMethod.Shafi);
+    const prayerTimes = createPrayerTimes(PrayerLocation.London, AsrMethod.Earlier);
     const zone = timetableZoneFor(PrayerLocation.London);
     const midday = new Date(`${iso}T12:00:00Z`);
     const [y, t, n] = await Promise.all([

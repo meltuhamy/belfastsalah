@@ -29,7 +29,7 @@ const LONDON = {
   Maghrib: "17:19",
   Isha: "18:49",
 };
-const LONDON_HANAFI_ASR = "15:26";
+const LONDON_LATER_ASR = "15:26";
 
 // belfast-2019.json, 15 February. Belfast has only the one year of data, so it
 // is served whatever year is asked for - which is why these are Belfast's
@@ -75,37 +75,37 @@ test("switches back to London", async ({ page }) => {
   await expect.poll(() => todayTimes(page)).toEqual(LONDON);
 });
 
-test("moves Asr, and only Asr, for the Hanafi method", async ({ page }) => {
+test("moves Asr, and only Asr, for the later Asr", async ({ page }) => {
   await completeSetup(page);
   await openSettings(page);
-  await setAsr(page, "london", "Hanafi");
+  await setAsr(page, "london", "Later");
   await goHome(page);
 
   await expect
     .poll(() => todayTimes(page))
-    .toEqual({ ...LONDON, Asr: LONDON_HANAFI_ASR });
+    .toEqual({ ...LONDON, Asr: LONDON_LATER_ASR });
 });
 
-test("carries the Hanafi choice into the month table", async ({ page }) => {
+test("carries the later Asr into the month table", async ({ page }) => {
   await completeSetup(page);
   await openSettings(page);
-  await setAsr(page, "london", "Hanafi");
+  await setAsr(page, "london", "Later");
   await goHome(page);
 
   await openMonth(page);
   await expect.poll(async () => (await monthRows(page))[14][4]).toBe(
-    LONDON_HANAFI_ASR
+    LONDON_LATER_ASR
   );
 });
 
-test("moves Belfast's printed Asr later for Hanafi, and nothing else", async ({
+test("works out Belfast's later Asr from its printed one, and moves nothing else", async ({
   page,
 }) => {
-  // Belfast's timetable prints one Asr (MEL-429): Hanafi is that, moved.
+  // Belfast's timetable prints one Asr (MEL-429): Later is that, moved.
   await completeSetup(page);
   await openSettings(page);
   await chooseHome(page, "belfast", "Belfast");
-  await setAsr(page, "belfast", "Hanafi");
+  await setAsr(page, "belfast", "Later");
   await goHome(page);
   await expect.poll(async () => (await todayTimes(page)).Asr).not.toBe(BELFAST.Asr);
   const times = await todayTimes(page);
@@ -113,14 +113,14 @@ test("moves Belfast's printed Asr later for Hanafi, and nothing else", async ({
   expect({ ...times, Asr: BELFAST.Asr }).toEqual(BELFAST);
 });
 
-test("does not strand Belfast on an Asr method it cannot serve", async ({
+test("starts Belfast on its own printed Asr, whatever London's was", async ({
   page,
 }) => {
-  // Turning Hanafi on and then moving to Belfast used to be the way to ask
-  // for a column that does not exist in that timetable, which throws.
+  // Each place keeps its own Asr, and a new one starts on the one its
+  // timetable prints: Belfast's earlier (MEL-429).
   await completeSetup(page);
   await openSettings(page);
-  await setAsr(page, "london", "Hanafi");
+  await setAsr(page, "london", "Later");
   await chooseHome(page, "belfast", "Belfast");
   await goHome(page);
 

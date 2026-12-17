@@ -18,51 +18,51 @@ const JEDDAH = "saudi:74" as PrayerLocation;
 const london = (): AppSettings => ({
   ...getDefaultSettings(),
   location: PrayerLocation.London,
-  asrMethod: AsrMethod.Hanafi,
+  asrMethod: AsrMethod.Later,
 });
 
 describe("places", () => {
   it("reads older settings as their location, fixed, and one of the places", () => {
-    const settings = migrateSettings({ location: "london", asrMethod: "hanafi" });
+    const settings = migrateSettings({ location: "london", asrMethod: "later" });
     expect(homeOf(settings)).toBe("london");
     expect(savedPlaces(settings)).toEqual([
-      { location: "london", asrMethod: "hanafi", method: "official" },
+      { location: "london", asrMethod: "later", method: "official" },
     ]);
   });
 
   it("adds a place on its official times with Standard Asr", () => {
     const settings = addPlace(london(), JEDDAH);
     expect(savedPlaces(settings).map((p) => p.location)).toEqual(["london", JEDDAH]);
-    expect(savedPlaces(settings)[1]).toEqual({ location: JEDDAH, asrMethod: "shafi", method: "official" });
+    expect(savedPlaces(settings)[1]).toEqual({ location: JEDDAH, asrMethod: "earlier", method: "official" });
     // Home does not move.
     expect(settings.location).toBe("london");
-    expect(settings.asrMethod).toBe("hanafi");
+    expect(settings.asrMethod).toBe("later");
   });
 
   it("makes a place home with its own method and Asr", () => {
     let settings = addPlace(london(), JEDDAH);
-    settings = setPlaceSettings(settings, JEDDAH, { method: "mwl", asrMethod: AsrMethod.Hanafi });
+    settings = setPlaceSettings(settings, JEDDAH, { method: "mwl", asrMethod: AsrMethod.Later });
     settings = chooseHome(settings, JEDDAH);
     expect(settings.location).toBe(JEDDAH);
     expect(settings.method).toBe("mwl");
-    expect(settings.asrMethod).toBe("hanafi");
-    // And back: London kept its Hanafi Asr.
+    expect(settings.asrMethod).toBe("later");
+    // And back: London kept its later Asr.
     settings = chooseHome(settings, PrayerLocation.London);
-    expect(settings).toMatchObject({ location: "london", asrMethod: "hanafi", method: "official" });
+    expect(settings).toMatchObject({ location: "london", asrMethod: "later", method: "official" });
   });
 
-  it("keeps Hanafi on official times that print one Asr", () => {
-    const settings = setPlaceSettings(addPlace(london(), JEDDAH), JEDDAH, { asrMethod: AsrMethod.Hanafi });
-    expect(savedPlaces(settings)[1].asrMethod).toBe("hanafi");
+  it("keeps Later on official times that print one Asr", () => {
+    const settings = setPlaceSettings(addPlace(london(), JEDDAH), JEDDAH, { asrMethod: AsrMethod.Later });
+    expect(savedPlaces(settings)[1].asrMethod).toBe("later");
   });
 
   it("follows the phone: a place's own settings there, official and Standard elsewhere", () => {
     let settings = chooseHome(london(), "current");
     settings = foundAt(settings, PrayerLocation.London);
-    expect(settings).toMatchObject({ location: "london", asrMethod: "hanafi" });
+    expect(settings).toMatchObject({ location: "london", asrMethod: "later" });
     expect(currentIsSaved(settings)).toBe(true);
     settings = foundAt(settings, PrayerLocation.Istanbul);
-    expect(settings).toMatchObject({ location: "istanbul", asrMethod: "shafi", method: "official" });
+    expect(settings).toMatchObject({ location: "istanbul", asrMethod: "earlier", method: "official" });
     expect(currentIsSaved(settings)).toBe(false);
     // London is still one of the places, though no longer home.
     expect(savedPlaces(settings).map((p) => p.location)).toEqual(["london"]);

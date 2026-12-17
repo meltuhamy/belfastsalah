@@ -23,7 +23,7 @@ const harness = vi.hoisted(() => {
           { on: true, offset: -5, sound: "default" },
         ])
       ) as AppSettings["reminders"],
-      asrMethod: "shafi" as AppSettings["asrMethod"],
+      asrMethod: "earlier" as AppSettings["asrMethod"],
       theme: "system",
       timeFormat: "24",
       location: "london" as AppSettings["location"],
@@ -93,7 +93,7 @@ function enabledSettings(): AppSettings {
   return {
     notify: true,
     reminders: defaultReminders(),
-    asrMethod: AsrMethod.Shafi,
+    asrMethod: AsrMethod.Earlier,
     theme: "system",
     timeFormat: "24",
     location: PrayerLocation.London,

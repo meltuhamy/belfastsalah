@@ -72,7 +72,7 @@ test("remembers the location", async ({ page }) => {
 test("remembers the Asr method", async ({ page }) => {
   await completeSetup(page);
   await openSettings(page);
-  await setAsr(page, "london", "Hanafi");
+  await setAsr(page, "london", "Later");
   await reload(page);
 
   await goHome(page);

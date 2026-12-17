@@ -100,11 +100,11 @@ export async function backToSettings(page: Page) {
 }
 
 /** From Settings, sets a place's Asr on its method screen, and comes back. */
-export async function setAsr(page: Page, location: string, asr: "Standard" | "Hanafi") {
+export async function setAsr(page: Page, location: string, asr: "Earlier" | "Later") {
   await openPlaces(page);
   await openPlaceSettings(page, location);
   await page.getByTestId(`asr-${asr.toLowerCase()}`).click();
-  await expect(page.getByTestId("asr-switch")).toHaveAttribute("data-value", asr === "Hanafi" ? "hanafi" : "shafi");
+  await expect(page.getByTestId("asr-switch")).toHaveAttribute("data-value", asr === "Later" ? "later" : "earlier");
   await backToSettings(page);
 }
 

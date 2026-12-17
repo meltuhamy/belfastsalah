@@ -7,7 +7,7 @@ The home screen after setup: a card counting down to the next prayer, and the da
 ## Sub-features
 
 - The strip lists Fajr, Shuruq, Duhr, Asr, Maghrib, and Isha, in that order.
-- Times are the London Unified timetable for the London calendar date, Shafi asr (the first asr column in `src/prayer_data/london-<year>.json`).
+- Times are the London Unified timetable for the London calendar date, Earlier asr (the first asr column in `src/prayer_data/london-<year>.json`).
 - The card names the next prayer ("Duhr in") and a countdown (`[data-testid=countdown]`). The previous prayer is "was … ago".
 - The column being counted down to has `data-next="true"`. The times sit inside the card. Whether the highlight is actually painted is `elementFromPoint` at the cell's centre, not the element's box (`e2e/support/app.ts` `paintedHighlight`).
 - `[data-testid=day-date]` is the London date of the strip, en-GB, comma removed, for example `Sat 31 Oct`.
@@ -28,7 +28,7 @@ node .cursor/skills/verify-london-prayer-times/drive.mjs today
 
 The script uses a fresh context, so it always starts on setup. It clicks the button named `Done`, waits until `[data-testid=prayer-strip]` is visible and **Done** is gone, waits 700ms (the settings write is debounced by 500ms), reads the strip, and compares it to the row for the day the strip should be showing: the London calendar date, or the next one once today's Isha has passed. In that window `[data-testid=day-date]` is tomorrow's date and the `Tomorrow` badge must be there; before Isha the badge must be absent.
 
-Columns in the JSON row are month, day, fajr, shuruq, duhr, asr (Shafi), asr (Hanafi), maghrib, isha. Those clock strings are UTC instants. The script formats each one in `Europe/London` the same way `formatTimeInZone` does, and that formatted value is what the strip must show. The strip's Asr is the Shafi column unless settings say otherwise. This journey never turns Hanafi on.
+Columns in the JSON row are month, day, fajr, shuruq, duhr, asr (Earlier), asr (Later), maghrib, isha. Those clock strings are UTC instants. The script formats each one in `Europe/London` the same way `formatTimeInZone` does, and that formatted value is what the strip must show. The strip's Asr is the Earlier column unless settings say otherwise. This journey never turns Later on.
 
 It also requires the strip's columns to be in timetable order (the map of times would hide a swapped strip, so it reads the DOM order too), the card to name `London` and to show the previous prayer as `was … ago`, and the highlighted cell to be painted inside the card (`elementFromPoint`, as `paintedHighlight` does in `e2e/support/app.ts`).
 

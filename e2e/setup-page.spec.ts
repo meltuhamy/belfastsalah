@@ -102,16 +102,32 @@ test("keeps the choice across repeated changes", async ({ page }) => {
   }
 });
 
-test("offers hanafi asr everywhere, Belfast's printed Asr moved for it", async ({
+test("starts each place on the Asr its times print, and offers the other", async ({
   page,
 }) => {
-  // London prints a second Asr column; Belfast's is moved (MEL-429).
-  await expect(page.getByText("Use Hanafi Asr")).toBeVisible();
+  // London prints both and starts on the earlier; Belfast prints the
+  // earlier, and the later is worked out from it (MEL-429).
+  const asr = page.getByTestId("asr-switch");
+  await expect(asr).toHaveAttribute("data-value", "earlier");
+  await expect(page.getByTestId("asr-note")).toHaveText("London's official times print both.");
 
   await chooseFromSelect(page, LOCATION_SELECT, "Belfast");
   await expect.poll(() => selectValue(page)).toBe("belfast");
+  await expect(asr).toHaveAttribute("data-value", "earlier");
+  await expect(page.getByTestId("asr-note")).toHaveText(
+    "Belfast's official times print the earlier. The later is worked out from it."
+  );
+  await page.getByTestId("asr-later").click();
+  await expect(asr).toHaveAttribute("data-value", "later");
+});
 
-  await expect(page.getByText("Use Hanafi Asr")).toBeVisible();
+test("explains earlier and later Asr from the (i)", async ({ page }) => {
+  await page.getByTestId("asr-info-button").click();
+  const info = page.getByTestId("asr-info");
+  await expect(info).toContainText("Earlier: when a shadow is as long as its object.");
+  await expect(info).toContainText("Later: when a shadow is twice as long as its object.");
+  await info.getByRole("button", { name: "OK" }).click();
+  await expect(info).toHaveCount(0);
 });
 
 test("completing setup leaves the setup screen", async ({ page }) => {

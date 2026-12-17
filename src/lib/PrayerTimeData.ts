@@ -79,7 +79,7 @@ function parsePrayerData(
 
   data.forEach(dayData => {
     const [month, day, fajr, shuruq, duhr, asr, asr2, maghrib, isha] = dayData;
-    if (asrMethod === AsrMethod.Hanafi && !asr2) {
+    if (asrMethod === AsrMethod.Later && !asr2) {
       throw new Error("Asr method not supported for this location");
     }
 
@@ -87,7 +87,7 @@ function parsePrayerData(
       fajr,
       shuruq,
       duhr,
-      asrMethod === AsrMethod.Shafi ? asr : asr2,
+      asrMethod === AsrMethod.Earlier ? asr : asr2,
       maghrib,
       isha
     ];

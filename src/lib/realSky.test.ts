@@ -53,7 +53,7 @@ const R = SKY_LOOK.sunRadius;
 const COLUMNS = [0, 1, 2, 3, 4, 5].map((i) => (i + 0.5) / 6 * 0.92 + 0.04);
 
 async function timesFor(location: PrayerLocation, iso: string): Promise<SkyTimes> {
-  const times = createPrayerTimes(location, AsrMethod.Shafi);
+  const times = createPrayerTimes(location, AsrMethod.Earlier);
   const zone = timetableZoneFor(location);
   const midday = new Date(`${iso}T12:00:00Z`);
   const [y, t, n] = await Promise.all([
@@ -348,7 +348,7 @@ describe("giveWayMask", () => {
 describe("skyTimesFor", () => {
   it("takes the night's ends from the neighbouring days", async () => {
     const t = await timesFor(PrayerLocation.London, "2026-02-15");
-    const london = createPrayerTimes(PrayerLocation.London, AsrMethod.Shafi);
+    const london = createPrayerTimes(PrayerLocation.London, AsrMethod.Earlier);
     const [feb14, feb16] = await Promise.all([
       london.getDay(new Date("2026-02-14T12:00:00Z")),
       london.getDay(new Date("2026-02-16T12:00:00Z")),

@@ -35,7 +35,7 @@ async function maghribs(
   days: Array<ZonedDateParts>
 ): Promise<(day: ZonedDateParts) => Date | null> {
   const zone = timetableZoneFor(location);
-  const times = createPrayerTimes(location, AsrMethod.Shafi);
+  const times = createPrayerTimes(location, AsrMethod.Earlier);
   const map = new Map<string, Date>();
   for (const day of days) {
     const midday = zonedTime(day.year, day.month, day.day, 12 * 60, zone);

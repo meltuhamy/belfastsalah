@@ -14,7 +14,6 @@ import {
   alarm,
   calendarOutline,
   map,
-  sunny,
   contrast,
   timeOutline,
   globeOutline,
@@ -24,7 +23,8 @@ import {
   warningOutline,
 } from "ionicons/icons";
 import { PrayerLocation, locationName } from "../lib/PrayerTimeData";
-import supportsHanafiAsr, { AsrMethod } from "../lib/PrayerTimes";
+import { AsrMethod } from "../lib/PrayerTimes";
+import AsrSwitch from "./AsrSwitch";
 import { AppSettings } from "../lib/settings";
 import SkyDayBar from "./SkyDayBar";
 import { THEMES, Theme, themeLabels } from "../lib/theme";
@@ -220,7 +220,6 @@ const SettingsList: React.FC<Props> = ({
         <IonIcon icon={map} slot="start" />
         <LocationSelector
           location={settings.location}
-          asrMethod={settings.asrMethod}
           onChange={onLocationChange}
         />
       </IonItem>
@@ -233,20 +232,14 @@ const SettingsList: React.FC<Props> = ({
           </IonLabel>
         </IonItem>
       )}
-      {settings.location !== null && supportsHanafiAsr(settings.location) && (
-        <IonItem>
-          <IonIcon icon={sunny} slot="start" />
-          <IonToggle
-            checked={settings.asrMethod === AsrMethod.Hanafi}
-            onIonChange={(e) => {
-              const nowChecked = e.detail.checked;
-              onAsrMethodChange(
-                nowChecked ? AsrMethod.Hanafi : AsrMethod.Shafi
-              );
-            }}
-          >
-            Use Hanafi Asr
-          </IonToggle>
+      {settings.location !== null && (
+        <IonItem lines="none" className="settings-list__asr-item">
+          <AsrSwitch
+            location={settings.location}
+            method={settings.method}
+            asrMethod={settings.asrMethod}
+            onChange={onAsrMethodChange}
+          />
         </IonItem>
       )}
       </>

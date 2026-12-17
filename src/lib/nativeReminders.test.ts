@@ -31,7 +31,7 @@ function settings(overrides: Partial<AppSettings> = {}): AppSettings {
     ...getDefaultSettings(),
     location: PrayerLocation.London,
     notify: true,
-    asrMethod: AsrMethod.Shafi,
+    asrMethod: AsrMethod.Earlier,
     ...overrides,
   };
 }
