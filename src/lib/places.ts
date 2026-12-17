@@ -126,6 +126,21 @@ export function setPlaceSettings(
   return resolveHome({ ...settings, places: next });
 }
 
+/**
+ * A place's method and Asr, saved from its screen. Current location's city,
+ * not one of the places, is added only if they differ from its official
+ * times and the Asr those print: choosing those changes nothing.
+ */
+export function savePlaceSettings(
+  settings: AppSettings,
+  location: PrayerLocation,
+  chosen: { method: MethodId; asrMethod: AsrMethod }
+): AppSettings {
+  const saved = savedPlaces(settings).some((p) => p.location === location);
+  if (!saved && chosen.method === "official" && chosen.asrMethod === defaultAsr(location)) return settings;
+  return setPlaceSettings(settings, location, chosen);
+}
+
 /** A place removed. Home cannot be: choose another first. */
 export function removePlace(settings: AppSettings, location: PrayerLocation): AppSettings {
   if (homeOf(settings) === location) return settings;

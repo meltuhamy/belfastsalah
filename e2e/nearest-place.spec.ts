@@ -160,7 +160,11 @@ test.describe("pretending, from the debug menu's Places screen", () => {
     await page.getByTestId("fake-location-clear").click();
     await expect(page.getByTestId("fake-location-state")).toContainText("uses the phone's location");
     await page.goBack();
-    await useCurrentLocation(page);
+    // Tapping Current location while it is chosen looks nothing up, so
+    // choose another place first.
+    await openPlaces(page);
+    await page.getByTestId("place-row-london").getByRole("radio").click();
+    await page.getByTestId("place-row-current").getByRole("radio").click();
     await expect(page.locator("ion-alert")).toContainText("No supported place nearby");
   });
 

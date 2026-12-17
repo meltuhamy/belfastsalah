@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import {
   IonButton,
   IonButtons,
@@ -18,7 +18,7 @@ import { useSettings } from "../lib/useSettings";
 import { AsrMethod, PrayerLocation } from "../lib/PrayerTimes";
 import { isKnownLocation } from "../lib/PrayerTimeData";
 import { CALCULATED_METHODS, MethodId, methodDetail, officialSource } from "../lib/calculationMethods";
-import { homeOf, placeSettings, removePlace, savedPlaces, setPlaceSettings } from "../lib/places";
+import { homeOf, placeSettings, removePlace, savePlaceSettings, savedPlaces } from "../lib/places";
 import { placeName } from "../lib/placeLabels";
 import AsrSwitch from "../components/AsrSwitch";
 import "../components/PlacesUI.css";
@@ -52,13 +52,18 @@ const MethodChoice: React.FC<{
 
 /**
  * A place's method and Asr (MEL-429), from its sliders button on the Places
- * screen. `/settings/place/current` is Current location's city, which has
- * no settings of its own: changing them adds it to the places.
+ * screen. Nothing changes until Save; back leaves them as they were.
+ * `/settings/place/current` is Current location's city, which has no
+ * settings of its own: saving something other than its official times adds
+ * it to the places.
  */
 const PlaceMethodPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const [settings, setSettings, hydrated] = useSettings();
   const router = useIonRouter();
+  const [draft, setDraft] = useState<{ method: MethodId; asrMethod: AsrMethod } | null>(null);
+  // A fresh draft each time the screen is for another place.
+  useEffect(() => setDraft(null), [id]);
 
   if (!hydrated || settings == null) return <FullPageSpinner />;
 
@@ -68,11 +73,22 @@ const PlaceMethodPage: React.FC = () => {
 
   const saved = savedPlaces(settings).some((p) => p.location === location);
   const place = placeSettings(settings, location);
-  const method = place.method ?? "official";
+  const stored = { method: place.method ?? "official", asrMethod: place.asrMethod };
+  const chosen = draft ?? stored;
+  const method = chosen.method;
+  const changed = chosen.method !== stored.method || chosen.asrMethod !== stored.asrMethod;
   const canRemove = saved && homeOf(settings) !== location;
 
-  const change = (update: { method?: MethodId; asrMethod?: AsrMethod }) =>
-    setSettings(setPlaceSettings(settings, location, update));
+  const change = (update: { method?: MethodId; asrMethod?: AsrMethod }) => setDraft({ ...chosen, ...update });
+  const leave = () => {
+    setDraft(null);
+    if (router.canGoBack()) router.goBack();
+    else router.push("/settings/places", "back");
+  };
+  const save = async () => {
+    await setSettings(savePlaceSettings(settings, location, chosen));
+    leave();
+  };
 
   return (
     <IonPage className="PlaceMethodPage places-ui">
@@ -84,15 +100,15 @@ const PlaceMethodPage: React.FC = () => {
             </IonButton>
           </IonButtons>
           <PageTitle>{placeName(location)}</PageTitle>
+          <IonButtons slot="end">
+            <IonButton strong color="primary" className="PlaceMethodPage__save" disabled={!changed} data-testid="save-place" onClick={() => void save()}>
+              Save
+            </IonButton>
+          </IonButtons>
         </IonToolbar>
       </IonHeader>
       <IonContent>
         <CenteredMaxWidthContainer>
-          {!saved && (
-            <p className="PlaceMethodPage__note" data-testid="adds-place-note">
-              Changing these adds {placeName(location)} to your places, so they apply whenever you're here.
-            </p>
-          )}
           <div role="radiogroup" aria-label="Method">
             <div className="pl-header">Recommended</div>
             <MethodChoice
@@ -100,7 +116,7 @@ const PlaceMethodPage: React.FC = () => {
               chosen={method}
               name={officialSource(location)}
               official
-              onPick={() => void change({ method: "official" })}
+              onPick={() => change({ method: "official" })}
             />
             <div className="pl-header">Or calculate with</div>
             {CALCULATED_METHODS.map((m) => (
@@ -110,16 +126,11 @@ const PlaceMethodPage: React.FC = () => {
                 chosen={method}
                 name={m.name}
                 detail={methodDetail(m.id)}
-                onPick={() => void change({ method: m.id })}
+                onPick={() => change({ method: m.id })}
               />
             ))}
           </div>
-          <AsrSwitch
-            location={location}
-            method={method}
-            asrMethod={place.asrMethod}
-            onChange={(asrMethod) => void change({ asrMethod })}
-          />
+          <AsrSwitch asrMethod={chosen.asrMethod} onChange={(asrMethod) => change({ asrMethod })} />
           {canRemove && (
             <button
               type="button"
@@ -127,8 +138,7 @@ const PlaceMethodPage: React.FC = () => {
               data-testid="remove-place"
               onClick={async () => {
                 await setSettings(removePlace(settings, location));
-                if (router.canGoBack()) router.goBack();
-                else router.push("/settings/places", "back");
+                leave();
               }}
             >
               Remove {placeName(location)} from your places

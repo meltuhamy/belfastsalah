@@ -105,7 +105,15 @@ export async function setAsr(page: Page, location: string, asr: "Earlier" | "Lat
   await openPlaceSettings(page, location);
   await page.getByTestId(`asr-${asr.toLowerCase()}`).click();
   await expect(page.getByTestId("asr-switch")).toHaveAttribute("data-value", asr === "Later" ? "later" : "earlier");
-  await backToSettings(page);
+  await savePlace(page);
+  await page.locator(".PlacesPage ion-button[router-link='/settings']").click();
+  await expect(page.locator(LOCATION_ROW)).toBeVisible();
+}
+
+/** On a place's method screen, saves what was chosen, which goes back to Places. */
+export async function savePlace(page: Page) {
+  await page.getByTestId("save-place").click();
+  await expect(page.getByTestId("places-list")).toBeVisible();
 }
 
 /**

@@ -111,6 +111,8 @@ const PlacesPage: React.FC = () => {
     : places;
 
   const followPhone = async () => {
+    // Already following the phone: nothing to look up again.
+    if (home === "current") return;
     // Where the phone last was, at once, when it has been found before.
     let next = settings.currentPlace ? chooseHome(settings, "current") : settings;
     if (next !== settings) await save(next);
@@ -163,7 +165,7 @@ const PlacesPage: React.FC = () => {
                 title={placeLabel(place.location)}
                 radio={home === place.location ? "on" : home === "current" && here === place.location ? "here" : "off"}
                 checked={home === place.location}
-                onChoose={() => void save(chooseHome(settings, place.location))}
+                onChoose={() => home !== place.location && void save(chooseHome(settings, place.location))}
                 details={<MethodLine location={place.location} method={place.method} asrMethod={place.asrMethod} />}
                 settingsHref={placeHref(place.location)}
                 settingsLabel={`Method for ${placeLabel(place.location)}`}

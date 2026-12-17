@@ -9,6 +9,7 @@ import {
   homeOf,
   placeChoices,
   removePlace,
+  savePlaceSettings,
   savedPlaces,
   setPlaceSettings,
   shouldOfferMove,
@@ -98,5 +99,15 @@ describe("places", () => {
       ["london", false],
       ["istanbul", false],
     ]);
+  });
+});
+
+describe("savePlaceSettings", () => {
+  const atJeddah: AppSettings = { ...london(), home: "current", currentPlace: JEDDAH };
+
+  it("adds Current location's city only for something other than its official times", () => {
+    expect(savePlaceSettings(atJeddah, JEDDAH, { method: "official", asrMethod: AsrMethod.Earlier })).toBe(atJeddah);
+    const added = savePlaceSettings(atJeddah, JEDDAH, { method: "mwl", asrMethod: AsrMethod.Earlier });
+    expect(savedPlaces(added).map((p) => p.location)).toContain(JEDDAH);
   });
 });

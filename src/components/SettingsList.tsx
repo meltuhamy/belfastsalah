@@ -235,8 +235,6 @@ const SettingsList: React.FC<Props> = ({
       {settings.location !== null && (
         <IonItem lines="none" className="settings-list__asr-item">
           <AsrSwitch
-            location={settings.location}
-            method={settings.method}
             asrMethod={settings.asrMethod}
             onChange={onAsrMethodChange}
           />

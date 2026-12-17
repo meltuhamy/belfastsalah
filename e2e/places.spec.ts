@@ -9,6 +9,7 @@ import {
   monthRows,
   openMonth,
   openPlaceSettings,
+  savePlace,
   openPlaces,
   openSettings,
   pinDate,
@@ -104,7 +105,7 @@ test("calculates a place's times with another method, for home and the month", a
   await openPlaces(page);
   await openPlaceSettings(page, "london");
   await page.getByTestId("method-mwl").click();
-  await backToPlaces(page);
+  await savePlace(page);
   await expect(page.getByTestId("place-row-london")).toContainText("Muslim World LeagueEarlier Asr");
   await backToSettings(page);
   await expect(page.getByTestId("home-method")).toHaveText("Muslim World LeagueEarlier Asr");
@@ -125,12 +126,12 @@ test("keeps each place's Asr through a change of method", async ({ page }) => {
   await openPlaceSettings(page, "saudi:74");
   await page.getByTestId("method-ummalqura").click();
   await page.getByTestId("asr-later").click();
-  await backToPlaces(page);
+  await savePlace(page);
   await expect(page.getByTestId("place-row-saudi:74")).toContainText("Umm al-QuraLater Asr");
   // Back to the official times, keeping Later: the printed Asr, moved.
   await openPlaceSettings(page, "saudi:74");
   await page.getByTestId("method-official").click();
-  await backToPlaces(page);
+  await savePlace(page);
   await expect(page.getByTestId("place-row-saudi:74")).toContainText("OfficialLater Asr, adjusted");
 });
 
@@ -144,10 +145,24 @@ test("starts a place on the Asr its authority prints: Kazakhstan's later", async
   await expect(page.getByTestId("place-row-kazakhstan:72")).not.toContainText("Asr");
   await openPlaceSettings(page, "kazakhstan:72");
   await expect(page.getByTestId("asr-switch")).toHaveAttribute("data-value", "later");
-  await expect(page.getByTestId("asr-note")).toContainText("print the later. The earlier is worked out from it.");
   await page.getByTestId("asr-earlier").click();
-  await backToPlaces(page);
+  await savePlace(page);
   await expect(page.getByTestId("place-row-kazakhstan:72")).toContainText("OfficialEarlier Asr, adjusted");
+});
+
+test("changes nothing until Save", async ({ page }) => {
+  await completeSetup(page);
+  await openSettings(page);
+  await openPlaces(page);
+  await openPlaceSettings(page, "london");
+  await expect(page.getByTestId("save-place")).toHaveAttribute("disabled", "");
+  await page.getByTestId("method-mwl").click();
+  await page.getByTestId("asr-later").click();
+  await backToPlaces(page);
+  await expect(page.getByTestId("place-row-london")).toContainText("London Unified Prayer TimetableOfficial");
+  await openPlaceSettings(page, "london");
+  await expect(page.getByTestId("method-official")).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByTestId("asr-switch")).toHaveAttribute("data-value", "earlier");
 });
 
 test("removes a place, but never home", async ({ page }) => {
@@ -175,12 +190,17 @@ test.describe("in Jeddah", () => {
     await expect(page.getByTestId("place-row-current")).toContainText("Current location · Jeddah");
     await expect(page.getByTestId("place-row-saudi:74")).toHaveCount(0);
 
+    // Its official times, saved, change nothing: Jeddah is not added.
     await openPlaceSettings(page, "current");
-    await expect(page.getByTestId("adds-place-note")).toHaveText(
-      "Changing these adds Jeddah to your places, so they apply whenever you're here."
-    );
     await page.getByTestId("method-mwl").click();
+    await page.getByTestId("method-official").click();
+    await expect(page.getByTestId("save-place")).toHaveAttribute("disabled", "");
     await backToPlaces(page);
+    await expect(page.getByTestId("place-row-saudi:74")).toHaveCount(0);
+
+    await openPlaceSettings(page, "current");
+    await page.getByTestId("method-mwl").click();
+    await savePlace(page);
 
     // Jeddah is one of the places now, straight under Current location,
     // whose row shrinks to its name; the grey dot says home is there.

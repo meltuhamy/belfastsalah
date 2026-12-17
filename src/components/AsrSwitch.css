@@ -1,9 +1,18 @@
-.AsrSwitch__header {
+/* One row: "Asr" and its (i) on the left, a small pill on the right. */
+.AsrSwitch {
   display: flex;
   align-items: center;
-  gap: 2px;
-  padding-top: 20px;
-  padding-bottom: 4px;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  padding: 4px 16px;
+}
+
+.AsrSwitch__label {
+  display: flex;
+  align-items: center;
+  font-size: 16px;
+  color: var(--pl-text);
 }
 
 .AsrSwitch__info {
@@ -19,30 +28,23 @@
 
 .AsrSwitch__pill {
   display: flex;
-  margin: 0 16px;
   border: 1px solid var(--pl-blue);
-  border-radius: 22px;
+  border-radius: 16px;
   overflow: hidden;
+  flex-shrink: 0;
 }
 
 .AsrSwitch__pill button {
-  flex: 1;
-  min-height: 44px;
+  min-height: 32px;
+  padding: 0 14px;
   border: 0;
   background: var(--pl-bg);
   color: var(--pl-text) !important;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
 }
 
 .AsrSwitch__pill button.AsrSwitch--on {
   background: var(--pl-blue);
   color: #fff !important;
-}
-
-.AsrSwitch__note {
-  margin: 10px 16px 0;
-  font-size: 13px;
-  line-height: 1.45;
-  color: var(--pl-sub);
 }

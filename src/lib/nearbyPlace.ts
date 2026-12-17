@@ -42,12 +42,38 @@ export function nearestPlaceTo(latitude: number, longitude: number): NearbyResul
   return { kind: "none", nearest: place, distanceKm };
 }
 
+// One lookup at a time: the move prompt and the Places screen can both ask
+// at once, and two position requests on Android can leave one waiting until
+// it times out. The second asker shares the first one's answer.
+let inFlight: Promise<NearbyResult> | null = null;
+// The last place found, and when: a lookup that times out soon after one that
+// worked gives that instead of "couldn't find your location".
+let lastFound: { result: NearbyResult; at: number } | null = null;
+const RECENT_MS = 15 * 60_000;
+
+export function locateNearestPlace(): Promise<NearbyResult> {
+  if (!inFlight) {
+    inFlight = lookUp()
+      .then((result) => {
+        if (result.kind === "found" || result.kind === "none") lastFound = { result, at: Date.now() };
+        else if (result.kind === "unavailable" && lastFound && Date.now() - lastFound.at < RECENT_MS) {
+          return lastFound.result;
+        }
+        return result;
+      })
+      .finally(() => {
+        inFlight = null;
+      });
+  }
+  return inFlight;
+}
+
 /**
  * Where the reader is, roughly - a city is all it needs, so the coarse
  * location, which Android and iOS give without the precise point - and the
  * nearest supported place to it.
  */
-export async function locateNearestPlace(): Promise<NearbyResult> {
+async function lookUp(): Promise<NearbyResult> {
   // The debug menu's pretend location, without asking for permission.
   const fake = activeFakeLocation();
   if (fake) return nearestPlaceTo(fake.latitude, fake.longitude);
@@ -62,7 +88,7 @@ export async function locateNearestPlace(): Promise<NearbyResult> {
     }
     const { coords } = await Geolocation.getCurrentPosition({
       enableHighAccuracy: false,
-      timeout: 20_000,
+      timeout: 15_000,
       maximumAge: 10 * 60_000,
     });
     return nearestPlaceTo(coords.latitude, coords.longitude);

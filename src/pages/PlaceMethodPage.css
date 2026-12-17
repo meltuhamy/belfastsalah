@@ -1,10 +1,3 @@
-.PlaceMethodPage__note {
-  margin: 16px 16px 0;
-  font-size: 13px;
-  line-height: 1.45;
-  color: var(--pl-sub);
-}
-
 .PlaceMethodPage__choice {
   width: 100%;
   display: flex;
@@ -35,4 +28,15 @@
   color: var(--pl-danger) !important;
   font-size: 15px;
   font-weight: 600;
+}
+
+/* Asr, a row under the methods. */
+.PlaceMethodPage .AsrSwitch {
+  margin-top: 12px;
+  border-top: 1px solid var(--pl-line);
+}
+
+.PlaceMethodPage__save {
+  text-transform: none;
+  font-size: 16px;
 }

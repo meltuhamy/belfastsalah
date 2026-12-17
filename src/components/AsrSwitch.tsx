@@ -1,8 +1,6 @@
 import React, { useState } from "react";
 import { createPortal } from "react-dom";
-import { AsrMethod, PrayerLocation, printedAsr } from "../lib/PrayerTimes";
-import { MethodId } from "../lib/calculationMethods";
-import { placeName } from "../lib/placeLabels";
+import { AsrMethod } from "../lib/PrayerTimes";
 import "./PlacesUI.css";
 import "./MovePrompt.css";
 import "./AsrSwitch.css";
@@ -40,31 +38,18 @@ const AsrInfo: React.FC<{ onClose: () => void }> = ({ onClose }) => (
   </div>
 );
 
-/** Which Asr the place's official times print, and so which one is worked out. */
-export function asrNote(location: PrayerLocation, method: MethodId | undefined): string | null {
-  if ((method ?? "official") !== "official") return null;
-  const printed = printedAsr(location);
-  const name = placeName(location);
-  if (printed === "both") return `${name}'s official times print both.`;
-  const other = printed === AsrMethod.Earlier ? "later" : "earlier";
-  return `${name}'s official times print the ${printed}. The ${other} is worked out from it.`;
-}
-
 /**
- * The Asr switch (MEL-429): Earlier or Later, a pill of two buttons, with an
- * (i) that says what they mean and which one the place's times print.
+ * The Asr switch (MEL-429): one row, "Asr" and an (i) that says what the two
+ * mean, then a small pill of Earlier and Later.
  */
 const AsrSwitch: React.FC<{
-  location: PrayerLocation;
-  method: MethodId | undefined;
   asrMethod: AsrMethod;
   onChange: (asr: AsrMethod) => void;
-}> = ({ location, method, asrMethod, onChange }) => {
+}> = ({ asrMethod, onChange }) => {
   const [info, setInfo] = useState(false);
-  const note = asrNote(location, method);
   return (
     <div className="AsrSwitch places-ui">
-      <div className="pl-header AsrSwitch__header">
+      <div className="AsrSwitch__label">
         Asr
         <button
           type="button"
@@ -94,11 +79,6 @@ const AsrSwitch: React.FC<{
           </button>
         ))}
       </div>
-      {note && (
-        <p className="AsrSwitch__note" data-testid="asr-note">
-          {note}
-        </p>
-      )}
       {/* On the page itself: inside a list row, the rows after it would sit on top. */}
       {info && createPortal(<AsrInfo onClose={() => setInfo(false)} />, document.body)}
     </div>

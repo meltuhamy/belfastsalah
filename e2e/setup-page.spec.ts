@@ -109,14 +109,10 @@ test("starts each place on the Asr its times print, and offers the other", async
   // earlier, and the later is worked out from it (MEL-429).
   const asr = page.getByTestId("asr-switch");
   await expect(asr).toHaveAttribute("data-value", "earlier");
-  await expect(page.getByTestId("asr-note")).toHaveText("London's official times print both.");
 
   await chooseFromSelect(page, LOCATION_SELECT, "Belfast");
   await expect.poll(() => selectValue(page)).toBe("belfast");
   await expect(asr).toHaveAttribute("data-value", "earlier");
-  await expect(page.getByTestId("asr-note")).toHaveText(
-    "Belfast's official times print the earlier. The later is worked out from it."
-  );
   await page.getByTestId("asr-later").click();
   await expect(asr).toHaveAttribute("data-value", "later");
 });
