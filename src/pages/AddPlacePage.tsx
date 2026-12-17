@@ -5,21 +5,18 @@ import {
   IonContent,
   IonHeader,
   IonIcon,
-  IonItem,
-  IonLabel,
-  IonList,
   IonPage,
-  IonSearchbar,
   IonToolbar,
   useIonRouter,
 } from "@ionic/react";
-import { arrowBack, checkmark } from "ionicons/icons";
+import { arrowBack } from "ionicons/icons";
 import CenteredMaxWidthContainer from "../components/CenteredMaxWidthContainer";
 import PageTitle from "../components/PageTitle";
 import FullPageSpinner from "../components/FullPageSpinner";
 import { useSettings } from "../lib/useSettings";
 import { addPlace, savedPlaces } from "../lib/places";
 import { countries, countryName, placesIn, searchPlaces, type PlaceResult } from "../lib/placeSearch";
+import "../components/PlacesUI.css";
 import "./AddPlacePage.css";
 
 /**
@@ -49,7 +46,7 @@ const AddPlacePage: React.FC = () => {
   };
 
   return (
-    <IonPage className="AddPlacePage">
+    <IonPage className="AddPlacePage places-ui">
       <IonHeader>
         <IonToolbar>
           <IonButtons slot="start">
@@ -59,21 +56,47 @@ const AddPlacePage: React.FC = () => {
           </IonButtons>
           <PageTitle>Add a place</PageTitle>
         </IonToolbar>
-        <IonToolbar>
-          <IonSearchbar
-            value={query}
-            debounce={0}
-            placeholder="City or country"
-            data-testid="place-search"
-            onIonInput={(event) => setQuery(event.detail.value ?? "")}
-          />
-        </IonToolbar>
       </IonHeader>
       <IonContent>
         <CenteredMaxWidthContainer>
-          {query.trim() === "" ? (
+          <div className="AddPlacePage__search">
+            <label className="AddPlacePage__field" data-testid="place-search">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <circle cx="11" cy="11" r="6.5" />
+                <path d="M16 16l4.5 4.5" />
+              </svg>
+              <input
+                value={query}
+                placeholder="Search for a city"
+                aria-label="Search for a city"
+                autoComplete="off"
+                onChange={(event) => setQuery(event.target.value)}
+              />
+            </label>
+          </div>
+          {results.map((result) => (
+            <button
+              key={result.location}
+              type="button"
+              className="AddPlacePage__result"
+              data-testid={`place-result-${result.location}`}
+              onClick={() => void choose(result)}
+            >
+              <span className="pl-title">
+                {result.name}
+                {result.region ? `, ${result.region}` : ""} <span className="pl-sub">{result.country}</span>
+                {added.has(result.location) && <span className="AddPlacePage__added"> · Added</span>}
+              </span>
+              <span className="pl-sub">{result.source}</span>
+            </button>
+          ))}
+          {query.trim() !== "" && results.length === 0 && (
+            <p className="AddPlacePage__hint">No places match "{query}".</p>
+          )}
+          {query.trim() === "" && (
             <>
-              <p className="AddPlacePage__hint">Try Jeddah, Almaty or Cairo, or choose a country.</p>
+              <p className="AddPlacePage__hint">Try Jeddah, Almaty or Cairo.</p>
+              <div className="pl-header">Or by country</div>
               <div className="AddPlacePage__countries" data-testid="place-countries">
                 {allCountries.map(({ code, name }) => (
                   <button
@@ -90,32 +113,6 @@ const AddPlacePage: React.FC = () => {
                 ))}
               </div>
             </>
-          ) : results.length === 0 ? (
-            <p className="AddPlacePage__hint">No places match "{query}".</p>
-          ) : (
-            <IonList data-testid="place-results">
-              {results.map((result) => (
-                <IonItem
-                  key={result.location}
-                  button
-                  detail={false}
-                  data-testid={`place-result-${result.location}`}
-                  onClick={() => void choose(result)}
-                >
-                  <IonLabel className="ion-text-wrap">
-                    <h2>
-                      {result.name}
-                      {result.region ? `, ${result.region}` : ""}
-                      <span className="AddPlacePage__cc"> {countryName(result.country)}</span>
-                    </h2>
-                    <p>{result.source}</p>
-                  </IonLabel>
-                  {added.has(result.location) && (
-                    <IonIcon slot="end" icon={checkmark} aria-label="Added" color="primary" />
-                  )}
-                </IonItem>
-              ))}
-            </IonList>
           )}
         </CenteredMaxWidthContainer>
       </IonContent>

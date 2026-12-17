@@ -102,16 +102,16 @@ test("keeps the choice across repeated changes", async ({ page }) => {
   }
 });
 
-test("hides hanafi asr for locations that do not support it", async ({
+test("offers hanafi asr everywhere, Belfast's printed Asr moved for it", async ({
   page,
 }) => {
-  // London publishes a second asr column, Belfast does not.
+  // London prints a second Asr column; Belfast's is moved (MEL-429).
   await expect(page.getByText("Use Hanafi Asr")).toBeVisible();
 
   await chooseFromSelect(page, LOCATION_SELECT, "Belfast");
   await expect.poll(() => selectValue(page)).toBe("belfast");
 
-  await expect(page.getByText("Use Hanafi Asr")).toHaveCount(0);
+  await expect(page.getByText("Use Hanafi Asr")).toBeVisible();
 });
 
 test("completing setup leaves the setup screen", async ({ page }) => {

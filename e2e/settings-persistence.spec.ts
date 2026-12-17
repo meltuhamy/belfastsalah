@@ -64,7 +64,7 @@ test("remembers the location", async ({ page }) => {
   await chooseHome(page, "belfast", "Belfast");
   await reload(page);
 
-  await expect(page.getByTestId("home-name")).toHaveText("Belfast");
+  await expect(page.getByTestId("home-name")).toHaveText("Belfast, Northern Ireland");
   await goHome(page);
   await expect.poll(async () => (await todayTimes(page)).Fajr).toBe("06:01");
 });

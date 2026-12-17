@@ -9,7 +9,7 @@ import {
   locationTimeZone
 } from "./PrayerTimeData";
 import { getZonedDateParts, middayOn, shiftZonedDay } from "./timeZone";
-import { CalculatedMethodId, MethodId, calculateDay } from "./calculationMethods";
+import { CalculatedMethodId, MethodId, calculateDay, hanafiAsrDelay } from "./calculationMethods";
 
 // Re-exported so callers can keep importing it from either module. It used to
 // be declared separately in both, which made two nominally distinct types.
@@ -250,6 +250,25 @@ export function createPrayerTimes(
   if (method !== "official") {
     return new CalculatedPrayerTimes(location, method, asrMethod);
   }
+  const official = officialPrayerTimes(location, asrMethod);
+  // London's timetable prints Hanafi Asr. Everywhere else prints the first
+  // Asr only: Hanafi is that, moved by how much later the shadow reaches
+  // twice the length that day, so the rest stays as the authority prints it.
+  if (asrMethod === AsrMethod.Hanafi && location !== PrayerLocation.London) {
+    return new PrayerTimes({
+      timeZone: locationTimeZone(location),
+      async getDay(date: Date) {
+        const day = [...(await official.getDay(date))] as PrayerDayTimes;
+        const asr = day[Prayer.Asr];
+        day[Prayer.Asr] = PrayerTime.at(Prayer.Asr, new Date(asr.time.getTime() + hanafiAsrDelay(location, asr.time)));
+        return day;
+      }
+    });
+  }
+  return official;
+}
+
+function officialPrayerTimes(location: PrayerLocation, asrMethod: AsrMethod): PrayerTimes {
   switch (location) {
     case PrayerLocation.London:
       return new LondonPrayerTimes(asrMethod);
@@ -279,11 +298,15 @@ export function prayerToString(prayer: Prayer): string {
   }
 }
 
+/**
+ * Whether a place can show Hanafi Asr: every place can (MEL-429). London's
+ * timetable prints it; elsewhere it is the printed Asr moved by the day's
+ * difference (createPrayerTimes), and a calculation method gives either.
+ * Kept as a function so callers say what they rely on.
+ */
 export default function supportsHanafiAsr(
-  location: PrayerLocation,
-  method: MethodId = "official"
+  _location?: PrayerLocation,
+  _method: MethodId = "official"
 ): boolean {
-  // London's timetable alone prints both. Belfast's, Istanbul's and every
-  // authority's place print one. A calculation method gives either.
-  return method !== "official" || location === PrayerLocation.London;
+  return true;
 }

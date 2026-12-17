@@ -28,13 +28,13 @@ export const CALCULATED_METHODS = [
   { id: "isna", name: "ISNA (North America)", params: CalculationMethod.NorthAmerica },
   { id: "egypt", name: "Egyptian General Authority of Survey", params: CalculationMethod.Egyptian },
   { id: "karachi", name: "University of Islamic Sciences, Karachi", params: CalculationMethod.Karachi },
-  { id: "ummalqura", name: "Umm al-Qura, Makkah", params: CalculationMethod.UmmAlQura },
-  { id: "moonsighting", name: "Moonsighting Committee Worldwide", params: CalculationMethod.MoonsightingCommittee },
+  { id: "ummalqura", name: "Umm al-Qura", params: CalculationMethod.UmmAlQura },
+  { id: "moonsighting", name: "Moonsighting Committee", params: CalculationMethod.MoonsightingCommittee },
   { id: "dubai", name: "Dubai", params: CalculationMethod.Dubai },
   { id: "kuwait", name: "Kuwait", params: CalculationMethod.Kuwait },
   { id: "qatar", name: "Qatar", params: CalculationMethod.Qatar },
   { id: "singapore", name: "Singapore", params: CalculationMethod.Singapore },
-  { id: "tehran", name: "Institute of Geophysics, Tehran", params: CalculationMethod.Tehran },
+  { id: "tehran", name: "University of Tehran", params: CalculationMethod.Tehran },
   { id: "turkey", name: "Diyanet (Turkey)", params: CalculationMethod.Diyanet },
 ] as const;
 
@@ -102,11 +102,12 @@ export function methodDetail(method: CalculatedMethodId): string {
   const interval = typeof params.ishaInterval === "number" ? params.ishaInterval : 0;
   const isha =
     method === "ummalqura"
-      ? `${interval} min after Maghrib, 120 in Ramadan`
+      ? `${interval} min (120 in Ramadan)`
       : interval > 0
-        ? `${interval} min after Maghrib`
+        ? `${interval} min`
         : `${params.ishaAngle}°`;
-  return `Fajr ${params.fajrAngle}°, Isha ${isha}`;
+  const season = method === "moonsighting" ? ", adjusted by season" : "";
+  return `Fajr ${params.fajrAngle}°, Isha ${isha}${season}`;
 }
 
 /** The method's settings at a point, with the Asr asked for. */
@@ -144,4 +145,22 @@ export function calculateDay(
   // adhan reads the calendar day with the local getters: a day, not a moment.
   const times = new AdhanTimes(point, new Date(year, month - 1, day), calculationParameters(method, hanafi, point));
   return [times.fajr, times.sunrise, times.dhuhr, times.asr, times.maghrib, times.isha];
+}
+
+/**
+ * How much later Hanafi Asr is than the first Asr, on a place's calendar day,
+ * in milliseconds: for official times that print only the first (MEL-429).
+ * Asr is the sun's position alone, so the method's angles do not matter.
+ */
+export function hanafiAsrDelay(location: PrayerLocation, date: Date): number {
+  const [latitude, longitude] = placePoint(location)!;
+  const point = new Coordinates(latitude, longitude);
+  const { year, month, day } = getZonedDateParts(date, locationTimeZone(location));
+  const local = new Date(year, month - 1, day);
+  const asr = (madhab: string) => {
+    const params = CalculationMethod.MuslimWorldLeague();
+    params.madhab = madhab as typeof params.madhab;
+    return new AdhanTimes(point, local, params).asr.getTime();
+  };
+  return asr(Madhab.Hanafi) - asr(Madhab.Shafi);
 }

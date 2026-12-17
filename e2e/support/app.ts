@@ -104,7 +104,7 @@ export async function setAsr(page: Page, location: string, asr: "Standard" | "Ha
   await openPlaces(page);
   await openPlaceSettings(page, location);
   await page.getByTestId(`asr-${asr.toLowerCase()}`).click();
-  await expect(page.getByTestId("asr-switch")).toHaveAttribute("value", asr === "Hanafi" ? "hanafi" : "shafi");
+  await expect(page.getByTestId("asr-switch")).toHaveAttribute("data-value", asr === "Hanafi" ? "hanafi" : "shafi");
   await backToSettings(page);
 }
 
@@ -116,7 +116,7 @@ export async function chooseHome(page: Page, location: string, search: string) {
   await openPlaces(page);
   const row = page.getByTestId(`place-row-${location}`);
   if ((await row.count()) === 0) await addPlace(page, search, location);
-  await row.click();
+  await row.getByRole("radio").click();
   await expect(row.getByRole("radio")).toHaveAttribute("aria-checked", "true");
   await page.locator(".PlacesPage ion-button[router-link='/settings']").click();
   await expect(page.locator(LOCATION_ROW)).toBeVisible();

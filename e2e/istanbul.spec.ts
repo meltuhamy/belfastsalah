@@ -95,7 +95,7 @@ test("shows Diyanet's Asr, with no asr switch, for someone who chose Hanafi", as
   await chooseHome(page, "istanbul", "Istanbul");
 
   // Diyanet publishes one Asr, so its own times have no switch, as Belfast's.
-  await expect(page.getByTestId("home-method")).toHaveText(/Diyanet \(Turkey\)Official · Standard Asr/);
+  await expect(page.getByTestId("home-method")).toHaveText("Diyanet (Turkey)OfficialStandard Asr");
 
   await goHome(page);
   await expect.poll(() => todayTimes(page)).toEqual(ISTANBUL);

@@ -40,7 +40,8 @@ describe("an authority's place", () => {
     expect(locationTimeZone("saudi:74")).toBe("Asia/Riyadh");
     expect(timetableZoneFor("indonesia:195")).toBe("Asia/Jakarta");
     expect(skyPlaceFor("saudi:1001")).toEqual({ lat: 24.67, lon: 46.69 });
-    expect(supportsHanafiAsr("saudi:1001")).toBe(false);
+    // One printed Asr, and Hanafi moved from it (MEL-429).
+    expect(supportsHanafiAsr("saudi:1001")).toBe(true);
     expect(authoritySourceNote("saudi:74")).toBe("Times as the Umm al-Qura calendar (Saudi Arabia) gives them for Jeddah.");
     expect(authoritySourceNote("london")).toBeNull();
   });

@@ -56,10 +56,10 @@ test.describe("in Jeddah", () => {
     await openSettings(page);
     await useCurrentLocation(page);
     await expect(page.getByTestId("place-row-current")).toContainText(
-      "Jeddah, Makkah · Umm al-Qura calendar (Saudi Arabia)Official · Standard Asr"
+      "Current location · JeddahUmm al-Qura calendar (Saudi Arabia)OfficialStandard Asr"
     );
     await backToSettings(page);
-    await expect(homeName(page)).toHaveText("Current location · Jeddah, Makkah");
+    await expect(homeName(page)).toHaveText("Current location · Jeddah");
 
     await goHome(page);
     await expect.poll(() => todayTimes(page)).toEqual(JEDDAH);
@@ -110,7 +110,7 @@ test.describe("in Reykjavik", () => {
     await expect(alert).toContainText(/km away/);
     await alert.getByRole("button", { name: "OK" }).click();
     await backToSettings(page);
-    await expect(homeName(page)).toHaveText("London");
+    await expect(homeName(page)).toHaveText("London, England");
   });
 });
 
@@ -126,7 +126,7 @@ test.describe("with location turned off", () => {
     await expect(alert).toContainText("Location is off");
     await alert.getByRole("button", { name: "OK" }).click();
     await backToSettings(page);
-    await expect(homeName(page)).toHaveText("London");
+    await expect(homeName(page)).toHaveText("London, England");
   });
 });
 

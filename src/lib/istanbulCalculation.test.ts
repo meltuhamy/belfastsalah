@@ -53,12 +53,13 @@ describe("Istanbul calculation", () => {
     ).not.toEqual(day2026.map(p => p.time.getUTCHours() * 60 + p.time.getUTCMinutes()));
   });
 
-  it("Should show Diyanet's Asr, not crash, when Hanafi Asr is chosen", async () => {
-    expect(supportsHanafiAsr(PrayerLocation.Istanbul)).toBe(false);
+  it("Should move Diyanet's Asr later, not crash, when Hanafi Asr is chosen", async () => {
+    // Diyanet prints the first Asr only; Hanafi is that, moved (MEL-429).
+    expect(supportsHanafiAsr(PrayerLocation.Istanbul)).toBe(true);
     const hanafi = createPrayerTimes(PrayerLocation.Istanbul, AsrMethod.Hanafi);
     // 15 January 2026 in the table: İkindi 15:45 in Istanbul, 12:45 UTC.
     const day = await hanafi.getDay(new Date(Date.UTC(2026, 0, 15, 9)));
-    expect(day[Prayer.Asr].time.toISOString()).toBe("2026-01-15T12:45:00.000Z");
+    expect(day[Prayer.Asr].time.getTime()).toBeGreaterThan(Date.parse("2026-01-15T13:15:00.000Z"));
     await expect(
       getPrayerData(PrayerLocation.Istanbul, AsrMethod.Shafi, 2026)
     ).resolves.toHaveLength(12);

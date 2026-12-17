@@ -5,8 +5,6 @@ import {
   goHome,
   monthRows,
   openMonth,
-  openPlaceSettings,
-  openPlaces,
   openSettings,
   pinDate,
   setAsr,
@@ -100,19 +98,19 @@ test("carries the Hanafi choice into the month table", async ({ page }) => {
   );
 });
 
-test("offers no Hanafi for Belfast's own times, which have one Asr", async ({
+test("moves Belfast's printed Asr later for Hanafi, and nothing else", async ({
   page,
 }) => {
+  // Belfast's timetable prints one Asr (MEL-429): Hanafi is that, moved.
   await completeSetup(page);
   await openSettings(page);
   await chooseHome(page, "belfast", "Belfast");
-  await openPlaces(page);
-  await openPlaceSettings(page, "london");
-  await expect(page.getByTestId("asr-switch")).toBeVisible();
-  await page.locator(".PlaceMethodPage ion-button[router-link='/settings/places']").click();
-  await openPlaceSettings(page, "belfast");
-  await expect(page.getByTestId("asr-switch")).toHaveCount(0);
-  await expect(page.getByTestId("asr-official-only")).toBeVisible();
+  await setAsr(page, "belfast", "Hanafi");
+  await goHome(page);
+  await expect.poll(async () => (await todayTimes(page)).Asr).not.toBe(BELFAST.Asr);
+  const times = await todayTimes(page);
+  expect(times.Asr > BELFAST.Asr).toBe(true);
+  expect({ ...times, Asr: BELFAST.Asr }).toEqual(BELFAST);
 });
 
 test("does not strand Belfast on an Asr method it cannot serve", async ({

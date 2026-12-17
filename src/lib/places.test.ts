@@ -51,9 +51,9 @@ describe("places", () => {
     expect(settings).toMatchObject({ location: "london", asrMethod: "hanafi", method: "official" });
   });
 
-  it("drops Hanafi where the official times have one Asr", () => {
+  it("keeps Hanafi on official times that print one Asr", () => {
     const settings = setPlaceSettings(addPlace(london(), JEDDAH), JEDDAH, { asrMethod: AsrMethod.Hanafi });
-    expect(savedPlaces(settings)[1].asrMethod).toBe("shafi");
+    expect(savedPlaces(settings)[1].asrMethod).toBe("hanafi");
   });
 
   it("follows the phone: a place's own settings there, official and Standard elsewhere", () => {

@@ -104,8 +104,26 @@
   -webkit-touch-callout: none;
 }
 
-/* "Location and Method" over home's name (MEL-429). */
-.settings-list__overline {
-  margin: 0 0 2px;
-  font-size: 0.8rem;
+/* Home's name, method and Asr (MEL-429). */
+.LocationMethodRow {
+  --padding-top: 12px;
+  --padding-bottom: 12px;
+  --min-height: 64px;
+}
+
+.LocationMethodRow ion-label {
+  display: flex !important;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.LocationMethodRow__title {
+  font-size: 16px;
+  color: var(--pl-text);
+}
+
+.LocationMethodRow__method {
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--pl-sub);
 }

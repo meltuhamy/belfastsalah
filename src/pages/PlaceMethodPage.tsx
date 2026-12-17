@@ -5,15 +5,7 @@ import {
   IonContent,
   IonHeader,
   IonIcon,
-  IonItem,
-  IonLabel,
-  IonList,
-  IonListHeader,
   IonPage,
-  IonRadio,
-  IonRadioGroup,
-  IonSegment,
-  IonSegmentButton,
   IonToolbar,
   useIonRouter,
 } from "@ionic/react";
@@ -23,12 +15,39 @@ import CenteredMaxWidthContainer from "../components/CenteredMaxWidthContainer";
 import PageTitle from "../components/PageTitle";
 import FullPageSpinner from "../components/FullPageSpinner";
 import { useSettings } from "../lib/useSettings";
-import supportsHanafiAsr, { AsrMethod, PrayerLocation } from "../lib/PrayerTimes";
+import { AsrMethod, PrayerLocation } from "../lib/PrayerTimes";
 import { isKnownLocation } from "../lib/PrayerTimeData";
 import { CALCULATED_METHODS, MethodId, methodDetail, officialSource } from "../lib/calculationMethods";
 import { homeOf, placeSettings, removePlace, savedPlaces, setPlaceSettings } from "../lib/places";
-import { placeLabel, placeName } from "../lib/placeLabels";
+import { placeName } from "../lib/placeLabels";
+import "../components/PlacesUI.css";
 import "./PlaceMethodPage.css";
+
+/** One method: a radio, its name and angles, and Official for the place's own. */
+const MethodChoice: React.FC<{
+  id: MethodId;
+  chosen: MethodId;
+  name: string;
+  detail?: string;
+  official?: boolean;
+  onPick: () => void;
+}> = ({ id, chosen, name, detail, official, onPick }) => (
+  <button
+    type="button"
+    role="radio"
+    aria-checked={id === chosen}
+    className="PlaceMethodPage__choice"
+    data-testid={`method-${id}`}
+    onClick={onPick}
+  >
+    <span className={`pl-radio${id === chosen ? " pl-radio--on" : ""}`} aria-hidden="true" />
+    <span className="PlaceMethodPage__choice-text">
+      <span className="pl-title">{name}</span>
+      {detail && <span className="pl-sub">{detail}</span>}
+    </span>
+    {official && <span className="pl-badge">Official</span>}
+  </button>
+);
 
 /**
  * A place's method and Asr (MEL-429), from its sliders button on the Places
@@ -50,13 +69,12 @@ const PlaceMethodPage: React.FC = () => {
   const place = placeSettings(settings, location);
   const method = place.method ?? "official";
   const canRemove = saved && homeOf(settings) !== location;
-  const hanafiAvailable = supportsHanafiAsr(location, method);
 
   const change = (update: { method?: MethodId; asrMethod?: AsrMethod }) =>
     setSettings(setPlaceSettings(settings, location, update));
 
   return (
-    <IonPage className="PlaceMethodPage">
+    <IonPage className="PlaceMethodPage places-ui">
       <IonHeader>
         <IonToolbar>
           <IonButtons slot="start">
@@ -64,7 +82,7 @@ const PlaceMethodPage: React.FC = () => {
               <IonIcon slot="icon-only" icon={arrowBack} />
             </IonButton>
           </IonButtons>
-          <PageTitle>{placeLabel(location)}</PageTitle>
+          <PageTitle>{placeName(location)}</PageTitle>
         </IonToolbar>
       </IonHeader>
       <IonContent>
@@ -74,80 +92,63 @@ const PlaceMethodPage: React.FC = () => {
               Changing these adds {placeName(location)} to your places, so they apply whenever you're here.
             </p>
           )}
-          <IonList>
-            <IonRadioGroup
-              value={method}
-              onIonChange={(event) => void change({ method: event.detail.value as MethodId })}
-            >
-              <IonListHeader>
-                <IonLabel>Recommended</IonLabel>
-              </IonListHeader>
-              <IonItem data-testid="method-official">
-                <IonRadio value="official" justify="space-between">
-                  <IonLabel className="ion-text-wrap">
-                    <h2>
-                      {officialSource(location)}
-                      <span className="OfficialBadge">Official</span>
-                    </h2>
-                    <p>The times {placeName(location)}'s mosques follow</p>
-                  </IonLabel>
-                </IonRadio>
-              </IonItem>
-              <IonListHeader>
-                <IonLabel>Or calculate with</IonLabel>
-              </IonListHeader>
-              {CALCULATED_METHODS.map((m) => (
-                <IonItem key={m.id} data-testid={`method-${m.id}`}>
-                  <IonRadio value={m.id} justify="space-between">
-                    <IonLabel className="ion-text-wrap">
-                      <h2>{m.name}</h2>
-                      <p>{methodDetail(m.id)}</p>
-                    </IonLabel>
-                  </IonRadio>
-                </IonItem>
-              ))}
-            </IonRadioGroup>
-          </IonList>
-          <h2 className="PlaceMethodPage__heading">Asr</h2>
-          {hanafiAvailable ? (
-            <>
-              <IonSegment
-                className="PlaceMethodPage__asr"
-                value={place.asrMethod}
-                data-testid="asr-switch"
-                onIonChange={(event) => void change({ asrMethod: event.detail.value as AsrMethod })}
+          <div role="radiogroup" aria-label="Method">
+            <div className="pl-header">Recommended</div>
+            <MethodChoice
+              id="official"
+              chosen={method}
+              name={officialSource(location)}
+              official
+              onPick={() => void change({ method: "official" })}
+            />
+            <div className="pl-header">Or calculate with</div>
+            {CALCULATED_METHODS.map((m) => (
+              <MethodChoice
+                key={m.id}
+                id={m.id}
+                chosen={method}
+                name={m.name}
+                detail={methodDetail(m.id)}
+                onPick={() => void change({ method: m.id })}
+              />
+            ))}
+          </div>
+          <div className="pl-header PlaceMethodPage__asr-header">Asr</div>
+          <div
+            role="radiogroup"
+            aria-label="Asr"
+            className="PlaceMethodPage__asr"
+            data-testid="asr-switch"
+            data-value={place.asrMethod}
+          >
+            {([AsrMethod.Shafi, AsrMethod.Hanafi] as const).map((asr) => (
+              <button
+                key={asr}
+                type="button"
+                role="radio"
+                aria-checked={place.asrMethod === asr}
+                className={place.asrMethod === asr ? "PlaceMethodPage__asr--on" : undefined}
+                data-testid={asr === AsrMethod.Shafi ? "asr-standard" : "asr-hanafi"}
+                onClick={() => void change({ asrMethod: asr })}
               >
-                <IonSegmentButton value={AsrMethod.Shafi} data-testid="asr-standard">
-                  <IonLabel>Standard</IonLabel>
-                </IonSegmentButton>
-                <IonSegmentButton value={AsrMethod.Hanafi} data-testid="asr-hanafi">
-                  <IonLabel>Hanafi</IonLabel>
-                </IonSegmentButton>
-              </IonSegment>
-              <p className="PlaceMethodPage__note">
-                Hanafi puts Asr later: when a shadow is twice an object's length.
-              </p>
-            </>
-          ) : (
-            <p className="PlaceMethodPage__note" data-testid="asr-official-only">
-              {officialSource(location)} gives one Asr, Standard. Choose a calculation method for Hanafi.
-            </p>
-          )}
+                {asr === AsrMethod.Shafi ? "Standard" : "Hanafi"}
+              </button>
+            ))}
+          </div>
+          <p className="PlaceMethodPage__note">Hanafi puts Asr later: when a shadow is twice an object's length.</p>
           {canRemove && (
-            <div className="PlaceMethodPage__remove">
-              <IonButton
-                fill="clear"
-                color="danger"
-                data-testid="remove-place"
-                onClick={async () => {
-                  await setSettings(removePlace(settings, location));
-                  if (router.canGoBack()) router.goBack();
-                  else router.push("/settings/places", "back");
-                }}
-              >
-                Remove {placeName(location)} from your places
-              </IonButton>
-            </div>
+            <button
+              type="button"
+              className="PlaceMethodPage__remove"
+              data-testid="remove-place"
+              onClick={async () => {
+                await setSettings(removePlace(settings, location));
+                if (router.canGoBack()) router.goBack();
+                else router.push("/settings/places", "back");
+              }}
+            >
+              Remove {placeName(location)} from your places
+            </button>
           )}
         </CenteredMaxWidthContainer>
       </IonContent>

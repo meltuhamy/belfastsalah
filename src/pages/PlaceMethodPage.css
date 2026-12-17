@@ -1,22 +1,66 @@
 .PlaceMethodPage__note {
-  margin: 12px 16px;
-  font-size: 0.85rem;
-  line-height: 1.4;
-  color: var(--ion-color-medium, #92949c);
+  margin: 16px 16px 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--pl-sub);
 }
 
-.PlaceMethodPage__heading {
-  margin: 24px 16px 8px;
-  font-size: 0.95rem;
-  font-weight: 600;
+.PlaceMethodPage__choice {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 56px;
+  padding: 10px 16px;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.PlaceMethodPage__choice-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+}
+
+.PlaceMethodPage__asr-header {
+  padding-top: 20px;
+  padding-bottom: 8px;
 }
 
 .PlaceMethodPage__asr {
+  display: flex;
   margin: 0 16px;
-  width: calc(100% - 32px);
+  border: 1px solid var(--pl-blue);
+  border-radius: 22px;
+  overflow: hidden;
+}
+
+.PlaceMethodPage__asr button {
+  flex: 1;
+  min-height: 44px;
+  border: 0;
+  background: var(--pl-bg);
+  color: var(--pl-text);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.PlaceMethodPage__asr button.PlaceMethodPage__asr--on {
+  background: var(--pl-blue);
+  color: #fff;
 }
 
 .PlaceMethodPage__remove {
-  padding: 24px 8px 32px;
-  text-align: center;
+  display: block;
+  margin: 24px 16px 32px;
+  width: calc(100% - 32px);
+  min-height: 48px;
+  border-radius: 24px;
+  border: 1px solid var(--pl-danger-line);
+  background: var(--pl-bg);
+  color: var(--pl-danger) !important;
+  font-size: 15px;
+  font-weight: 600;
 }

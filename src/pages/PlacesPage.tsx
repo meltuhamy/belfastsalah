@@ -5,13 +5,11 @@ import {
   IonContent,
   IonHeader,
   IonIcon,
-  IonItem,
-  IonLabel,
-  IonList,
   IonPage,
   IonToolbar,
+  useIonRouter,
 } from "@ionic/react";
-import { add, arrowBack, navigate, optionsOutline } from "ionicons/icons";
+import { arrowBack } from "ionicons/icons";
 import CenteredMaxWidthContainer from "../components/CenteredMaxWidthContainer";
 import PageTitle from "../components/PageTitle";
 import FullPageSpinner from "../components/FullPageSpinner";
@@ -19,9 +17,10 @@ import MethodLine from "../components/MethodLine";
 import { useSettings } from "../lib/useSettings";
 import { PrayerLocation } from "../lib/PrayerTimes";
 import { chooseHome, currentIsSaved, foundAt, homeOf, placeSettings, savedPlaces } from "../lib/places";
-import { placeLabel } from "../lib/placeLabels";
+import { placeLabel, placeName } from "../lib/placeLabels";
 import { useFindNearby } from "../lib/useFindNearby";
 import { AppSettings } from "../lib/settings";
+import "../components/PlacesUI.css";
 import "./PlacesPage.css";
 
 /** The link to a place's method screen; "current" for Current location's. */
@@ -31,16 +30,57 @@ export function placeHref(location: PrayerLocation | "current"): string {
 
 type Radio = "on" | "off" | "here";
 
-// The radio's state is on the dot, not the row: Ionic copies a row's aria
-// attributes inside once, when it first renders, and never again.
-const RadioDot: React.FC<{ state: Radio; label: string }> = ({ state, label }) => (
-  <span
-    className={`PlacesPage__radio PlacesPage__radio--${state}`}
-    role="radio"
-    aria-checked={state === "on"}
-    aria-label={label}
-  />
+const RadioDot: React.FC<{ state: Radio }> = ({ state }) => (
+  <span className={`pl-radio pl-radio--${state} PlacesPage__radio--${state}`} aria-hidden="true" />
 );
+
+/** The sliders: a place's method and Asr. */
+const SlidersIcon = () => (
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden="true">
+    <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
+    <circle cx="16" cy="7" r="2" />
+    <circle cx="10" cy="17" r="2" />
+  </svg>
+);
+
+type RowProps = {
+  testId: string;
+  title: string;
+  radio: Radio;
+  checked: boolean;
+  compact?: boolean;
+  details?: React.ReactNode;
+  onChoose: () => void;
+  settingsHref?: string;
+  settingsLabel?: string;
+};
+
+/** One row: a radio for home over the whole row, and the sliders on the right. */
+const PlaceRow: React.FC<RowProps> = ({ testId, title, radio, checked, compact, details, onChoose, settingsHref, settingsLabel }) => {
+  const router = useIonRouter();
+  return (
+    <div className={`PlacesPage__row${compact ? " PlacesPage__row--compact" : ""}`} data-testid={`place-row-${testId}`}>
+      <button type="button" role="radio" aria-checked={checked} className="PlacesPage__choose" onClick={onChoose}>
+        <RadioDot state={radio} />
+        <span className="PlacesPage__text">
+          <span className="pl-title">{title}</span>
+          {details}
+        </span>
+      </button>
+      {settingsHref && (
+        <button
+          type="button"
+          className="PlacesPage__sliders"
+          aria-label={settingsLabel}
+          data-testid={`place-settings-${testId}`}
+          onClick={() => router.push(settingsHref)}
+        >
+          <SlidersIcon />
+        </button>
+      )}
+    </div>
+  );
+};
 
 /**
  * The Places screen (MEL-429), from Settings' "Location and Method" row:
@@ -56,6 +96,7 @@ const RadioDot: React.FC<{ state: Radio; label: string }> = ({ state, label }) =
 const PlacesPage: React.FC = () => {
   const [settings, setSettings, hydrated] = useSettings();
   const findNearby = useFindNearby();
+  const router = useIonRouter();
 
   if (!hydrated || settings == null) return <FullPageSpinner />;
 
@@ -84,7 +125,7 @@ const PlacesPage: React.FC = () => {
   const hereSettings = here ? placeSettings(settings, here) : null;
 
   return (
-    <IonPage className="PlacesPage">
+    <IonPage className="PlacesPage places-ui">
       <IonHeader>
         <IonToolbar>
           <IonButtons slot="start">
@@ -97,92 +138,49 @@ const PlacesPage: React.FC = () => {
       </IonHeader>
       <IonContent>
         <CenteredMaxWidthContainer>
-          <IonList data-testid="places-list" role="radiogroup" aria-label="Home: the place reminders and widgets use">
-            <IonItem
-              button
-              detail={false}
-              lines={hereIsSaved ? "none" : "full"}
-              className={`PlacesPage__row${hereIsSaved ? " PlacesPage__row--compact" : ""}`}
-              data-testid="place-row-current"
-              onClick={() => void followPhone()}
-            >
-              <span slot="start" className="PlacesPage__start">
-                <RadioDot state={home === "current" ? "on" : "off"} label="Current location" />
-              </span>
-              <IonLabel className="ion-text-wrap">
-                <h2>
-                  <IonIcon icon={navigate} className="PlacesPage__arrow" aria-hidden="true" />
-                  Current location
-                </h2>
-                {!hereIsSaved && (
-                  <p>
-                    {here && hereSettings ? (
-                      <>
-                        {placeLabel(here)} ·{" "}
-                        <MethodLine location={here} method={hereSettings.method} asrMethod={hereSettings.asrMethod} />
-                      </>
-                    ) : (
-                      "Uses the nearest place with its own times"
-                    )}
-                  </p>
-                )}
-              </IonLabel>
-              {!hereIsSaved && here && (
-                <IonButton
-                  slot="end"
-                  fill="clear"
-                  className="PlacesPage__sliders"
-                  routerLink={placeHref("current")}
-                  aria-label={`${placeLabel(here)} settings`}
-                  data-testid="place-settings-current"
-                  onClick={(event) => event.stopPropagation()}
-                >
-                  <IonIcon slot="icon-only" icon={optionsOutline} />
-                </IonButton>
-              )}
-            </IonItem>
-            {ordered.map((place) => {
-              const radio: Radio =
-                home === place.location ? "on" : home === "current" && here === place.location ? "here" : "off";
-              return (
-                <IonItem
-                  key={place.location}
-                  button
-                  detail={false}
-                  className="PlacesPage__row"
-                  data-testid={`place-row-${place.location}`}
-                  onClick={() => void save(chooseHome(settings, place.location))}
-                >
-                  <span slot="start" className="PlacesPage__start">
-                    <RadioDot state={radio} label={placeLabel(place.location)} />
-                  </span>
-                  <IonLabel className="ion-text-wrap">
-                    <h2>{placeLabel(place.location)}</h2>
-                    <p>
-                      <MethodLine location={place.location} method={place.method} asrMethod={place.asrMethod} />
-                    </p>
-                  </IonLabel>
-                  <IonButton
-                    slot="end"
-                    fill="clear"
-                    className="PlacesPage__sliders"
-                    routerLink={placeHref(place.location)}
-                    aria-label={`${placeLabel(place.location)} settings`}
-                    data-testid={`place-settings-${place.location}`}
-                    onClick={(event) => event.stopPropagation()}
-                  >
-                    <IonIcon slot="icon-only" icon={optionsOutline} />
-                  </IonButton>
-                </IonItem>
-              );
-            })}
-          </IonList>
-          <div className="PlacesPage__add">
-            <IonButton fill="outline" routerLink="/settings/places/add" data-testid="add-place">
-              <IonIcon slot="start" icon={add} />
-              Add a place
-            </IonButton>
+          <div data-testid="places-list" role="radiogroup" aria-label="Home: the place reminders and widgets use">
+            <PlaceRow
+              testId="current"
+              title={here ? `Current location · ${placeName(here)}` : "Current location"}
+              radio={home === "current" ? "on" : "off"}
+              checked={home === "current"}
+              compact={hereIsSaved}
+              onChoose={() => void followPhone()}
+              details={
+                hereIsSaved ? null : here && hereSettings ? (
+                  <MethodLine location={here} method={hereSettings.method} asrMethod={hereSettings.asrMethod} />
+                ) : (
+                  <span className="pl-sub">Uses the nearest place with its own times</span>
+                )
+              }
+              settingsHref={!hereIsSaved && here ? placeHref("current") : undefined}
+              settingsLabel={here ? `Method for ${placeLabel(here)}` : undefined}
+            />
+            {ordered.map((place) => (
+              <PlaceRow
+                key={place.location}
+                testId={place.location}
+                title={placeLabel(place.location)}
+                radio={home === place.location ? "on" : home === "current" && here === place.location ? "here" : "off"}
+                checked={home === place.location}
+                onChoose={() => void save(chooseHome(settings, place.location))}
+                details={<MethodLine location={place.location} method={place.method} asrMethod={place.asrMethod} />}
+                settingsHref={placeHref(place.location)}
+                settingsLabel={`Method for ${placeLabel(place.location)}`}
+              />
+            ))}
           </div>
+          <button
+            type="button"
+            className="PlacesPage__add"
+            data-testid="add-place"
+            onClick={() => router.push("/settings/places/add")}
+          >
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            Add a place
+          </button>
         </CenteredMaxWidthContainer>
       </IonContent>
     </IonPage>

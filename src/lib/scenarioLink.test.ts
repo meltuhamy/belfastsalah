@@ -43,9 +43,9 @@ describe("setupFromLink", () => {
     ).toEqual({ ...getDefaultSettings(), location: "london", timeZoneNoticeSeen: true });
   });
 
-  it("drops a Hanafi Asr where the timetable has one Asr", () => {
-    expect(setupFromLink("?location=istanbul&asrMethod=hanafi")?.asrMethod).toBe("shafi");
-    expect(setupFromLink("?location=belfast&asrMethod=hanafi")?.asrMethod).toBe("shafi");
+  it("keeps a Hanafi Asr anywhere: one printed Asr is moved for it (MEL-429)", () => {
+    expect(setupFromLink("?location=istanbul&asrMethod=hanafi")?.asrMethod).toBe("hanafi");
+    expect(setupFromLink("?location=belfast&asrMethod=hanafi")?.asrMethod).toBe("hanafi");
   });
 
   it("leaves any other link to setup", () => {

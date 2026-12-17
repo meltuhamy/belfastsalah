@@ -71,9 +71,9 @@ test.beforeEach(async ({ page }) => {
 test("lists Current location and home, and says what home is in Settings", async ({ page }) => {
   await completeSetup(page);
   await openSettings(page);
-  await expect(page.locator(LOCATION_ROW)).toContainText("Location and Method");
-  await expect(page.getByTestId("home-name")).toHaveText("London");
-  await expect(page.getByTestId("home-method")).toHaveText("London Unified Prayer TimetableOfficial · Standard Asr");
+  await expect(page.locator(LOCATION_ROW)).toHaveAttribute("aria-label", "Location and method");
+  await expect(page.getByTestId("home-name")).toHaveText("London, England");
+  await expect(page.getByTestId("home-method")).toHaveText("London Unified Prayer TimetableOfficialStandard Asr");
 
   await openPlaces(page);
   await expect(radio(page, "current")).toHaveAttribute("aria-checked", "false");
@@ -85,7 +85,7 @@ test("adds a place without moving home, then makes it home", async ({ page }) =>
   await openSettings(page);
   await openPlaces(page);
   await addPlace(page, "jedd", "saudi:74");
-  await expect(page.getByTestId("place-row-saudi:74")).toContainText("Umm al-Qura calendar (Saudi Arabia)Official · Standard Asr");
+  await expect(page.getByTestId("place-row-saudi:74")).toContainText("Umm al-Qura calendar (Saudi Arabia)OfficialStandard Asr");
   await expect(radio(page, "london")).toHaveAttribute("aria-checked", "true");
   await backToSettings(page);
   await goHome(page);
@@ -105,9 +105,9 @@ test("calculates a place's times with another method, for home and the month", a
   await openPlaceSettings(page, "london");
   await page.getByTestId("method-mwl").click();
   await backToPlaces(page);
-  await expect(page.getByTestId("place-row-london")).toContainText("Muslim World League · Standard Asr");
+  await expect(page.getByTestId("place-row-london")).toContainText("Muslim World LeagueStandard Asr");
   await backToSettings(page);
-  await expect(page.getByTestId("home-method")).toHaveText("Muslim World League · Standard Asr");
+  await expect(page.getByTestId("home-method")).toHaveText("Muslim World LeagueStandard Asr");
 
   const expected = londonByMwl();
   expect(expected.Fajr).not.toBe(LONDON.Fajr);
@@ -117,22 +117,21 @@ test("calculates a place's times with another method, for home and the month", a
   await expect.poll(async () => (await monthRows(page))[0].slice(1)).toEqual(Object.values(expected));
 });
 
-test("offers Hanafi for a calculated method where the official times have one Asr", async ({ page }) => {
+test("keeps each place's Asr through a change of method", async ({ page }) => {
   await completeSetup(page);
   await openSettings(page);
   await openPlaces(page);
   await addPlace(page, "jedd", "saudi:74");
   await openPlaceSettings(page, "saudi:74");
-  await expect(page.getByTestId("asr-switch")).toHaveCount(0);
   await page.getByTestId("method-ummalqura").click();
   await page.getByTestId("asr-hanafi").click();
   await backToPlaces(page);
-  await expect(page.getByTestId("place-row-saudi:74")).toContainText("Umm al-Qura, Makkah · Hanafi Asr");
-  // Back to the official times: one Asr, Standard.
+  await expect(page.getByTestId("place-row-saudi:74")).toContainText("Umm al-QuraHanafi Asr");
+  // Back to the official times, keeping Hanafi: the printed Asr, moved.
   await openPlaceSettings(page, "saudi:74");
   await page.getByTestId("method-official").click();
   await backToPlaces(page);
-  await expect(page.getByTestId("place-row-saudi:74")).toContainText("Official · Standard Asr");
+  await expect(page.getByTestId("place-row-saudi:74")).toContainText("OfficialHanafi Asr");
 });
 
 test("removes a place, but never home", async ({ page }) => {
@@ -157,7 +156,7 @@ test.describe("in Jeddah", () => {
     await openSettings(page);
     await openPlaces(page);
     await page.getByTestId("place-row-current").click();
-    await expect(page.getByTestId("place-row-current")).toContainText("Jeddah, Makkah");
+    await expect(page.getByTestId("place-row-current")).toContainText("Current location · Jeddah");
     await expect(page.getByTestId("place-row-saudi:74")).toHaveCount(0);
 
     await openPlaceSettings(page, "current");
@@ -172,7 +171,7 @@ test.describe("in Jeddah", () => {
     const rows = page.locator("[data-testid^=place-row-]");
     await expect(rows).toHaveCount(3);
     await expect(rows.nth(1)).toHaveAttribute("data-testid", "place-row-saudi:74");
-    await expect(page.getByTestId("place-row-current")).toHaveText("Current location");
+    await expect(page.getByTestId("place-row-current")).toHaveText("Current location · Jeddah");
     await expect(page.getByTestId("place-settings-current")).toHaveCount(0);
     await expect(page.getByTestId("place-row-saudi:74").locator(".PlacesPage__radio--here")).toBeVisible();
     await expect(radio(page, "current")).toHaveAttribute("aria-checked", "true");
@@ -185,7 +184,7 @@ test.describe("in Jeddah", () => {
     });
 
     test("asks, and moves home to Jeddah", async ({ page }) => {
-      const alert = page.locator("ion-alert");
+      const alert = page.getByRole("dialog");
       await expect(alert).toContainText("You're in Jeddah");
       await expect(alert).toContainText("Home follows your location. Use Jeddah's times for reminders and widgets?");
       await alert.getByRole("button", { name: "Use Jeddah" }).click();
@@ -193,7 +192,7 @@ test.describe("in Jeddah", () => {
     });
 
     test("keeps London, and does not ask again while the phone is in Jeddah", async ({ page }) => {
-      const alert = page.locator("ion-alert");
+      const alert = page.getByRole("dialog");
       await alert.getByRole("button", { name: "Keep London" }).click();
       await expect(alert).toBeHidden();
       await expect.poll(() => todayTimes(page)).toEqual(LONDON);
@@ -214,5 +213,5 @@ test("does not ask on launch when home is a place", async ({ page, context }) =>
   await page.reload();
   await expect.poll(() => todayTimes(page)).toEqual(LONDON);
   await page.waitForTimeout(1500);
-  await expect(page.locator("ion-alert")).toHaveCount(0);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 });

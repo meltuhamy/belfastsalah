@@ -1,12 +1,13 @@
-import { useEffect, useRef } from "react";
-import { useIonAlert } from "@ionic/react";
+import React, { useEffect, useRef, useState } from "react";
 import { App as CapacitorApp } from "@capacitor/app";
 import { useSettings } from "../lib/useSettings";
 import { locateNearestPlace } from "../lib/nearbyPlace";
 import { PrayerLocation } from "../lib/PrayerTimes";
-import { foundAt, homeOf, placeName, placeSettings, shouldOfferMove } from "../lib/places";
+import { foundAt, homeOf, placeName, placeSettings, savedPlaces, shouldOfferMove } from "../lib/places";
 import { asrLabel, methodLabel } from "../lib/placeLabels";
 import { AppSettings } from "../lib/settings";
+import "./PlacesUI.css";
+import "./MovePrompt.css";
 
 /**
  * On launch, and on coming back to the app, while home is Current location
@@ -19,62 +20,31 @@ import { AppSettings } from "../lib/settings";
  */
 const MovePrompt: React.FC = () => {
   const [settings, setSettings] = useSettings();
-  const [presentAlert] = useIonAlert();
+  const [found, setFound] = useState<PrayerLocation | null>(null);
   const latest = useRef<AppSettings | null>(settings);
   latest.current = settings;
-  const asking = useRef(false);
+  const checking = useRef(false);
   const following = settings != null && homeOf(settings) === "current";
 
   useEffect(() => {
     if (!following) return;
 
     const check = async () => {
-      if (asking.current) return;
-      asking.current = true;
+      if (checking.current) return;
+      checking.current = true;
       try {
         const result = await locateNearestPlace();
         const current = latest.current;
         if (result.kind !== "found" || current == null) return;
-        const found = result.place.id as PrayerLocation;
-        if (!shouldOfferMove(current, found)) {
+        const place = result.place.id as PrayerLocation;
+        if (shouldOfferMove(current, place)) {
+          setFound(place);
+        } else if (current.currentPlace !== place && current.location === place) {
           // Already there: remember it, so a later move is measured from here.
-          if (current.currentPlace !== found && current.location === found) {
-            await setSettings(foundAt(current, found), { quiet: true });
-          }
-          return;
+          await setSettings(foundAt(current, place), { quiet: true });
         }
-        const place = placeSettings(current, found);
-        const { name } = methodLabel(found, place.method);
-        const city = placeName(found);
-        const old = current.location ? placeName(current.location) : "";
-        await new Promise<void>((resolve) =>
-          void presentAlert({
-            header: `You're in ${city}`,
-            message: `Home follows your location. Use ${city}'s times for reminders and widgets? ${name}, ${asrLabel(place.asrMethod)}.`,
-            cssClass: "MovePrompt",
-            backdropDismiss: false,
-            buttons: [
-              {
-                text: `Keep ${old}`,
-                role: "cancel",
-                handler: () => {
-                  const now = latest.current;
-                  if (now) void setSettings({ ...now, keptOver: found }, { quiet: true });
-                },
-              },
-              {
-                text: `Use ${city}`,
-                handler: () => {
-                  const now = latest.current;
-                  if (now) void setSettings(foundAt(now, found));
-                },
-              },
-            ],
-            onDidDismiss: () => resolve(),
-          })
-        );
       } finally {
-        asking.current = false;
+        checking.current = false;
       }
     };
 
@@ -89,7 +59,47 @@ const MovePrompt: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [following]);
 
-  return null;
+  if (found == null || settings == null) return null;
+
+  const city = placeName(found);
+  const old = settings.location ? placeName(settings.location) : "";
+  const place = placeSettings(settings, found);
+  const { name, official } = methodLabel(found, place.method);
+  const saved = savedPlaces(settings).some((p) => p.location === found);
+  const methodLine = `${name}${official ? " (official)" : ""}, ${asrLabel(place.asrMethod)}${saved ? ", from your places." : "."}`;
+
+  const keep = () => {
+    const now = latest.current;
+    if (now) void setSettings({ ...now, keptOver: found }, { quiet: true });
+    setFound(null);
+  };
+  const use = () => {
+    const now = latest.current;
+    if (now) void setSettings(foundAt(now, found));
+    setFound(null);
+  };
+
+  return (
+    <div className="MovePrompt places-ui">
+      <div role="dialog" aria-modal="true" aria-labelledby="move-prompt-title" className="MovePrompt__box">
+        <div id="move-prompt-title" className="MovePrompt__title">
+          You're in {city}
+        </div>
+        <div className="MovePrompt__text">
+          Home follows your location. Use {city}'s times for reminders and widgets?
+        </div>
+        <div className="MovePrompt__method">{methodLine}</div>
+        <div className="MovePrompt__buttons">
+          <button type="button" onClick={keep}>
+            Keep {old}
+          </button>
+          <button type="button" onClick={use}>
+            Use {city}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
 };
 
 export default MovePrompt;
