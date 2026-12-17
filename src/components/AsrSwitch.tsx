@@ -28,8 +28,7 @@ const AsrInfo: React.FC<{ onClose: () => void }> = ({ onClose }) => (
         <b>Earlier:</b> a shadow as long as its object. Most scholars.
       </div>
       <div className="MovePrompt__text">
-        <b>Later:</b> a shadow twice its object's length. Some scholars of the Hanafi madhab; common in South Asia
-        and the UK.
+        <b>Later:</b> a shadow twice its object's length. Some scholars of the Hanafi madhab.
       </div>
       <div className="MovePrompt__method">Not sure? Keep the default.</div>
       <div className="MovePrompt__buttons">
