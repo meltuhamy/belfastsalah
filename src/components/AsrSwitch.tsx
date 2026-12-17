@@ -8,7 +8,7 @@ import "./MovePrompt.css";
 import "./AsrSwitch.css";
 
 /** What the two Asrs are, for the (i) beside the switch. */
-const AsrInfo: React.FC<{ onClose: () => void; note: string | null }> = ({ onClose, note }) => (
+const AsrInfo: React.FC<{ onClose: () => void }> = ({ onClose }) => (
   <div className="MovePrompt places-ui" onClick={onClose}>
     <div
       role="dialog"
@@ -22,17 +22,12 @@ const AsrInfo: React.FC<{ onClose: () => void; note: string | null }> = ({ onClo
         Earlier or later Asr
       </div>
       <div className="MovePrompt__text">
-        Asr begins when shadows have grown past their length at midday. Scholars differ on how far.
+        <b>Earlier:</b> a shadow as long as its object. Most scholars, Diyanet included.
       </div>
       <div className="MovePrompt__text">
-        <b>Earlier:</b> when a shadow is as long as its object. Most schools, and many Hanafis: Turkey's Diyanet uses
-        it.
+        <b>Later:</b> a shadow twice its object's length. Abu Hanifa's view, common in South Asia and the UK.
       </div>
-      <div className="MovePrompt__text">
-        <b>Later:</b> when a shadow is twice as long as its object. Abu Hanifa's own view, common in South Asia and
-        the UK.
-      </div>
-      {note && <div className="MovePrompt__method">{note}</div>}
+      <div className="MovePrompt__method">Not sure? Keep the default.</div>
       <div className="MovePrompt__buttons">
         <button type="button" onClick={onClose}>
           OK
@@ -102,7 +97,7 @@ const AsrSwitch: React.FC<{
         </p>
       )}
       {/* On the page itself: inside a list row, the rows after it would sit on top. */}
-      {info && createPortal(<AsrInfo note={note} onClose={() => setInfo(false)} />, document.body)}
+      {info && createPortal(<AsrInfo onClose={() => setInfo(false)} />, document.body)}
     </div>
   );
 };

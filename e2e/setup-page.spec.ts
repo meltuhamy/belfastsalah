@@ -124,8 +124,9 @@ test("starts each place on the Asr its times print, and offers the other", async
 test("explains earlier and later Asr from the (i)", async ({ page }) => {
   await page.getByTestId("asr-info-button").click();
   const info = page.getByTestId("asr-info");
-  await expect(info).toContainText("Earlier: when a shadow is as long as its object.");
-  await expect(info).toContainText("Later: when a shadow is twice as long as its object.");
+  await expect(info).toContainText("Earlier: a shadow as long as its object.");
+  await expect(info).toContainText("Later: a shadow twice its object's length.");
+  await expect(info).toContainText("Not sure? Keep the default.");
   await info.getByRole("button", { name: "OK" }).click();
   await expect(info).toHaveCount(0);
 });
