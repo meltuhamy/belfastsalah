@@ -542,6 +542,21 @@ const SettingsList: React.FC<Props> = ({
         </IonLabel>
         <IonIcon icon={openOutline} slot="end" size="small" />
       </IonItem>
+      {/* Turkey's district boundaries are OpenStreetMap's (ODbL), which asks for this credit. */}
+      <IonItem
+        href="https://www.openstreetmap.org/copyright"
+        target="_blank"
+        rel="noopener noreferrer"
+        detail={false}
+        data-testid="osm-credit"
+      >
+        <IonIcon icon={map} slot="start" />
+        <IonLabel className="ion-text-wrap">
+          <h3>Map data</h3>
+          <p>District boundaries © OpenStreetMap contributors</p>
+        </IonLabel>
+        <IonIcon icon={openOutline} slot="end" size="small" />
+      </IonItem>
       <VersionRow />
       <DebugSection />
 

@@ -178,3 +178,22 @@ test.describe("pretending, from the debug menu's Places screen", () => {
     await expect(homeName(page)).toHaveText("Jeddah, Makkah");
   });
 });
+
+test.describe("in Üsküdar, which Diyanet gives Istanbul's times", () => {
+  // Ferah Mahallesi, a little east, where Çekmeköy's place is the nearest
+  // point: the district, not the nearest point, decides (MEL-429).
+  test.use({
+    geolocation: { latitude: 41.025, longitude: 29.09 },
+    permissions: ["geolocation"],
+    timezoneId: "Europe/Istanbul",
+  });
+
+  test("chooses Istanbul, not Çekmeköy", async ({ page }) => {
+    await completeSetup(page);
+    await openSettings(page);
+    await useCurrentLocation(page);
+    await expect(page.getByTestId("place-row-current")).toContainText("Current location · Istanbul");
+    await backToSettings(page);
+    await expect(homeName(page)).toHaveText("Current location · Istanbul");
+  });
+});

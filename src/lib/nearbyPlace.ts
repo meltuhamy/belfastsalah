@@ -1,7 +1,8 @@
 import { Capacitor } from "@capacitor/core";
 import { Geolocation } from "@capacitor/geolocation";
-import { distanceKm as kmBetween, findNearest, type IndexedPlace } from "prayer-places";
+import { distanceKm as kmBetween, findNearest, placeById, type IndexedPlace } from "prayer-places";
 import { activeFakeLocation } from "./debugLocation";
+import { diyanetKeyAt, inTurkeyBox } from "./turkeyDistricts";
 
 /** How far a place may be and still be the reader's: its authority's times are for its own area. */
 export const NEARBY_KM = 100;
@@ -42,6 +43,22 @@ export function nearestPlaceTo(latitude: number, longitude: number): NearbyResul
   return { kind: "none", nearest: place, distanceKm };
 }
 
+/**
+ * The place whose times apply at a point: in Turkey, the Diyanet place of
+ * the district it is in (turkeyDistricts.ts); elsewhere, the nearest place.
+ */
+export async function placeAt(latitude: number, longitude: number): Promise<NearbyResult> {
+  if (inTurkeyBox(latitude, longitude)) {
+    const key = await diyanetKeyAt(latitude, longitude);
+    const found = key ? placeById(`diyanet:${key}`) : undefined;
+    if (found) {
+      const place = SAME_AS_TIMETABLE[found.id] ? { ...found, id: SAME_AS_TIMETABLE[found.id] } : found;
+      return { kind: "found", place, distanceKm: kmBetween({ latitude, longitude }, found) };
+    }
+  }
+  return nearestPlaceTo(latitude, longitude);
+}
+
 // One lookup at a time: the move prompt and the Places screen can both ask
 // at once, and two position requests on Android can leave one waiting until
 // it times out. The second asker shares the first one's answer.
@@ -76,7 +93,7 @@ export function locateNearestPlace(): Promise<NearbyResult> {
 async function lookUp(): Promise<NearbyResult> {
   // The debug menu's pretend location, without asking for permission.
   const fake = activeFakeLocation();
-  if (fake) return nearestPlaceTo(fake.latitude, fake.longitude);
+  if (fake) return placeAt(fake.latitude, fake.longitude);
   try {
     // The web asks when the position is read; only the apps have a separate permission step.
     if (Capacitor.isNativePlatform()) {
@@ -91,7 +108,7 @@ async function lookUp(): Promise<NearbyResult> {
       timeout: 15_000,
       maximumAge: 10 * 60_000,
     });
-    return nearestPlaceTo(coords.latitude, coords.longitude);
+    return await placeAt(coords.latitude, coords.longitude);
   } catch (error) {
     // The browser's PERMISSION_DENIED, or the plugins' "denied" messages.
     const code = (error as { code?: unknown })?.code;
