@@ -9,6 +9,8 @@ import { AsrMethod, PrayerLocation, defaultAsr, printedAsr } from "./PrayerTimes
 // minutes. printedAsr has to agree, or the switch would move the wrong one.
 const PACKS = "node_modules/prayer-places/packs";
 
+// adhan reads the date from the Date's local calendar, so it is built from
+// local parts: the same day in every zone the tests run in.
 function nearer(place: { latitude: number; longitude: number }, date: Date, asr: Date): AsrMethod {
   const at = (madhab: typeof Madhab.Shafi | typeof Madhab.Hanafi) => {
     const params = CalculationMethod.MuslimWorldLeague();
@@ -29,7 +31,7 @@ describe("printedAsr", () => {
       const location = `${pack.authority}:${place.key}` as PrayerLocation;
       for (let month = 1; month <= 12; month++) {
         const day = computeDay(pack, place, `${year}-${String(month).padStart(2, "0")}-15`);
-        expect(nearer(place, new Date(Date.UTC(year, month - 1, 15, 12)), day.times.asr)).toBe(printedAsr(location));
+        expect(nearer(place, new Date(year, month - 1, 15), day.times.asr)).toBe(printedAsr(location));
       }
     }
   });
