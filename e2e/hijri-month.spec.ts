@@ -259,15 +259,15 @@ test.describe("the month screen", () => {
     await expect(page.getByTestId("month-title")).toBeInViewport();
     await expect(page.getByTestId("calendar-toggle")).toBeInViewport();
 
-    // The table's header row sticks right under them, once the scroll (and
-    // the opening scroll to today) has settled.
+    // The table's header row sticks right under them and the place chips
+    // (38px), once the scroll (and the opening scroll to today) has settled.
     const gap = async () => {
       const nav = (await page.getByTestId("month-picker").boundingBox())!;
       const header = (await page.locator(".MonthPrayerTable thead th").nth(1).boundingBox())!;
       return header.y - (nav.y + nav.height);
     };
     await expect.poll(gap).toBeGreaterThanOrEqual(0);
-    await expect.poll(gap).toBeLessThan(40);
+    await expect.poll(gap).toBeLessThan(48);
 
     await page.getByTestId("next-month").click();
     await expect(page.getByTestId("month-title")).toHaveText("January 2027");
