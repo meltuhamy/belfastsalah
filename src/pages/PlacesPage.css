@@ -24,18 +24,6 @@
   min-width: 0;
 }
 
-/* Current location when the phone is in one of the places: its name only,
-   reading as one block with that place under it. */
-.PlacesPage__row--compact {
-  border-bottom: 0;
-}
-
-.PlacesPage__row--compact .PlacesPage__choose {
-  min-height: 44px;
-  padding-top: 8px;
-  padding-bottom: 8px;
-}
-
 .PlacesPage__sliders {
   width: 52px;
   height: 52px;
@@ -62,3 +50,9 @@
   font-size: 16px !important;
   font-weight: 600 !important;
 }
+
+/* Room between the toolbar and the first row. */
+.PlacesPage [data-testid="places-list"] {
+  padding-top: 8px;
+}
+

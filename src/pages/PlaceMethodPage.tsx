@@ -15,7 +15,7 @@ import CenteredMaxWidthContainer from "../components/CenteredMaxWidthContainer";
 import PageTitle from "../components/PageTitle";
 import FullPageSpinner from "../components/FullPageSpinner";
 import { useSettings } from "../lib/useSettings";
-import { AsrMethod, PrayerLocation } from "../lib/PrayerTimes";
+import { AsrMethod, PrayerLocation, defaultAsr } from "../lib/PrayerTimes";
 import { isKnownLocation } from "../lib/PrayerTimeData";
 import { CALCULATED_METHODS, MethodId, methodDetail, officialSource } from "../lib/calculationMethods";
 import { homeOf, placeSettings, removePlace, savePlaceSettings, savedPlaces } from "../lib/places";
@@ -130,7 +130,7 @@ const PlaceMethodPage: React.FC = () => {
               />
             ))}
           </div>
-          <AsrSwitch asrMethod={chosen.asrMethod} onChange={(asrMethod) => change({ asrMethod })} />
+          <AsrSwitch asrMethod={chosen.asrMethod} defaultAsr={defaultAsr(location)} onChange={(asrMethod) => change({ asrMethod })} />
           {canRemove && (
             <button
               type="button"

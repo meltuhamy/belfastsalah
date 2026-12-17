@@ -203,11 +203,11 @@ test.describe("in Jeddah", () => {
     await savePlace(page);
 
     // Jeddah is one of the places now, straight under Current location,
-    // whose row shrinks to its name; the grey dot says home is there.
+    // which says it is using it; the grey dot says home is there.
     const rows = page.locator("[data-testid^=place-row-]");
     await expect(rows).toHaveCount(3);
     await expect(rows.nth(1)).toHaveAttribute("data-testid", "place-row-saudi:74");
-    await expect(page.getByTestId("place-row-current")).toHaveText("Current location · Jeddah");
+    await expect(page.getByTestId("place-row-current")).toHaveText("Current location · JeddahUsing Jeddah, below");
     await expect(page.getByTestId("place-settings-current")).toHaveCount(0);
     await expect(page.getByTestId("place-row-saudi:74").locator(".PlacesPage__radio--here")).toBeVisible();
     await expect(radio(page, "current")).toHaveAttribute("aria-checked", "true");

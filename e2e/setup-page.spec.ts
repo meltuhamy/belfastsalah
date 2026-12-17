@@ -117,15 +117,13 @@ test("starts each place on the Asr its times print, and offers the other", async
   await expect(asr).toHaveAttribute("data-value", "later");
 });
 
-test("explains earlier and later Asr from the (i)", async ({ page }) => {
-  await page.getByTestId("asr-info-button").click();
-  const info = page.getByTestId("asr-info");
-  await expect(info).toContainText("Asr begins when shadows have grown past their length at midday.");
-  await expect(info).toContainText("Earlier: a shadow as long as its object. Most scholars.");
-  await expect(info).toContainText("Later: a shadow twice its object's length. Some scholars of the Hanafi madhab");
-  await expect(info).toContainText("Not sure? Keep the default.");
-  await info.getByRole("button", { name: "OK" }).click();
-  await expect(info).toHaveCount(0);
+test("says what earlier and later Asr mean, and marks the default", async ({ page }) => {
+  const asr = page.getByTestId("asr-switch");
+  await expect(page.getByText("Asr begins when shadows have grown past their length at midday.")).toBeVisible();
+  await expect(page.getByTestId("asr-earlier")).toContainText("A shadow as long as its object. Most scholars use this method.");
+  await expect(page.getByTestId("asr-later")).toContainText("A shadow twice its object's length. Some Hanafi scholars use this method.");
+  await expect(asr.getByText("Default")).toHaveCount(1);
+  await expect(page.getByTestId("asr-earlier")).toContainText("Default");
 });
 
 test("completing setup leaves the setup screen", async ({ page }) => {

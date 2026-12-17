@@ -23,7 +23,7 @@ import {
   warningOutline,
 } from "ionicons/icons";
 import { PrayerLocation, locationName } from "../lib/PrayerTimeData";
-import { AsrMethod } from "../lib/PrayerTimes";
+import { AsrMethod, defaultAsr } from "../lib/PrayerTimes";
 import AsrSwitch from "./AsrSwitch";
 import { AppSettings } from "../lib/settings";
 import SkyDayBar from "./SkyDayBar";
@@ -236,6 +236,7 @@ const SettingsList: React.FC<Props> = ({
         <IonItem lines="none" className="settings-list__asr-item">
           <AsrSwitch
             asrMethod={settings.asrMethod}
+            defaultAsr={defaultAsr(settings.location)}
             onChange={onAsrMethodChange}
           />
         </IonItem>

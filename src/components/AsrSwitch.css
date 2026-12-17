@@ -1,50 +1,24 @@
-/* One row: "Asr" and its (i) on the left, a small pill on the right. */
-.AsrSwitch {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 52px;
-  padding: 4px 16px;
+/* Asr calculation: a note, then radio rows like the methods'. */
+.AsrSwitch__intro {
+  margin: 0;
+  padding: 2px 16px 4px;
 }
 
-.AsrSwitch__label {
+.AsrSwitch__choice {
+  width: 100%;
   display: flex;
   align-items: center;
-  font-size: 16px;
-  color: var(--pl-text);
-}
-
-.AsrSwitch__info {
-  width: 36px;
-  height: 36px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  gap: 16px;
+  min-height: 56px;
+  padding: 10px 16px;
   border: 0;
   background: none;
-  color: var(--pl-sub) !important;
+  text-align: left;
 }
 
-.AsrSwitch__pill {
+.AsrSwitch__text {
   display: flex;
-  border: 1px solid var(--pl-blue);
-  border-radius: 16px;
-  overflow: hidden;
-  flex-shrink: 0;
-}
-
-.AsrSwitch__pill button {
-  min-height: 32px;
-  padding: 0 14px;
-  border: 0;
-  background: var(--pl-bg);
-  color: var(--pl-text) !important;
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.AsrSwitch__pill button.AsrSwitch--on {
-  background: var(--pl-blue);
-  color: #fff !important;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
 }

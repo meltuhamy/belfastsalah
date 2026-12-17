@@ -117,3 +117,9 @@
   gap: 8px;
   flex-wrap: wrap;
 }
+
+/* A quieter pill than Official: Default, for the place's own Asr. */
+.pl-badge--plain {
+  color: var(--pl-sub);
+  background: var(--pl-field);
+}

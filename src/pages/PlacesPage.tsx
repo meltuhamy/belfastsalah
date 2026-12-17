@@ -48,7 +48,6 @@ type RowProps = {
   title: string;
   radio: Radio;
   checked: boolean;
-  compact?: boolean;
   details?: React.ReactNode;
   onChoose: () => void;
   settingsHref?: string;
@@ -56,10 +55,10 @@ type RowProps = {
 };
 
 /** One row: a radio for home over the whole row, and the sliders on the right. */
-const PlaceRow: React.FC<RowProps> = ({ testId, title, radio, checked, compact, details, onChoose, settingsHref, settingsLabel }) => {
+const PlaceRow: React.FC<RowProps> = ({ testId, title, radio, checked, details, onChoose, settingsHref, settingsLabel }) => {
   const router = useIonRouter();
   return (
-    <div className={`PlacesPage__row${compact ? " PlacesPage__row--compact" : ""}`} data-testid={`place-row-${testId}`}>
+    <div className="PlacesPage__row" data-testid={`place-row-${testId}`}>
       <button type="button" role="radio" aria-checked={checked} className="PlacesPage__choose" onClick={onChoose}>
         <RadioDot state={radio} />
         <span className="PlacesPage__text">
@@ -90,8 +89,8 @@ const PlaceRow: React.FC<RowProps> = ({ testId, title, radio, checked, compact, 
  * screen use. Only the sliders button opens a place's method and Asr.
  *
  * When the phone is in one of the places, that place is listed straight
- * under Current location, whose row shrinks to its name: the place's own row
- * says everything, and its grey dot says home is there for now.
+ * under Current location, which says it is using it: the place's own row
+ * has its settings, and its grey dot says home is there for now.
  */
 const PlacesPage: React.FC = () => {
   const [settings, setSettings, hydrated] = useSettings();
@@ -126,6 +125,7 @@ const PlacesPage: React.FC = () => {
 
   const hereSettings = here ? placeSettings(settings, here) : null;
 
+
   return (
     <IonPage className="PlacesPage places-ui">
       <IonHeader>
@@ -146,10 +146,11 @@ const PlacesPage: React.FC = () => {
               title={here ? `Current location · ${placeName(here)}` : "Current location"}
               radio={home === "current" ? "on" : "off"}
               checked={home === "current"}
-              compact={hereIsSaved}
               onChoose={() => void followPhone()}
               details={
-                hereIsSaved ? null : here && hereSettings ? (
+                hereIsSaved && here ? (
+                  <span className="pl-sub" data-testid="current-uses">Using {placeName(here)}, below</span>
+                ) : here && hereSettings ? (
                   <MethodLine location={here} method={hereSettings.method} asrMethod={hereSettings.asrMethod} />
                 ) : (
                   <span className="pl-sub">Uses the nearest place with its own times</span>
