@@ -76,9 +76,14 @@ type Row =
   | { kind: "divider"; key: string; label: string }
   | (MonthDay & { stripe: boolean });
 
-type Props = { view: MonthView };
+type Props = {
+  view: MonthView;
+  // Whose times: the month view passes the place on show (MEL-429).
+  location: PrayerLocation | null;
+  asrMethod: AsrMethod | null;
+};
 
-const MonthPrayerTable: React.FC<Props> = ({ view }) => {
+const MonthPrayerTable: React.FC<Props> = ({ view, location, asrMethod }) => {
   const { state } = useContext(AppContext);
   const displayTimeZone = useDisplayTimeZone();
   const uses24 = useUses24Hour(state.settings.value);
@@ -107,15 +112,6 @@ const MonthPrayerTable: React.FC<Props> = ({ view }) => {
     return [...seen.keys()].sort().map((key) => seen.get(key)!);
   }, [view]);
   const monthsKey = months.map((m) => `${m.year}-${m.month}`).join(",");
-
-  const settings = state.settings.value;
-  let location: PrayerLocation | null = null;
-  let asrMethod: AsrMethod | null = null;
-
-  if (settings) {
-    location = settings.location;
-    asrMethod = settings.asrMethod;
-  }
 
   // Kept with the months it is for, so a month still loading shows its
   // skeleton rather than the last month's rows under the new title.

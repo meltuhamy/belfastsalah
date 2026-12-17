@@ -69,6 +69,16 @@ export type AppSettings = {
   // `seconds` before Maghrib (sunSink.ts, MEL-405). A prototype; missing
   // reads as DEFAULT_SUN_SINK.
   sunSink?: SunSink;
+  // Places the reader added to look at, besides their own (MEL-429): each
+  // keeps its own Asr. The month view offers them as chips. Missing in older
+  // settings, which reads as none.
+  places?: Array<SavedPlace>;
+};
+
+/** A place the reader added, with the Asr they chose for it. */
+export type SavedPlace = {
+  location: PrayerLocation;
+  asrMethod: AsrMethod;
 };
 
 export function getDefaultSettings(): AppSettings {
@@ -95,6 +105,7 @@ export function getDefaultSettings(): AppSettings {
     hijriDayStart: "maghrib",
     hijriAdjustment: 0,
     sunSize: DEFAULT_SUN_SIZE,
+    places: [],
   };
 }
 
@@ -158,6 +169,10 @@ export function migrateSettings(stored: unknown): AppSettings {
     // A place a later version knew and this one does not is no place at all:
     // setup asks again rather than failing to find its times.
     location: isKnownLocation(rest.location) ? rest.location : null,
+    // Likewise a saved place: dropped, rather than a chip with no times.
+    places: Array.isArray(rest.places)
+      ? rest.places.filter((place) => isKnownLocation(place?.location))
+      : [],
     ...(theme === null ? {} : { theme }),
     sunSize: sanitizeSunSize(rest.sunSize),
     reminders: migrateReminders(reminders, { notifyMinutes, notifySound, fajrSound }),

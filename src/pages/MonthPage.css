@@ -54,7 +54,8 @@
   justify-content: space-between;
   align-items: center;
   gap: 8px;
-  padding: 4px 16px 12px;
+  /* The place chips sit right under it (MEL-429). */
+  padding: 4px 16px 4px;
 }
 
 /* 48 x 48 round arrows, in the text's colour, without a fill of Ionic's. */

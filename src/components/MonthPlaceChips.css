@@ -1,0 +1,87 @@
+/*
+  The month view's place chips (MEL-429). Small on purpose: the month is
+  the screen, the place a detail of it. The text follows the system text
+  size up to 16px, as the rest of the month does, and the chip and the row
+  grow with it: chip twice the text, at least 26px; row the chip plus 12px.
+*/
+.MonthPlaceChips {
+  --chip-text: min(calc(12.5px * var(--text-scale, 1)), 16px);
+  --chip-height: max(26px, calc(var(--chip-text) * 2));
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.MonthPlaceChips::-webkit-scrollbar {
+  display: none;
+}
+
+/* Centred while it fits; wider than the screen, it starts at the left. */
+.MonthPlaceChips__row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: max-content;
+  min-height: calc(var(--chip-height) + 12px);
+  margin: 0 auto;
+  padding: 0 16px;
+  box-sizing: border-box;
+}
+
+.MonthPlaceChips__chip {
+  position: relative;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: var(--chip-height);
+  padding: 0 calc(var(--chip-height) * 0.38) 0 calc(var(--chip-height) * 0.3);
+  border: 1px solid rgba(var(--ion-text-color-rgb, 0, 0, 0), 0.2);
+  border-radius: calc(var(--chip-height) / 2);
+  background: transparent;
+  color: var(--ion-text-color, #000);
+  font-family: inherit;
+  font-size: var(--chip-text);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.MonthPlaceChips__chip--current {
+  border-color: var(--ion-color-primary);
+  background: var(--ion-color-primary);
+  color: var(--ion-color-primary-contrast, #fff);
+}
+
+/* The tap area: the row's full height, and at least 44px wide. */
+.MonthPlaceChips__chip::before,
+.MonthPlaceChips__add::before {
+  content: "";
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  left: 50%;
+  width: max(100%, 44px);
+  transform: translateX(-50%);
+}
+
+.MonthPlaceChips__icon {
+  width: calc(var(--chip-text) * 0.88);
+  height: calc(var(--chip-text) * 0.88);
+  flex-shrink: 0;
+}
+
+.MonthPlaceChips__add {
+  position: relative;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--chip-height);
+  height: var(--chip-height);
+  border: 1px dashed rgba(var(--ion-text-color-rgb, 0, 0, 0), 0.45);
+  border-radius: 50%;
+  box-sizing: border-box;
+  color: rgba(var(--ion-text-color-rgb, 0, 0, 0), 0.7);
+  font-size: calc(var(--chip-text) * 1.3);
+  line-height: 1;
+}
