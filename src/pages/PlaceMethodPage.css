@@ -1,0 +1,22 @@
+.PlaceMethodPage__note {
+  margin: 12px 16px;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  color: var(--ion-color-medium, #92949c);
+}
+
+.PlaceMethodPage__heading {
+  margin: 24px 16px 8px;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.PlaceMethodPage__asr {
+  margin: 0 16px;
+  width: calc(100% - 32px);
+}
+
+.PlaceMethodPage__remove {
+  padding: 24px 8px 32px;
+  text-align: center;
+}

@@ -16,6 +16,7 @@ export const ZONE_TESTS: ReadonlyArray<string> = [
   "src/components/SettingsList.exactAlarm.test.tsx",
   "src/lib/PrayerTimes.test.ts",
   "src/lib/announcements.test.ts",
+  "src/lib/calculationMethods.test.ts",
   "src/lib/authorityPlaces.test.ts",
   "src/lib/debugDayPreview.test.ts",
   "src/lib/istanbulCalculation.test.ts",

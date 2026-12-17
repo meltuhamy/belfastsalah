@@ -426,6 +426,7 @@ const MonthPage: React.FC = () => {
                 view={view}
                 location={appSettings?.location ?? null}
                 asrMethod={appSettings?.asrMethod ?? null}
+                method={appSettings?.method}
               />
             </SettingsOverride.Provider>
           </IonCard>

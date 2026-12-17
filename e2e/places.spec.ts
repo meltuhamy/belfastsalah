@@ -1,0 +1,218 @@
+import { test, expect, type Page } from "@playwright/test";
+import { CalculationMethod, Coordinates, PrayerTimes } from "adhanfork";
+import {
+  LOCATION_ROW,
+  addPlace,
+  chooseHome,
+  completeSetup,
+  goHome,
+  monthRows,
+  openMonth,
+  openPlaceSettings,
+  openPlaces,
+  openSettings,
+  pinDate,
+  todayTimes,
+} from "./support/app";
+
+// The Places screen (MEL-429): home is Current location or one of the
+// reader's places, each with its own method and Asr, and on launch the app
+// asks before moving home to where the phone is.
+
+// Noon in Jeddah, 1 March 2026, in Ramadan.
+const NOON_IN_JEDDAH = "2026-03-01T09:00:00Z";
+
+// The Umm al-Qura calendar's published table for Jeddah, 1 March 2026.
+const JEDDAH = { Fajr: "05:28", Shuruq: "06:44", Duhr: "12:36", Asr: "15:58", Maghrib: "18:28", Isha: "20:28" };
+
+// london-2026.json, 1 March (Standard Asr).
+const LONDON = { Fajr: "05:06", Shuruq: "06:43", Duhr: "12:18", Asr: "15:04", Maghrib: "17:44", Isha: "19:10" };
+
+/** London by the Muslim World League's angles at the timetable's point, worked out here with adhan itself. */
+function londonByMwl(): Record<string, string> {
+  const times = new PrayerTimes(new Coordinates(51.5073, -0.12755), new Date(2026, 2, 1), CalculationMethod.MuslimWorldLeague());
+  const hhmm = (d: Date) => d.toLocaleTimeString("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit" });
+  return {
+    Fajr: hhmm(times.fajr),
+    Shuruq: hhmm(times.sunrise),
+    Duhr: hhmm(times.dhuhr),
+    Asr: hhmm(times.asr),
+    Maghrib: hhmm(times.maghrib),
+    Isha: hhmm(times.isha),
+  };
+}
+
+async function backToPlaces(page: Page) {
+  await page.locator(".PlaceMethodPage ion-button[router-link='/settings/places']").click();
+  await expect(page.getByTestId("places-list")).toBeVisible();
+}
+
+async function backToSettings(page: Page) {
+  await page.locator(".PlacesPage ion-button[router-link='/settings']").click();
+  await expect(page.locator(LOCATION_ROW)).toBeVisible();
+}
+
+const radio = (page: Page, location: string) => page.getByTestId(`place-row-${location}`).getByRole("radio");
+
+/** Stored settings, changed and reloaded: a state the app would have reached by itself. */
+async function storeSettings(page: Page, change: Record<string, unknown>) {
+  await page.evaluate((patch) => {
+    const key = "CapacitorStorage.settings";
+    const settings = JSON.parse(localStorage.getItem(key)!);
+    localStorage.setItem(key, JSON.stringify({ ...settings, ...patch }));
+  }, change);
+  await page.reload();
+}
+
+test.beforeEach(async ({ page }) => {
+  await pinDate(page, NOON_IN_JEDDAH);
+});
+
+test("lists Current location and home, and says what home is in Settings", async ({ page }) => {
+  await completeSetup(page);
+  await openSettings(page);
+  await expect(page.locator(LOCATION_ROW)).toContainText("Location and Method");
+  await expect(page.getByTestId("home-name")).toHaveText("London");
+  await expect(page.getByTestId("home-method")).toHaveText("London Unified Prayer TimetableOfficial · Standard Asr");
+
+  await openPlaces(page);
+  await expect(radio(page, "current")).toHaveAttribute("aria-checked", "false");
+  await expect(radio(page, "london")).toHaveAttribute("aria-checked", "true");
+});
+
+test("adds a place without moving home, then makes it home", async ({ page }) => {
+  await completeSetup(page);
+  await openSettings(page);
+  await openPlaces(page);
+  await addPlace(page, "jedd", "saudi:74");
+  await expect(page.getByTestId("place-row-saudi:74")).toContainText("Umm al-Qura calendar (Saudi Arabia)Official · Standard Asr");
+  await expect(radio(page, "london")).toHaveAttribute("aria-checked", "true");
+  await backToSettings(page);
+  await goHome(page);
+  await expect.poll(() => todayTimes(page)).toEqual(LONDON);
+
+  await openSettings(page);
+  await chooseHome(page, "saudi:74", "jedd");
+  await expect(page.getByTestId("home-name")).toHaveText("Jeddah, Makkah");
+  await goHome(page);
+  await expect.poll(() => todayTimes(page)).toEqual(JEDDAH);
+});
+
+test("calculates a place's times with another method, for home and the month", async ({ page }) => {
+  await completeSetup(page);
+  await openSettings(page);
+  await openPlaces(page);
+  await openPlaceSettings(page, "london");
+  await page.getByTestId("method-mwl").click();
+  await backToPlaces(page);
+  await expect(page.getByTestId("place-row-london")).toContainText("Muslim World League · Standard Asr");
+  await backToSettings(page);
+  await expect(page.getByTestId("home-method")).toHaveText("Muslim World League · Standard Asr");
+
+  const expected = londonByMwl();
+  expect(expected.Fajr).not.toBe(LONDON.Fajr);
+  await goHome(page);
+  await expect.poll(() => todayTimes(page)).toEqual(expected);
+  await openMonth(page);
+  await expect.poll(async () => (await monthRows(page))[0].slice(1)).toEqual(Object.values(expected));
+});
+
+test("offers Hanafi for a calculated method where the official times have one Asr", async ({ page }) => {
+  await completeSetup(page);
+  await openSettings(page);
+  await openPlaces(page);
+  await addPlace(page, "jedd", "saudi:74");
+  await openPlaceSettings(page, "saudi:74");
+  await expect(page.getByTestId("asr-switch")).toHaveCount(0);
+  await page.getByTestId("method-ummalqura").click();
+  await page.getByTestId("asr-hanafi").click();
+  await backToPlaces(page);
+  await expect(page.getByTestId("place-row-saudi:74")).toContainText("Umm al-Qura, Makkah · Hanafi Asr");
+  // Back to the official times: one Asr, Standard.
+  await openPlaceSettings(page, "saudi:74");
+  await page.getByTestId("method-official").click();
+  await backToPlaces(page);
+  await expect(page.getByTestId("place-row-saudi:74")).toContainText("Official · Standard Asr");
+});
+
+test("removes a place, but never home", async ({ page }) => {
+  await completeSetup(page);
+  await openSettings(page);
+  await openPlaces(page);
+  await openPlaceSettings(page, "london");
+  await expect(page.getByTestId("remove-place")).toHaveCount(0);
+  await backToPlaces(page);
+  await addPlace(page, "jedd", "saudi:74");
+  await openPlaceSettings(page, "saudi:74");
+  await page.getByTestId("remove-place").click();
+  await expect(page.getByTestId("places-list")).toBeVisible();
+  await expect(page.getByTestId("place-row-saudi:74")).toHaveCount(0);
+});
+
+test.describe("in Jeddah", () => {
+  test.use({ geolocation: { latitude: 21.54, longitude: 39.17 }, permissions: ["geolocation"] });
+
+  test("changing Current location's settings adds the city to the places", async ({ page }) => {
+    await completeSetup(page);
+    await openSettings(page);
+    await openPlaces(page);
+    await page.getByTestId("place-row-current").click();
+    await expect(page.getByTestId("place-row-current")).toContainText("Jeddah, Makkah");
+    await expect(page.getByTestId("place-row-saudi:74")).toHaveCount(0);
+
+    await openPlaceSettings(page, "current");
+    await expect(page.getByTestId("adds-place-note")).toHaveText(
+      "Changing these adds Jeddah to your places, so they apply whenever you're here."
+    );
+    await page.getByTestId("method-mwl").click();
+    await backToPlaces(page);
+
+    // Jeddah is one of the places now, straight under Current location,
+    // whose row shrinks to its name; the grey dot says home is there.
+    const rows = page.locator("[data-testid^=place-row-]");
+    await expect(rows).toHaveCount(3);
+    await expect(rows.nth(1)).toHaveAttribute("data-testid", "place-row-saudi:74");
+    await expect(page.getByTestId("place-row-current")).toHaveText("Current location");
+    await expect(page.getByTestId("place-settings-current")).toHaveCount(0);
+    await expect(page.getByTestId("place-row-saudi:74").locator(".PlacesPage__radio--here")).toBeVisible();
+    await expect(radio(page, "current")).toHaveAttribute("aria-checked", "true");
+  });
+
+  test.describe("on launch, with home following the phone from London", () => {
+    test.beforeEach(async ({ page }) => {
+      await completeSetup(page, { settings: { timeZoneNoticeSeen: "true" } });
+      await storeSettings(page, { home: "current", currentPlace: "london" });
+    });
+
+    test("asks, and moves home to Jeddah", async ({ page }) => {
+      const alert = page.locator("ion-alert");
+      await expect(alert).toContainText("You're in Jeddah");
+      await expect(alert).toContainText("Home follows your location. Use Jeddah's times for reminders and widgets?");
+      await alert.getByRole("button", { name: "Use Jeddah" }).click();
+      await expect.poll(() => todayTimes(page)).toEqual(JEDDAH);
+    });
+
+    test("keeps London, and does not ask again while the phone is in Jeddah", async ({ page }) => {
+      const alert = page.locator("ion-alert");
+      await alert.getByRole("button", { name: "Keep London" }).click();
+      await expect(alert).toBeHidden();
+      await expect.poll(() => todayTimes(page)).toEqual(LONDON);
+
+      await page.waitForTimeout(700);
+      await page.reload();
+      await expect.poll(() => todayTimes(page)).toEqual(LONDON);
+      await page.waitForTimeout(1500);
+      await expect(alert).toHaveCount(0);
+    });
+  });
+});
+
+test("does not ask on launch when home is a place", async ({ page, context }) => {
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude: 21.54, longitude: 39.17 });
+  await completeSetup(page, { settings: { timeZoneNoticeSeen: "true" } });
+  await page.reload();
+  await expect.poll(() => todayTimes(page)).toEqual(LONDON);
+  await page.waitForTimeout(1500);
+  await expect(page.locator("ion-alert")).toHaveCount(0);
+});

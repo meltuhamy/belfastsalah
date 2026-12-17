@@ -9,6 +9,7 @@ import {
   locationTimeZone
 } from "./PrayerTimeData";
 import { getZonedDateParts, middayOn, shiftZonedDay } from "./timeZone";
+import { CalculatedMethodId, MethodId, calculateDay } from "./calculationMethods";
 
 // Re-exported so callers can keep importing it from either module. It used to
 // be declared separately in both, which made two nominally distinct types.
@@ -218,14 +219,37 @@ export async function authoritySourceFor(placeId: string, date: Date) {
 }
 
 /**
+ * A place's times by one of the well-known calculation methods rather than its
+ * own authority's (MEL-429): for someone whose mosque follows another. Either
+ * Asr, whatever the place's own timetable prints.
+ */
+export class CalculatedPrayerTimes extends PrayerTimes {
+  constructor(location: PrayerLocation, method: CalculatedMethodId, asrMethod: AsrMethod) {
+    super({
+      timeZone: locationTimeZone(location),
+      async getDay(date: Date) {
+        return calculateDay(location, method, asrMethod === AsrMethod.Hanafi, date).map((t, i) =>
+          PrayerTime.at(i as Prayer, t)
+        ) as PrayerDayTimes;
+      }
+    });
+  }
+}
+
+/**
  * The timetable for a location. Which class to build is not a decision worth
  * repeating at every call site, and having it in one place is what stops them
- * drifting apart.
+ * drifting apart. `method` is the place's: its own times unless the reader
+ * chose a calculation method for it.
  */
 export function createPrayerTimes(
   location: PrayerLocation,
-  asrMethod: AsrMethod
+  asrMethod: AsrMethod,
+  method: MethodId = "official"
 ): PrayerTimes {
+  if (method !== "official") {
+    return new CalculatedPrayerTimes(location, method, asrMethod);
+  }
   switch (location) {
     case PrayerLocation.London:
       return new LondonPrayerTimes(asrMethod);
@@ -255,8 +279,11 @@ export function prayerToString(prayer: Prayer): string {
   }
 }
 
-export default function supportsHanafiAsr(location: PrayerLocation): boolean {
+export default function supportsHanafiAsr(
+  location: PrayerLocation,
+  method: MethodId = "official"
+): boolean {
   // London's timetable alone prints both. Belfast's, Istanbul's and every
-  // authority's place print one.
-  return location === PrayerLocation.London;
+  // authority's place print one. A calculation method gives either.
+  return method !== "official" || location === PrayerLocation.London;
 }

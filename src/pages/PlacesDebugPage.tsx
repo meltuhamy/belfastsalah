@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { moveHomeTo } from "../lib/places";
 import {
   IonBackButton,
   IonButton,
@@ -21,7 +22,6 @@ import CenteredMaxWidthContainer from "../components/CenteredMaxWidthContainer";
 import PageTitle from "../components/PageTitle";
 import { useSettings } from "../lib/useSettings";
 import { PrayerLocation } from "../lib/PrayerTimeData";
-import supportsHanafiAsr, { AsrMethod } from "../lib/PrayerTimes";
 import { nearestPlaceTo, NEARBY_KM, type NearbyResult } from "../lib/nearbyPlace";
 import {
   FAKE_LOCATION_PRESETS,
@@ -102,11 +102,7 @@ const PlacesDebugPage: React.FC = () => {
   const choosePlace = async (place: IndexedPlace) => {
     if (!settings) return;
     const location = place.id as PrayerLocation;
-    await setSettings({
-      ...settings,
-      location,
-      asrMethod: supportsHanafiAsr(location) ? settings.asrMethod : AsrMethod.Shafi,
-    });
+    await setSettings(moveHomeTo(settings, location));
   };
 
   const pretend = (point: FakeLocation) => void setFakeLocation(point);

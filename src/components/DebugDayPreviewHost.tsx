@@ -1,4 +1,5 @@
 import React, { useContext, useEffect, useRef } from "react";
+import { moveHomeTo } from "../lib/places";
 import { AppContext } from "../State";
 import { useSettings } from "../lib/useSettings";
 import { getDefaultSettings, AppSettings } from "../lib/settings";
@@ -41,7 +42,7 @@ export const DebugDayPreviewHost: React.FC = () => {
             );
           } else if (current.location !== location) {
             await setRef.current(
-              { ...current, location, timeZoneNoticeSeen: true },
+              { ...moveHomeTo(current, location), timeZoneNoticeSeen: true },
               { quiet: true }
             );
           }

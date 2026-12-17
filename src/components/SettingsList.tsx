@@ -47,6 +47,7 @@ import {
 import { useTodayHijri } from "../lib/useHijri";
 import CrescentIcon from "./CrescentIcon";
 import LocationSelector from "./LocationSelector";
+import LocationMethodRow from "./LocationMethodRow";
 import { authoritySourceNote } from "../lib/authoritySource";
 import { Capacitor } from "@capacitor/core";
 import { App as CapacitorApp } from "@capacitor/app";
@@ -77,7 +78,13 @@ type Props = {
    * defaults there and are changed from settings.
    */
   notificationSettingsHref?: string;
-  onLocationChange: (newLocation: PrayerLocation, asrMethod: AsrMethod) => void;
+  onLocationChange: (newLocation: PrayerLocation, asrMethod: AsrMethod, nearby: boolean) => void;
+  /**
+   * Where the "Location and Method" row goes: the Places screen (MEL-429).
+   * Left out on the setup screen, which picks one place with the location
+   * select instead.
+   */
+  placesHref?: string;
   onAsrMethodChange: (newAsrMethod: AsrMethod) => void;
   onThemeChange: (newTheme: Theme) => void;
   onTimeFormatChange: (newTimeFormat: TimeFormat) => void;
@@ -96,6 +103,7 @@ const SettingsList: React.FC<Props> = ({
   onNotifyChange,
   notificationSettingsHref,
   onLocationChange,
+  placesHref,
   onAsrMethodChange,
   onThemeChange,
   onTimeFormatChange,
@@ -204,6 +212,10 @@ const SettingsList: React.FC<Props> = ({
       <IonListHeader>
         <IonLabel>Prayer time settings</IonLabel>
       </IonListHeader>
+      {placesHref !== undefined && settings.location !== null ? (
+        <LocationMethodRow settings={settings} href={placesHref} />
+      ) : (
+      <>
       <IonItem>
         <IonIcon icon={map} slot="start" />
         <LocationSelector
@@ -236,6 +248,8 @@ const SettingsList: React.FC<Props> = ({
             Use Hanafi Asr
           </IonToggle>
         </IonItem>
+      )}
+      </>
       )}
       {showZoneChoice && settings.location !== null && (
         <>

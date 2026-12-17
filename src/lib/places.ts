@@ -1,10 +1,15 @@
 import { AppSettings, SavedPlace } from "./settings";
 import { PrayerLocation, authorityPlace, locationName } from "./PrayerTimeData";
 import supportsHanafiAsr, { AsrMethod } from "./PrayerTimes";
+import { MethodId } from "./calculationMethods";
 
 /**
- * The places the reader looks at besides their own (MEL-429): the month
- * view's chips, and the Places screen.
+ * The reader's places (MEL-429): home, which is Current location or one of
+ * them, the month view's chips, and the Places screen.
+ *
+ * `location`, `asrMethod` and `method` in the settings are always home's,
+ * resolved here, so the rest of the app (reminders, widgets, the home screen)
+ * reads them as it always has.
  */
 
 /** A place's short name, as a chip shows it: "Jeddah", "London". */
@@ -12,38 +17,180 @@ export function placeName(location: PrayerLocation): string {
   return authorityPlace(location)?.name ?? locationName(location);
 }
 
+/** What home is. Older settings have none: their location, fixed. */
+export function homeOf(settings: AppSettings): "current" | PrayerLocation | null {
+  return settings.home ?? settings.location;
+}
+
+/**
+ * The reader's places, in order. A fixed home is always one of them, also in
+ * settings saved before there were places, or by setup.
+ */
+export function savedPlaces(settings: AppSettings): Array<SavedPlace> {
+  const places = (settings.places ?? []).map(withValidAsr);
+  const home = homeOf(settings);
+  if (home != null && home !== "current" && !places.some((p) => p.location === home)) {
+    places.unshift(
+      withValidAsr({
+        location: home,
+        asrMethod: settings.asrMethod,
+        method: settings.method ?? "official",
+      })
+    );
+  }
+  return places;
+}
+
+/** Hanafi only where the method gives it; Standard everywhere else. */
+function withValidAsr(place: SavedPlace): SavedPlace {
+  const method = place.method ?? "official";
+  return {
+    location: place.location,
+    method,
+    asrMethod: supportsHanafiAsr(place.location, method) ? place.asrMethod : AsrMethod.Shafi,
+  };
+}
+
+/** The settings a place has: its own if added, else its official times with Standard Asr. */
+export function placeSettings(settings: AppSettings, location: PrayerLocation): SavedPlace {
+  return (
+    savedPlaces(settings).find((p) => p.location === location) ?? {
+      location,
+      asrMethod: AsrMethod.Shafi,
+      method: "official",
+    }
+  );
+}
+
+/**
+ * Settings with `location`, `asrMethod` and `method` set to home's, and the
+ * places written out whole. Every change to home, the places or where the
+ * phone is goes through this.
+ */
+export function resolveHome(settings: AppSettings): AppSettings {
+  const places = savedPlaces(settings);
+  const resolved = { ...settings, places };
+  const home = homeOf(settings);
+  if (home == null) return resolved;
+  // Current location before the phone has been found: home stays where it is.
+  const at = home === "current" ? settings.currentPlace ?? settings.location : home;
+  if (at == null) return resolved;
+  const place = placeSettings(resolved, at);
+  return { ...resolved, location: at, asrMethod: place.asrMethod, method: place.method ?? "official" };
+}
+
+/** Home set to Current location or one of the places. */
+export function chooseHome(settings: AppSettings, home: "current" | PrayerLocation): AppSettings {
+  return resolveHome({ ...settings, places: savedPlaces(settings), home });
+}
+
+/**
+ * Home moved straight to a place, adding it if need be: the debug menu's
+ * shortcuts, which skip the Places screen.
+ */
+export function moveHomeTo(settings: AppSettings, location: PrayerLocation): AppSettings {
+  return chooseHome(addPlace(settings, location), location);
+}
+
+/** The phone found in `location`, for Current location. */
+export function foundAt(settings: AppSettings, location: PrayerLocation): AppSettings {
+  return resolveHome({
+    ...settings,
+    places: savedPlaces(settings),
+    currentPlace: location,
+    // Back where it was kept: the next move asks again.
+    keptOver: settings.keptOver === location ? settings.keptOver : null,
+  });
+}
+
+/** A place added at the end of the list, on its official times. Nothing if it is there already. */
+export function addPlace(settings: AppSettings, location: PrayerLocation): AppSettings {
+  const places = savedPlaces(settings);
+  if (places.some((p) => p.location === location)) return resolveHome({ ...settings, places });
+  return resolveHome({
+    ...settings,
+    places: [...places, { location, asrMethod: AsrMethod.Shafi, method: "official" }],
+  });
+}
+
+/**
+ * A place's method and Asr changed. A place that is not one of the reader's
+ * yet (Current location's city) is added with them, so they apply whenever
+ * the phone is there.
+ */
+export function setPlaceSettings(
+  settings: AppSettings,
+  location: PrayerLocation,
+  change: { method?: MethodId; asrMethod?: AsrMethod }
+): AppSettings {
+  const places = savedPlaces(settings);
+  const old = placeSettings(settings, location);
+  const updated = withValidAsr({ ...old, ...change });
+  const at = places.findIndex((p) => p.location === location);
+  const next = at === -1 ? [...places, updated] : places.map((p, i) => (i === at ? updated : p));
+  return resolveHome({ ...settings, places: next });
+}
+
+/** A place removed. Home cannot be: choose another first. */
+export function removePlace(settings: AppSettings, location: PrayerLocation): AppSettings {
+  if (homeOf(settings) === location) return settings;
+  return resolveHome({
+    ...settings,
+    places: savedPlaces(settings).filter((p) => p.location !== location),
+  });
+}
+
+/** Whether Current location is one of the places: the phone is in it. */
+export function currentIsSaved(settings: AppSettings): boolean {
+  const here = settings.currentPlace;
+  return here != null && savedPlaces(settings).some((p) => p.location === here);
+}
+
+/**
+ * Whether to ask, on launch, to move home to where the phone is: home follows
+ * the phone, the phone is somewhere else, and that was not already kept over.
+ */
+export function shouldOfferMove(settings: AppSettings, found: PrayerLocation): boolean {
+  return (
+    homeOf(settings) === "current" &&
+    settings.location !== found &&
+    settings.keptOver !== found
+  );
+}
+
 export type PlaceChoice = {
   location: PrayerLocation;
   asrMethod: AsrMethod;
-  // The reader's own place: the one their reminders and widgets use.
+  method: MethodId;
+  // The reader's own place: home, the one their reminders and widgets use.
   own: boolean;
 };
 
 /**
- * What the month view offers, in order: the reader's own place first, then
- * the places they added, each once.
+ * What the month view offers, in order: home first, then the reader's other
+ * places, each once.
  */
 export function placeChoices(settings: AppSettings): Array<PlaceChoice> {
   const choices: Array<PlaceChoice> = [];
   if (settings.location != null) {
-    choices.push({ location: settings.location, asrMethod: settings.asrMethod, own: true });
+    choices.push({
+      location: settings.location,
+      asrMethod: settings.asrMethod,
+      method: settings.method ?? "official",
+      own: true,
+    });
   }
-  for (const place of settings.places ?? []) {
+  for (const place of savedPlaces(settings)) {
     if (choices.some((choice) => choice.location === place.location)) continue;
-    choices.push({ ...place, asrMethod: asrFor(place), own: false });
+    choices.push({ ...place, method: place.method ?? "official", own: false });
   }
   return choices;
 }
 
-/** Hanafi only where the timetable prints it; Standard everywhere else. */
-function asrFor(place: SavedPlace): AsrMethod {
-  return supportsHanafiAsr(place.location) ? place.asrMethod : AsrMethod.Shafi;
-}
-
 /**
- * The settings as they read for `location`: its times, Asr, Hijri
- * calendar and clock, with everything else the reader's own. For showing another
- * place without saving anything.
+ * The settings as they read for a place: its times, method, Asr, Hijri
+ * calendar and clock, with everything else the reader's own. For showing
+ * another place without saving anything.
  */
 export function settingsAt(settings: AppSettings, choice: PlaceChoice): AppSettings {
   if (choice.own) return settings;
@@ -51,6 +198,7 @@ export function settingsAt(settings: AppSettings, choice: PlaceChoice): AppSetti
     ...settings,
     location: choice.location,
     asrMethod: choice.asrMethod,
+    method: choice.method,
     // In its own clock, as its timetable prints it: someone looking at
     // Jeddah's month wants Jeddah's times, whatever their own clock says.
     showTimesInDeviceZone: false,

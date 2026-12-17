@@ -93,7 +93,7 @@ export async function buildReminderPayload(
   if (settings.location === null) {
     return null;
   }
-  const prayerTimes = createPrayerTimes(settings.location, settings.asrMethod);
+  const prayerTimes = createPrayerTimes(settings.location, settings.asrMethod, settings.method);
   const displayZone = resolveDisplayTimeZone(settings, deviceTimeZone);
   const twentyFourHour = uses24Hour(settings.timeFormat, deviceUses24Hour);
   const timetableZone = locationTimeZone(settings.location);

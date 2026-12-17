@@ -20,8 +20,13 @@ describe("the nearest place", () => {
     expect(result.kind === "found" && result.place.id).toBe("saudi:74");
   });
 
-  it("is none for London, with how far the nearest is", () => {
+  it("is London's own timetable in London", () => {
     const result = nearestPlaceTo(51.5073, -0.12755);
+    expect(result.kind === "found" && result.place.id).toBe("london");
+  });
+
+  it("is none in Reykjavik, with how far the nearest is", () => {
+    const result = nearestPlaceTo(64.15, -21.94);
     expect(result.kind).toBe("none");
     expect(result.kind === "none" && result.distanceKm).toBeGreaterThan(100);
   });

@@ -9,8 +9,11 @@ import { expect, type Page } from "@playwright/test";
  * the app has arrived produces failures that point at the wrong line.
  */
 
-/** The picker on setup and settings; also a reliable "app has loaded" marker. */
+/** The picker on setup; also a reliable "setup has loaded" marker. */
 export const LOCATION_SELECT = "[data-testid=location-select]";
+
+/** Settings' "Location and Method" row, which opens Places (MEL-429). */
+export const LOCATION_ROW = "[data-testid=location-method-row]";
 
 /** The row of six times on the home screen; the marker that it has arrived. */
 export const PRAYER_STRIP = "[data-testid=prayer-strip]";
@@ -65,7 +68,58 @@ export async function completeSetup(
 
 export async function openSettings(page: Page) {
   await page.locator("ion-button[router-link='/settings']").click();
-  await expect(page.locator(LOCATION_SELECT)).toBeVisible();
+  await expect(page.locator(LOCATION_ROW)).toBeVisible();
+}
+
+/** From Settings to the Places screen. */
+export async function openPlaces(page: Page) {
+  await page.locator(LOCATION_ROW).click();
+  await expect(page.getByTestId("places-list")).toBeVisible();
+}
+
+/** On the Places screen: adds a place by searching for it, landing back on Places. */
+export async function addPlace(page: Page, search: string, location: string) {
+  await page.getByTestId("add-place").click();
+  await page.getByTestId("place-search").locator("input").fill(search);
+  await page.getByTestId(`place-result-${location}`).click();
+  await expect(page.getByTestId(`place-row-${location}`)).toBeVisible();
+}
+
+/** From Places, opens a place's method screen ("current" for Current location's). */
+export async function openPlaceSettings(page: Page, location: string) {
+  await page.getByTestId(`place-settings-${location}`).click();
+  await expect(page.locator(".PlaceMethodPage")).toBeVisible();
+}
+
+/** From a place's method screen back to Settings. */
+export async function backToSettings(page: Page) {
+  await page.locator(".PlaceMethodPage ion-button[router-link='/settings/places']").click();
+  await expect(page.getByTestId("places-list")).toBeVisible();
+  await page.locator(".PlacesPage ion-button[router-link='/settings']").click();
+  await expect(page.locator(LOCATION_ROW)).toBeVisible();
+}
+
+/** From Settings, sets a place's Asr on its method screen, and comes back. */
+export async function setAsr(page: Page, location: string, asr: "Standard" | "Hanafi") {
+  await openPlaces(page);
+  await openPlaceSettings(page, location);
+  await page.getByTestId(`asr-${asr.toLowerCase()}`).click();
+  await expect(page.getByTestId("asr-switch")).toHaveAttribute("value", asr === "Hanafi" ? "hanafi" : "shafi");
+  await backToSettings(page);
+}
+
+/**
+ * From Settings, makes a place home, adding it first if it is not one of the
+ * places yet, and comes back to Settings. `search` is what to type for it.
+ */
+export async function chooseHome(page: Page, location: string, search: string) {
+  await openPlaces(page);
+  const row = page.getByTestId(`place-row-${location}`);
+  if ((await row.count()) === 0) await addPlace(page, search, location);
+  await row.click();
+  await expect(row.getByRole("radio")).toHaveAttribute("aria-checked", "true");
+  await page.locator(".PlacesPage ion-button[router-link='/settings']").click();
+  await expect(page.locator(LOCATION_ROW)).toBeVisible();
 }
 
 export async function goHome(page: Page) {

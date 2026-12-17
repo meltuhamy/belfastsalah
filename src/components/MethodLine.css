@@ -1,0 +1,19 @@
+/* The green "Official" badge: the place's own authority's times (MEL-429). */
+.OfficialBadge {
+  display: inline-block;
+  margin-inline-start: 6px;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: rgba(45, 211, 111, 0.16);
+  color: #1e8e4e;
+  font-size: 0.75em;
+  font-weight: 600;
+  line-height: 1.6;
+  vertical-align: 0.1em;
+  white-space: nowrap;
+}
+
+.ion-palette-dark .OfficialBadge,
+.dark .OfficialBadge {
+  color: #5fe39a;
+}

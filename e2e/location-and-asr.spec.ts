@@ -1,15 +1,16 @@
 import { test, expect } from "@playwright/test";
 import {
-  LOCATION_SELECT,
-  chooseFromSelect,
+  chooseHome,
   completeSetup,
   goHome,
   monthRows,
   openMonth,
+  openPlaceSettings,
+  openPlaces,
   openSettings,
   pinDate,
+  setAsr,
   todayTimes,
-  toggle,
 } from "./support/app";
 
 // The two settings that change which numbers the app shows. Both are asserted
@@ -56,7 +57,7 @@ test("shows London's timetable by default", async ({ page }) => {
 test("switches the whole app to Belfast's timetable", async ({ page }) => {
   await completeSetup(page);
   await openSettings(page);
-  await chooseFromSelect(page, LOCATION_SELECT, "Belfast");
+  await chooseHome(page, "belfast", "Belfast");
   await goHome(page);
 
   await expect.poll(() => todayTimes(page)).toEqual(BELFAST);
@@ -70,8 +71,8 @@ test("switches the whole app to Belfast's timetable", async ({ page }) => {
 test("switches back to London", async ({ page }) => {
   await completeSetup(page);
   await openSettings(page);
-  await chooseFromSelect(page, LOCATION_SELECT, "Belfast");
-  await chooseFromSelect(page, LOCATION_SELECT, "London");
+  await chooseHome(page, "belfast", "Belfast");
+  await chooseHome(page, "london", "London");
   await goHome(page);
   await expect.poll(() => todayTimes(page)).toEqual(LONDON);
 });
@@ -79,7 +80,7 @@ test("switches back to London", async ({ page }) => {
 test("moves Asr, and only Asr, for the Hanafi method", async ({ page }) => {
   await completeSetup(page);
   await openSettings(page);
-  await toggle(page, "Use Hanafi Asr");
+  await setAsr(page, "london", "Hanafi");
   await goHome(page);
 
   await expect
@@ -90,7 +91,7 @@ test("moves Asr, and only Asr, for the Hanafi method", async ({ page }) => {
 test("carries the Hanafi choice into the month table", async ({ page }) => {
   await completeSetup(page);
   await openSettings(page);
-  await toggle(page, "Use Hanafi Asr");
+  await setAsr(page, "london", "Hanafi");
   await goHome(page);
 
   await openMonth(page);
@@ -99,15 +100,19 @@ test("carries the Hanafi choice into the month table", async ({ page }) => {
   );
 });
 
-test("hides the Hanafi option for Belfast, which has no second Asr", async ({
+test("offers no Hanafi for Belfast's own times, which have one Asr", async ({
   page,
 }) => {
   await completeSetup(page);
   await openSettings(page);
-  await expect(page.getByText("Use Hanafi Asr")).toBeVisible();
-
-  await chooseFromSelect(page, LOCATION_SELECT, "Belfast");
-  await expect(page.getByText("Use Hanafi Asr")).toHaveCount(0);
+  await chooseHome(page, "belfast", "Belfast");
+  await openPlaces(page);
+  await openPlaceSettings(page, "london");
+  await expect(page.getByTestId("asr-switch")).toBeVisible();
+  await page.locator(".PlaceMethodPage ion-button[router-link='/settings/places']").click();
+  await openPlaceSettings(page, "belfast");
+  await expect(page.getByTestId("asr-switch")).toHaveCount(0);
+  await expect(page.getByTestId("asr-official-only")).toBeVisible();
 });
 
 test("does not strand Belfast on an Asr method it cannot serve", async ({
@@ -117,8 +122,8 @@ test("does not strand Belfast on an Asr method it cannot serve", async ({
   // for a column that does not exist in that timetable, which throws.
   await completeSetup(page);
   await openSettings(page);
-  await toggle(page, "Use Hanafi Asr");
-  await chooseFromSelect(page, LOCATION_SELECT, "Belfast");
+  await setAsr(page, "london", "Hanafi");
+  await chooseHome(page, "belfast", "Belfast");
   await goHome(page);
 
   await expect.poll(() => todayTimes(page)).toEqual(BELFAST);

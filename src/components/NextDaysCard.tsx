@@ -85,8 +85,9 @@ function useDayTimes(days: Array<NextDay>): Map<string, PrayerDayTimes> | null {
   const { state } = useContext(AppContext);
   const location = state.settings.value?.location ?? null;
   const asrMethod = state.settings.value?.asrMethod ?? null;
+  const method = state.settings.value?.method ?? "official";
   const first = days[0]?.key ?? "";
-  const key = `${first}-${location}-${asrMethod}`;
+  const key = `${first}-${location}-${asrMethod}-${method}`;
   const [loaded, setLoaded] = useState<{
     key: string;
     times: Map<string, PrayerDayTimes>;
@@ -95,7 +96,7 @@ function useDayTimes(days: Array<NextDay>): Map<string, PrayerDayTimes> | null {
   useEffect(() => {
     if (location === null || asrMethod === null || days.length === 0) return;
     let cancelled = false;
-    const prayerTimes = createPrayerTimes(location, asrMethod);
+    const prayerTimes = createPrayerTimes(location, asrMethod, method);
     Promise.all(
       days.map((d) => prayerTimes.getDay(middayOn(d.year, d.month, d.day)))
     ).then((all) => {

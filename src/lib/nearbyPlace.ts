@@ -1,6 +1,6 @@
 import { Capacitor } from "@capacitor/core";
 import { Geolocation } from "@capacitor/geolocation";
-import { findNearest, type IndexedPlace } from "prayer-places";
+import { distanceKm as kmBetween, findNearest, type IndexedPlace } from "prayer-places";
 import { activeFakeLocation } from "./debugLocation";
 
 /** How far a place may be and still be the reader's: its authority's times are for its own area. */
@@ -13,9 +13,26 @@ export type NearbyResult =
   | { kind: "denied" }
   | { kind: "unavailable" };
 
-/** The nearest place to a point that has its own authority's times (prayer-places). */
+// The three timetables, which prayer-places does not list: London and
+// Belfast at their timetables' points, and Istanbul, Diyanet's place 9541,
+// whose timetable it is.
+const TIMETABLE_PLACES: Array<IndexedPlace> = [
+  { id: "london", authority: "london", key: "london", name: "London", country: "GB", timeZone: "Europe/London", latitude: 51.5073, longitude: -0.12755 },
+  { id: "belfast", authority: "belfast", key: "belfast", name: "Belfast", country: "GB", timeZone: "Europe/London", latitude: 54.5973, longitude: -5.9301 },
+];
+const SAME_AS_TIMETABLE: Record<string, string> = { "diyanet:9541": "istanbul" };
+
+/** The nearest place to a point that has its own times: a timetable or an authority's place (prayer-places). */
 export function nearestPlaceTo(latitude: number, longitude: number): NearbyResult {
-  const nearest = findNearest({ latitude, longitude }, { maxKm: Infinity });
+  const point = { latitude, longitude };
+  let nearest = findNearest(point, { maxKm: Infinity });
+  for (const place of TIMETABLE_PLACES) {
+    const km = kmBetween(point, place);
+    if (!nearest || km < nearest.distanceKm) nearest = { ...place, distanceKm: km };
+  }
+  if (nearest && SAME_AS_TIMETABLE[nearest.id]) {
+    nearest = { ...nearest, id: SAME_AS_TIMETABLE[nearest.id] };
+  }
   if (nearest && nearest.distanceKm <= NEARBY_KM) {
     const { distanceKm, ...place } = nearest;
     return { kind: "found", place, distanceKm };

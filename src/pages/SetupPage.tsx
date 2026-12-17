@@ -56,8 +56,14 @@ const SetupPage: React.FC<Props> = ({ onThemePreview }) => {
           <SettingsList
             settings={inputSettings}
             onNotifyChange={(notify) => setSetting({ notify })}
-            onLocationChange={(location, asrMethod) =>
-              setSetting({ location, asrMethod })
+            onLocationChange={(location, asrMethod, nearby) =>
+              // Found by "Nearest to me": home follows the phone from then
+              // on (MEL-429). Chosen from the list: that place, fixed.
+              setSetting(
+                nearby
+                  ? { location, asrMethod, home: "current", currentPlace: location }
+                  : { location, asrMethod, home: undefined, currentPlace: null }
+              )
             }
             onAsrMethodChange={(asrMethod) => setSetting({ asrMethod })}
             onThemeChange={(theme) => {

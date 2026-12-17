@@ -1,5 +1,5 @@
 import React from "react";
-import { IonSelect, IonSelectOption, useIonAlert, useIonLoading } from "@ionic/react";
+import { IonSelect, IonSelectOption } from "@ionic/react";
 import {
   PrayerLocation,
   TIMETABLE_LOCATIONS,
@@ -8,23 +8,20 @@ import {
 } from "../lib/PrayerTimeData";
 import supportsHanafiAsr, { AsrMethod } from "../lib/PrayerTimes";
 import { useLargeText } from "../lib/textScale";
-import { locateNearestPlace, NEARBY_KM } from "../lib/nearbyPlace";
+import { useFindNearby } from "../lib/useFindNearby";
 
 type Props = {
   location: PrayerLocation | null;
   asrMethod: AsrMethod;
-  onChange: (newLocation: PrayerLocation, newAsrMethod: AsrMethod) => void;
+  /** `nearby` when found by "Nearest to me": home then follows the phone. */
+  onChange: (newLocation: PrayerLocation, newAsrMethod: AsrMethod, nearby: boolean) => void;
 };
 
 // Not a location: the option that finds one.
 const NEARBY = "nearby";
 
-/** A place's name and region, as the picker lists it: "Jeddah, Makkah". */
-export function placeLabel(location: PrayerLocation): string {
-  const place = authorityPlace(location);
-  if (!place) return locationName(location);
-  return place.region && place.region !== place.name ? `${place.name}, ${place.region}` : place.name;
-}
+export { placeLabel } from "../lib/placeLabels";
+import { placeLabel } from "../lib/placeLabels";
 
 /**
  * The one location picker, shared by the setup and settings screens.
@@ -48,49 +45,21 @@ const LocationSelector: React.FC<Props> = ({
 }) => {
   // Above the value at a large text size, where beside it there is no room.
   const labelPlacement = useLargeText() ? "stacked" : "start";
-  const [presentAlert] = useIonAlert();
-  const [presentLoading, dismissLoading] = useIonLoading();
+  const find = useFindNearby();
   const place = authorityPlace(location);
 
-  const choose = (newLocation: PrayerLocation) =>
+  const choose = (newLocation: PrayerLocation, nearby = false) =>
     onChange(
       newLocation,
       // Only London's timetable has a second asr column, so hanafi asr has
       // to fall back elsewhere or the data parser throws.
-      supportsHanafiAsr(newLocation) ? asrMethod : AsrMethod.Shafi
+      supportsHanafiAsr(newLocation) ? asrMethod : AsrMethod.Shafi,
+      nearby
     );
 
   const findNearby = async () => {
-    await presentLoading({ message: "Finding the nearest place…" });
-    const result = await locateNearestPlace().finally(() => dismissLoading());
-    switch (result.kind) {
-      case "found":
-        choose(result.place.id as PrayerLocation);
-        return;
-      case "none":
-        await presentAlert({
-          header: "No supported place nearby",
-          message: result.nearest
-            ? `The nearest place with its own prayer times is ${result.nearest.name}, ${Math.round(result.distanceKm!)} km away. Places within ${NEARBY_KM} km are supported.`
-            : "There is no place with its own prayer times near you yet.",
-          buttons: ["OK"],
-        });
-        return;
-      case "denied":
-        await presentAlert({
-          header: "Location is off",
-          message: "Allow this app to use your location to find the nearest place, or choose one from the list.",
-          buttons: ["OK"],
-        });
-        return;
-      case "unavailable":
-        await presentAlert({
-          header: "Couldn't find your location",
-          message: "Try again in a moment, or choose a place from the list.",
-          buttons: ["OK"],
-        });
-        return;
-    }
+    const found = await find();
+    if (found) choose(found, true);
   };
 
   return (

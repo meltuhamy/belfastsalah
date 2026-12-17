@@ -103,3 +103,9 @@
   user-select: none;
   -webkit-touch-callout: none;
 }
+
+/* "Location and Method" over home's name (MEL-429). */
+.settings-list__overline {
+  margin: 0 0 2px;
+  font-size: 0.8rem;
+}

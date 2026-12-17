@@ -1,0 +1,28 @@
+.AddPlacePage__hint {
+  margin: 16px;
+  font-size: 0.9rem;
+  color: var(--ion-color-medium, #92949c);
+}
+
+.AddPlacePage__countries {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 16px 24px;
+}
+
+.AddPlacePage__country {
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 18px;
+  border: 1px solid #cfd3d8;
+  background: var(--ion-background-color, #fff);
+  color: var(--ion-text-color, #000);
+  font-size: 0.9rem;
+}
+
+.AddPlacePage__cc {
+  font-size: 0.8em;
+  font-weight: 400;
+  color: var(--ion-color-medium, #92949c);
+}

@@ -214,7 +214,7 @@ function prayerTimesFor(settings: AppSettings): PrayerTimes | null {
   if (settings.location === null) {
     return null;
   }
-  return createPrayerTimes(settings.location, settings.asrMethod);
+  return createPrayerTimes(settings.location, settings.asrMethod, settings.method);
 }
 
 /**

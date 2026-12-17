@@ -45,6 +45,7 @@ const SettingsTab: React.FC = () => {
             onLocationChange={(location, asrMethod) =>
               setSetting({ location, asrMethod })
             }
+            placesHref="/settings/places"
             onAsrMethodChange={(asrMethod) => setSetting({ asrMethod })}
             onThemeChange={(theme) => setSetting({ theme })}
             onTimeFormatChange={(timeFormat) => setSetting({ timeFormat })}

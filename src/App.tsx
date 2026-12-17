@@ -12,6 +12,10 @@ import {
 import { useDeviceUses24Hour } from "./lib/useTimeFormat";
 import { locationTimeZone, timetableZoneFor } from "./lib/PrayerTimeData";
 import HomePage from "./pages/HomePage";
+import MovePrompt from "./components/MovePrompt";
+import PlacesPage from "./pages/PlacesPage";
+import AddPlacePage from "./pages/AddPlacePage";
+import PlaceMethodPage from "./pages/PlaceMethodPage";
 import MonthPage from "./pages/MonthPage";
 import SettingsPage from "./pages/SettingsPage";
 import HijriDatePage from "./pages/HijriDatePage";
@@ -162,6 +166,7 @@ const App: React.FC = () => {
   const showTimesInDeviceZone =
     settings == null ? null : settings.showTimesInDeviceZone;
   const asrMethod = settings == null ? null : settings.asrMethod;
+  const method = settings?.method ?? "official";
   const notificationsEnabled = settings == null ? null : settings.notify;
   const reminders = settings == null ? null : settings.reminders;
   // The effect below re-runs on a change of value, not of object identity.
@@ -181,6 +186,7 @@ const App: React.FC = () => {
     location,
     showTimesInDeviceZone,
     asrMethod,
+    method,
     notificationsEnabled,
     reminders,
     timeFormat,
@@ -190,6 +196,7 @@ const App: React.FC = () => {
     location,
     showTimesInDeviceZone,
     asrMethod,
+    method,
     notificationsEnabled,
     reminders,
     timeFormat,
@@ -212,7 +219,7 @@ const App: React.FC = () => {
       return;
     }
     const prayerReminders = inputs.reminders;
-    const prayerTimes = createPrayerTimes(inputs.location, inputs.asrMethod);
+    const prayerTimes = createPrayerTimes(inputs.location, inputs.asrMethod, inputs.method);
 
     const notificationZone = inputs.showTimesInDeviceZone
       ? getDeviceTimeZone()
@@ -231,6 +238,7 @@ const App: React.FC = () => {
           reminders: prayerReminders,
           location: inputs.location,
           asrMethod: inputs.asrMethod,
+          method: inputs.method,
           showTimesInDeviceZone: inputs.showTimesInDeviceZone === true,
           timeFormat: inputs.timeFormat ?? "system",
         },
@@ -359,6 +367,7 @@ const App: React.FC = () => {
   }, [
     location,
     asrMethod,
+    method,
     notificationsEnabled,
     remindersKey,
     showTimesInDeviceZone,
@@ -397,6 +406,7 @@ const App: React.FC = () => {
   }, [
     location,
     asrMethod,
+    method,
     showTimesInDeviceZone,
     timeFormat,
     uses24Hour,
@@ -441,6 +451,7 @@ const App: React.FC = () => {
     contents = (
       <IonReactRouter>
         <HomeLink />
+        <MovePrompt />
         <IonRouterOutlet>
           <Route path="/" component={HomePage} exact={true} />
           <Route path="/month" component={MonthPage} exact={true} />
@@ -465,6 +476,9 @@ const App: React.FC = () => {
             component={PlacesDebugPage}
             exact={true}
           />
+          <Route path="/settings/places" component={PlacesPage} exact={true} />
+          <Route path="/settings/places/add" component={AddPlacePage} exact={true} />
+          <Route path="/settings/place/:id" component={PlaceMethodPage} exact={true} />
           <Route
             path="/settings/notifications"
             component={NotificationSettingsPage}

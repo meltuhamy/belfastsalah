@@ -63,7 +63,7 @@ const MonthPlaceChips: React.FC<Props> = ({ choices, shown, onChoose }) => (
         );
       })}
       <IonRouterLink
-        routerLink="/settings"
+        routerLink="/settings/places"
         className="MonthPlaceChips__add"
         aria-label="Add or edit places"
         data-testid="month-places-add"

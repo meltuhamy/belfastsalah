@@ -75,9 +75,9 @@ test("shows another place in its own clock, not the phone's", async ({ page }) =
   await expect.poll(async () => (await row15(page))?.[1]).toMatch(/^0[6-7]:/);
 });
 
-test("the + opens Settings", async ({ page }) => {
+test("the + opens Places", async ({ page }) => {
   await completeSetup(page);
   await openMonth(page);
   await page.getByTestId("month-places-add").click();
-  await expect(page).toHaveURL(/\/settings$/);
+  await expect(page).toHaveURL(/\/settings\/places$/);
 });

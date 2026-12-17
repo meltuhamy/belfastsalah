@@ -3,7 +3,9 @@ import {
   LOCATION_SELECT,
   PRAYER_STRIP,
   chooseFromSelect,
+  chooseHome,
   completeSetup,
+  setAsr,
   goHome,
   openSettings,
   openSetup,
@@ -59,10 +61,10 @@ test("keeps showing setup until Done is pressed", async ({ page }) => {
 test("remembers the location", async ({ page }) => {
   await completeSetup(page);
   await openSettings(page);
-  await chooseFromSelect(page, LOCATION_SELECT, "Belfast");
+  await chooseHome(page, "belfast", "Belfast");
   await reload(page);
 
-  await expect.poll(() => selectValue(page, LOCATION_SELECT)).toBe("belfast");
+  await expect(page.getByTestId("home-name")).toHaveText("Belfast");
   await goHome(page);
   await expect.poll(async () => (await todayTimes(page)).Fajr).toBe("06:01");
 });
@@ -70,7 +72,7 @@ test("remembers the location", async ({ page }) => {
 test("remembers the Asr method", async ({ page }) => {
   await completeSetup(page);
   await openSettings(page);
-  await toggle(page, "Use Hanafi Asr");
+  await setAsr(page, "london", "Hanafi");
   await reload(page);
 
   await goHome(page);
@@ -105,7 +107,7 @@ test("remembers that reminders are on", async ({ page }) => {
 test("says so when it saves", async ({ page }) => {
   await completeSetup(page);
   await openSettings(page);
-  await chooseFromSelect(page, LOCATION_SELECT, "Belfast");
+  await chooseHome(page, "belfast", "Belfast");
 
   await expect(page.getByText("Your settings have been saved")).toBeVisible();
 });
