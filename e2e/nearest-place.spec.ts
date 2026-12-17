@@ -101,3 +101,47 @@ test.describe("with location turned off", () => {
     await expect(page.locator(LOCATION_SELECT)).toHaveText(/London/);
   });
 });
+
+test.describe("pretending, from the debug menu's Places screen", () => {
+  // The phone is in London; the debug menu says Almaty.
+  test.use({ geolocation: { latitude: 51.5073, longitude: -0.12755 }, permissions: ["geolocation"] });
+
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem("CapacitorStorage.debugMode", "on");
+    });
+  });
+
+  test("Nearest to me finds the pretend location's place, until the real one is back", async ({ page }) => {
+    await completeSetup(page);
+    await openSettings(page);
+    await page.getByTestId("debug-places-row").click();
+    await page.getByTestId("fake-location-almaty").click();
+    await expect(page.getByTestId("fake-location-state")).toContainText("uses Almaty");
+    await expect(page.getByTestId("fake-location-state")).toContainText("Finds Almaty (KZ)");
+
+    await page.goBack();
+    await expect(page.getByTestId("debug-places-row")).toContainText("Pretending to be at Almaty");
+    await chooseFromSelect(page, LOCATION_SELECT, "Nearest to me…");
+    await expect(page.locator(LOCATION_SELECT)).toHaveText(/Almaty/);
+    await expect(page.getByTestId("location-source")).toContainText("Spiritual Administration of Muslims of Kazakhstan");
+
+    // Back to the real location: London, which has no place nearby.
+    await page.getByTestId("debug-places-row").click();
+    await page.getByTestId("fake-location-clear").click();
+    await expect(page.getByTestId("fake-location-state")).toContainText("uses the phone's location");
+    await page.goBack();
+    await chooseFromSelect(page, LOCATION_SELECT, "Nearest to me…");
+    await expect(page.locator("ion-alert")).toContainText("No supported place nearby");
+  });
+
+  test("chooses any place from the search", async ({ page }) => {
+    await completeSetup(page);
+    await openSettings(page);
+    await page.getByTestId("debug-places-row").click();
+    await page.getByTestId("debug-places-search").locator("input").fill("jeddah");
+    await page.getByTestId("debug-place-saudi:74").click();
+    await page.goBack();
+    await expect(page.locator(LOCATION_SELECT)).toHaveText(/Jeddah, Makkah/);
+  });
+});

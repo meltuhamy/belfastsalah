@@ -88,6 +88,9 @@ export async function chooseFromSelect(
   option: string
 ) {
   const row = page.locator("ion-item").filter({ has: page.locator(selector) });
+  // Coming back to a page, Ionic keeps it hidden until its transition starts,
+  // and a hidden row has no box.
+  await expect(row).toBeVisible();
   const box = (await row.boundingBox())!;
   await row.tap({ position: { x: box.width - 20, y: box.height / 2 } });
 

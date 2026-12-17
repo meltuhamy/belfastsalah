@@ -1,6 +1,7 @@
 import { Capacitor } from "@capacitor/core";
 import { Geolocation } from "@capacitor/geolocation";
 import { findNearest, type IndexedPlace } from "prayer-places";
+import { activeFakeLocation } from "./debugLocation";
 
 /** How far a place may be and still be the reader's: its authority's times are for its own area. */
 export const NEARBY_KM = 100;
@@ -30,6 +31,9 @@ export function nearestPlaceTo(latitude: number, longitude: number): NearbyResul
  * nearest supported place to it.
  */
 export async function locateNearestPlace(): Promise<NearbyResult> {
+  // The debug menu's pretend location, without asking for permission.
+  const fake = activeFakeLocation();
+  if (fake) return nearestPlaceTo(fake.latitude, fake.longitude);
   try {
     // The web asks when the position is read; only the apps have a separate permission step.
     if (Capacitor.isNativePlatform()) {

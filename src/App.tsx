@@ -84,6 +84,7 @@ import { useThemePreview } from "./lib/themePreview";
 import { setupFromLink } from "./lib/scenarioLink";
 import DayCardPreviewPage from "./pages/DayCardPreviewPage";
 import DayPreviewPage from "./pages/DayPreviewPage";
+import PlacesDebugPage from "./pages/PlacesDebugPage";
 import FullPageSpinner from "./components/FullPageSpinner";
 import { DebugDayPreviewHost } from "./components/DebugDayPreviewHost";
 import SetupPage from "./pages/SetupPage";
@@ -457,6 +458,11 @@ const App: React.FC = () => {
           <Route
             path="/settings/debug/day"
             component={DayPreviewPage}
+            exact={true}
+          />
+          <Route
+            path="/settings/debug/places"
+            component={PlacesDebugPage}
             exact={true}
           />
           <Route
