@@ -22,10 +22,14 @@ const AsrInfo: React.FC<{ onClose: () => void }> = ({ onClose }) => (
         Earlier or later Asr
       </div>
       <div className="MovePrompt__text">
-        <b>Earlier:</b> a shadow as long as its object. Most scholars, Diyanet included.
+        Asr begins when shadows have grown past their length at midday. Scholars differ on how far.
       </div>
       <div className="MovePrompt__text">
-        <b>Later:</b> a shadow twice its object's length. Abu Hanifa's view, common in South Asia and the UK.
+        <b>Earlier:</b> a shadow as long as its object. Most scholars.
+      </div>
+      <div className="MovePrompt__text">
+        <b>Later:</b> a shadow twice its object's length. Some scholars of the Hanafi madhab; common in South Asia
+        and the UK.
       </div>
       <div className="MovePrompt__method">Not sure? Keep the default.</div>
       <div className="MovePrompt__buttons">
