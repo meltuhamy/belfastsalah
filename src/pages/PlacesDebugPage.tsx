@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { moveHomeTo } from "../lib/places";
 import {
   IonBackButton,
@@ -22,7 +22,7 @@ import CenteredMaxWidthContainer from "../components/CenteredMaxWidthContainer";
 import PageTitle from "../components/PageTitle";
 import { useSettings } from "../lib/useSettings";
 import { PrayerLocation } from "../lib/PrayerTimeData";
-import { nearestPlaceTo, placeAt, NEARBY_KM, type NearbyResult } from "../lib/nearbyPlace";
+import { nearestPlaceTo, NEARBY_KM, type NearbyResult } from "../lib/nearbyPlace";
 import {
   FAKE_LOCATION_PRESETS,
   setFakeLocation,
@@ -78,16 +78,6 @@ const PlacesDebugPage: React.FC = () => {
   const [query, setQuery] = useState("");
   const [latitude, setLatitude] = useState("");
   const [longitude, setLongitude] = useState("");
-  // What the app would find there: in Turkey, the district's place.
-  const [fakeResult, setFakeResult] = useState<NearbyResult | null>(null);
-  useEffect(() => {
-    let live = true;
-    if (fake) void placeAt(fake.latitude, fake.longitude).then((result) => live && setFakeResult(result));
-    else setFakeResult(null);
-    return () => {
-      live = false;
-    };
-  }, [fake]);
 
   const index = useMemo<Array<Searchable>>(
     () =>
@@ -125,6 +115,7 @@ const PlacesDebugPage: React.FC = () => {
     return { label: `${lat}, ${lon}`, latitude: lat, longitude: lon };
   };
   const customPoint = custom();
+  const fakeResult = fake ? nearestPlaceTo(fake.latitude, fake.longitude) : null;
 
   return (
     <IonPage>
