@@ -85,9 +85,6 @@ export type AppSettings = {
   home?: "current" | PrayerLocation;
   // The place the phone was last found in, for Current location.
   currentPlace?: PrayerLocation | null;
-  // A place the launch prompt was answered "Keep" for: not asked again until
-  // the phone is somewhere else.
-  keptOver?: PrayerLocation | null;
 };
 
 /** A place the reader added, with the method and Asr they chose for it. */
@@ -136,6 +133,7 @@ type LegacySettings = {
   notifyMinutes?: unknown;
   notifySound?: unknown;
   fajrSound?: unknown;
+  keptOver?: unknown;
 };
 
 function themeFromLegacy(legacy: LegacySettings): Theme | null {
@@ -168,6 +166,8 @@ export function migrateSettings(stored: unknown): AppSettings {
     reminders,
     home,
     currentPlace,
+    // The launch prompt's "Keep", gone with the prompt.
+    keptOver: _keptOver,
     ...rest
   } = (stored ?? {}) as LegacySettings & Partial<AppSettings>;
   const legacyTheme = themeFromLegacy({ nightMode, nightModeMaghrib });

@@ -12,7 +12,9 @@ import {
   savePlaceSettings,
   savedPlaces,
   setPlaceSettings,
-  shouldOfferMove,
+  followedDetail,
+  followedName,
+  homeName,
 } from "./places";
 
 const JEDDAH = "saudi:74" as PrayerLocation;
@@ -82,14 +84,25 @@ describe("places", () => {
     expect(savedPlaces(removePlace(settings, JEDDAH))).toHaveLength(1);
   });
 
-  it("offers a move only when home follows the phone and it is somewhere new", () => {
-    expect(shouldOfferMove(london(), PrayerLocation.Istanbul)).toBe(false);
-    const following = foundAt(chooseHome(london(), "current"), PrayerLocation.London);
-    expect(shouldOfferMove(following, PrayerLocation.London)).toBe(false);
-    expect(shouldOfferMove(following, PrayerLocation.Istanbul)).toBe(true);
-    const kept = { ...following, keptOver: PrayerLocation.Istanbul };
-    expect(shouldOfferMove(kept, PrayerLocation.Istanbul)).toBe(false);
-    expect(shouldOfferMove(kept, JEDDAH)).toBe(true);
+  it("names Current location in Turkey by its province, and elsewhere by its own name", () => {
+    const CEKMEKOY = "diyanet:9539" as PrayerLocation;
+    expect(followedName(CEKMEKOY)).toBe("Istanbul");
+    expect(followedDetail(CEKMEKOY)).toBe("Çekmeköy, Istanbul");
+    expect(followedName("diyanet:9541" as PrayerLocation)).toBe("Istanbul");
+    expect(followedDetail("diyanet:9541" as PrayerLocation)).toBe("Istanbul");
+    expect(followedName(JEDDAH)).toBe("Jeddah");
+    expect(followedDetail(JEDDAH)).toBe("Jeddah");
+    expect(followedName(PrayerLocation.London)).toBe("London");
+
+    // A place chosen, not followed, keeps its own name.
+    const chosen = chooseHome(addPlace(london(), CEKMEKOY), CEKMEKOY);
+    expect(homeName(chosen)).toBe("Çekmeköy");
+    expect(homeName(foundAt(chooseHome(london(), "current"), CEKMEKOY))).toBe("Istanbul");
+  });
+
+  it("forgets the launch prompt's Keep in older settings", () => {
+    const settings = migrateSettings({ location: "london", asrMethod: "later", keptOver: "istanbul" });
+    expect(settings).not.toHaveProperty("keptOver");
   });
 
   it("offers home first in the month view, then the other places", () => {

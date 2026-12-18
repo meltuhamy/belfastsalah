@@ -42,7 +42,7 @@ export function nearestPlaceTo(latitude: number, longitude: number): NearbyResul
   return { kind: "none", nearest: place, distanceKm };
 }
 
-// One lookup at a time: the move prompt and the Places screen can both ask
+// One lookup at a time: following the phone on launch and the Places screen can both ask
 // at once, and two position requests on Android can leave one waiting until
 // it times out. The second asker shares the first one's answer.
 let inFlight: Promise<NearbyResult> | null = null;

@@ -12,7 +12,8 @@ import {
 import { useDeviceUses24Hour } from "./lib/useTimeFormat";
 import { locationTimeZone, timetableZoneFor } from "./lib/PrayerTimeData";
 import HomePage from "./pages/HomePage";
-import MovePrompt from "./components/MovePrompt";
+import FollowLocation from "./components/FollowLocation";
+import { takeFollowMove } from "./lib/followMove";
 import PlacesPage from "./pages/PlacesPage";
 import AddPlacePage from "./pages/AddPlacePage";
 import PlaceMethodPage from "./pages/PlaceMethodPage";
@@ -345,7 +346,8 @@ const App: React.FC = () => {
       return;
     }
 
-    scheduleReminders(false);
+    // A move made by following the phone reschedules silently.
+    scheduleReminders(takeFollowMove());
 
     // `resume` fires for the same transition, so listening for both would
     // schedule twice. HomePage only handles the Android back button.
@@ -451,7 +453,7 @@ const App: React.FC = () => {
     contents = (
       <IonReactRouter>
         <HomeLink />
-        <MovePrompt />
+        <FollowLocation />
         <IonRouterOutlet>
           <Route path="/" component={HomePage} exact={true} />
           <Route path="/month" component={MonthPage} exact={true} />

@@ -17,8 +17,8 @@ import {
 } from "./support/app";
 
 // The Places screen (MEL-429): home is Current location or one of the
-// reader's places, each with its own method and Asr, and on launch the app
-// asks before moving home to where the phone is.
+// reader's places, each with its own method and Asr. Following the phone, home
+// moves on launch without asking, and a toast says so when the city changes.
 
 // Noon in Jeddah, 1 March 2026, in Ramadan.
 const NOON_IN_JEDDAH = "2026-03-01T09:00:00Z";
@@ -219,30 +219,44 @@ test.describe("in Jeddah", () => {
       await storeSettings(page, { home: "current", currentPlace: "london" });
     });
 
-    test("asks, and moves home to Jeddah", async ({ page }) => {
-      const alert = page.getByRole("dialog");
-      await expect(alert).toContainText("You're in Jeddah");
-      await expect(alert).toContainText("Home follows your location. Use Jeddah's times for reminders and widgets?");
-      await alert.getByRole("button", { name: "Use Jeddah" }).click();
+    test("moves home to Jeddah without asking, and says so", async ({ page }) => {
       await expect.poll(() => todayTimes(page)).toEqual(JEDDAH);
-    });
-
-    test("keeps London, and does not ask again while the phone is in Jeddah", async ({ page }) => {
-      const alert = page.getByRole("dialog");
-      await alert.getByRole("button", { name: "Keep London" }).click();
-      await expect(alert).toBeHidden();
-      await expect.poll(() => todayTimes(page)).toEqual(LONDON);
-
-      await page.waitForTimeout(700);
-      await page.reload();
-      await expect.poll(() => todayTimes(page)).toEqual(LONDON);
-      await page.waitForTimeout(1500);
-      await expect(alert).toHaveCount(0);
+      await expect(page.getByText("Now using Jeddah's times")).toBeVisible();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await expect(page.getByText("Notifications updated")).toHaveCount(0);
+      // The today card names it, with the arrow for Current location.
+      await expect(page.getByTestId("day-place")).toHaveText("Jeddah");
+      await expect(page.getByTestId("day-place-following")).toBeVisible();
     });
   });
 });
 
-test("does not ask on launch when home is a place", async ({ page, context }) => {
+test.describe("following the phone across Istanbul", () => {
+  // Çekmeköy's own centre: Diyanet gives it its own times, a minute off Istanbul's.
+  test.use({ geolocation: { latitude: 41.04, longitude: 29.175 }, permissions: ["geolocation"] });
+
+  test("takes Çekmeköy's times quietly, and still says Istanbul", async ({ page }) => {
+    await completeSetup(page, { settings: { timeZoneNoticeSeen: "true" } });
+    await storeSettings(page, { home: "current", currentPlace: "istanbul", location: "istanbul" });
+
+    await expect(page.getByTestId("day-place")).toHaveText("Istanbul");
+    await expect(page.getByTestId("day-place-following")).toBeVisible();
+    await expect
+      .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("CapacitorStorage.settings")!).currentPlace))
+      .toBe("diyanet:9539");
+    await page.waitForTimeout(1000);
+    await expect(page.getByText(/Now using/)).toHaveCount(0);
+    await expect(page.getByTestId("day-place")).toHaveText("Istanbul");
+
+    // Which timetable it is on is one place only: Places.
+    await openSettings(page);
+    await expect(page.getByTestId("home-name")).toHaveText("Current location · Istanbul");
+    await openPlaces(page);
+    await expect(page.getByTestId("place-row-current")).toContainText("Current location · Çekmeköy, Istanbul");
+  });
+});
+
+test("stays put on launch when home is a place, with no arrow", async ({ page, context }) => {
   await context.grantPermissions(["geolocation"]);
   await context.setGeolocation({ latitude: 21.54, longitude: 39.17 });
   await completeSetup(page, { settings: { timeZoneNoticeSeen: "true" } });
@@ -250,4 +264,7 @@ test("does not ask on launch when home is a place", async ({ page, context }) =>
   await expect.poll(() => todayTimes(page)).toEqual(LONDON);
   await page.waitForTimeout(1500);
   await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByText(/Now using/)).toHaveCount(0);
+  await expect(page.getByTestId("day-place")).toHaveText("London");
+  await expect(page.getByTestId("day-place-following")).toHaveCount(0);
 });

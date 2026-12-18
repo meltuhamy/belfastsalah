@@ -111,6 +111,13 @@
   line-height: inherit;
 }
 
+/* The arrow before the place's name while home follows the phone. */
+.PrayerDayCard .PrayerDayCard__place-icon {
+  font-size: 0.9em;
+  margin-right: 4px;
+  vertical-align: -0.1em;
+}
+
 /*
   The strip is a window six columns wide onto a row of one day, or overnight
   two (prayerStrip.ts). The row slides left by --offset columns: one once

@@ -16,7 +16,7 @@ import FullPageSpinner from "../components/FullPageSpinner";
 import MethodLine from "../components/MethodLine";
 import { useSettings } from "../lib/useSettings";
 import { PrayerLocation } from "../lib/PrayerTimes";
-import { chooseHome, currentIsSaved, foundAt, homeOf, placeSettings, savedPlaces } from "../lib/places";
+import { chooseHome, currentIsSaved, followedDetail, foundAt, homeOf, placeSettings, savedPlaces } from "../lib/places";
 import { placeLabel, placeName } from "../lib/placeLabels";
 import { useFindNearby } from "../lib/useFindNearby";
 import { AppSettings } from "../lib/settings";
@@ -143,7 +143,7 @@ const PlacesPage: React.FC = () => {
           <div data-testid="places-list" role="radiogroup" aria-label="Home: the place reminders and widgets use">
             <PlaceRow
               testId="current"
-              title={here ? `Current location · ${placeName(here)}` : "Current location"}
+              title={here ? `Current location · ${followedDetail(here)}` : "Current location"}
               radio={home === "current" ? "on" : "off"}
               checked={home === "current"}
               onChoose={() => void followPhone()}

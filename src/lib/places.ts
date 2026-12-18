@@ -17,6 +17,30 @@ export function placeName(location: PrayerLocation): string {
   return authorityPlace(location)?.name ?? locationName(location);
 }
 
+/**
+ * The name Current location goes by: in Turkey the province, "Istanbul",
+ * whichever of its districts' times the phone is on, so moving about the
+ * city changes the times and not the name. Elsewhere each place is a town
+ * already: its own name.
+ */
+export function followedName(location: PrayerLocation): string {
+  const place = authorityPlace(location);
+  return place?.authority === "diyanet" && place.region ? place.region : placeName(location);
+}
+
+/** Which timetable Current location is on, where that is more than its name: "Çekmeköy, Istanbul". */
+export function followedDetail(location: PrayerLocation): string {
+  const own = placeName(location);
+  const shown = followedName(location);
+  return own === shown ? own : `${own}, ${shown}`;
+}
+
+/** Home's name as the today card shows it. */
+export function homeName(settings: AppSettings): string | null {
+  if (settings.location == null) return null;
+  return homeOf(settings) === "current" ? followedName(settings.location) : locationName(settings.location);
+}
+
 /** What home is. Older settings have none: their location, fixed. */
 export function homeOf(settings: AppSettings): "current" | PrayerLocation | null {
   return settings.home ?? settings.location;
@@ -93,8 +117,6 @@ export function foundAt(settings: AppSettings, location: PrayerLocation): AppSet
     ...settings,
     places: savedPlaces(settings),
     currentPlace: location,
-    // Back where it was kept: the next move asks again.
-    keptOver: settings.keptOver === location ? settings.keptOver : null,
   });
 }
 
@@ -156,17 +178,6 @@ export function currentIsSaved(settings: AppSettings): boolean {
   return here != null && savedPlaces(settings).some((p) => p.location === here);
 }
 
-/**
- * Whether to ask, on launch, to move home to where the phone is: home follows
- * the phone, the phone is somewhere else, and that was not already kept over.
- */
-export function shouldOfferMove(settings: AppSettings, found: PrayerLocation): boolean {
-  return (
-    homeOf(settings) === "current" &&
-    settings.location !== found &&
-    settings.keptOver !== found
-  );
-}
 
 export type PlaceChoice = {
   location: PrayerLocation;

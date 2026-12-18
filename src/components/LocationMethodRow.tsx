@@ -2,8 +2,8 @@ import React from "react";
 import { IonIcon, IonItem, IonLabel } from "@ionic/react";
 import { homeOutline } from "ionicons/icons";
 import { AppSettings } from "../lib/settings";
-import { homeOf } from "../lib/places";
-import { placeLabel, placeName } from "../lib/placeLabels";
+import { followedName, homeOf } from "../lib/places";
+import { placeLabel } from "../lib/placeLabels";
 import MethodLine from "./MethodLine";
 import "./PlacesUI.css";
 
@@ -25,7 +25,7 @@ const LocationMethodRow: React.FC<{ settings: AppSettings; href: string }> = ({ 
       <IonIcon icon={homeOutline} slot="start" />
       <IonLabel className="ion-text-wrap">
         <span className="LocationMethodRow__title" data-testid="home-name">
-          {following ? `Current location · ${placeName(settings.location)}` : placeLabel(settings.location)}
+          {following ? `Current location · ${followedName(settings.location)}` : placeLabel(settings.location)}
         </span>
         <span data-testid="home-method">
           <MethodLine
