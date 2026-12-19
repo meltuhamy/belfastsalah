@@ -64,6 +64,16 @@ describe("an authority's place", () => {
     expect(day.map(t => t.prayer)).toEqual([Prayer.Fajr, Prayer.Shuruq, Prayer.Duhr, Prayer.Asr, Prayer.Maghrib, Prayer.Isha]);
   });
 
+  it("shows Dhaka's published times, with the Hanafi Asr the Foundation prints", async () => {
+    expect(printedAsr("bangladesh:1185241")).toBe(AsrMethod.Later);
+    const day = await createPrayerTimes("bangladesh:1185241", AsrMethod.Later).getDay(new Date("2026-03-01T12:00:00Z"));
+    expect(day.map(t => utc(t.time))).toEqual(["23:07", "00:20", "06:14", "10:22", "12:05", "13:18"]);
+    expect(authoritySourceNote("bangladesh:1185241")).toBe(
+      "Times as the Islamic Foundation Bangladesh gives them for Dhaka."
+    );
+    expect(officialBadge("bangladesh:1185241")).toBe("Official");
+  });
+
   it("reads the day in the place's own zone: Jakarta's Fajr is on the UTC day before", async () => {
     const jakarta = createPrayerTimes("indonesia:195", AsrMethod.Earlier);
     // 03:00 in Jakarta on 2 December is 20:00 UTC on the 1st.

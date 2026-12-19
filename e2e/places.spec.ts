@@ -506,6 +506,41 @@ test.describe("following the phone to Manama", () => {
   });
 });
 
+test.describe("following the phone to Dhaka", () => {
+  test.use({
+    geolocation: { latitude: 23.7104, longitude: 90.4074 },
+    permissions: ["geolocation"],
+    timezoneId: "Asia/Dhaka",
+  });
+
+  test("takes the Islamic Foundation Bangladesh's times", async ({ page }) => {
+    await completeSetup(page, { settings: { timeZoneNoticeSeen: "true" } });
+    await storeSettings(page, {
+      home: "current",
+      currentPlace: "london",
+      location: "london",
+    });
+
+    await expect(page.getByText("Now using Dhaka's times")).toBeVisible();
+    // The Islamic Foundation Bangladesh's 2026 district table for Dhaka, 1 March.
+    await expect
+      .poll(() => todayTimes(page))
+      .toEqual({
+        Fajr: "05:07",
+        Shuruq: "06:20",
+        Duhr: "12:14",
+        Asr: "16:22",
+        Maghrib: "18:05",
+        Isha: "19:18",
+      });
+    await openSettings(page);
+    await openPlaces(page);
+    await openPlaceSettings(page, "current");
+    await expect(page.getByTestId("method-official")).toContainText("Islamic Foundation Bangladesh");
+    await expect(page.getByTestId("method-official")).toContainText("Official");
+  });
+});
+
 test.describe("following the phone to Singapore's border with Johor", () => {
   // The Woodlands waterfront: Johor Bahru is a little nearer than Singapore's
   // Woodlands, but the phone keeps Singapore's time zone.

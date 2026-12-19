@@ -41,9 +41,10 @@ describe("printedAsr", () => {
     expect(defaultAsr(PrayerLocation.London)).toBe(AsrMethod.Earlier);
   });
 
-  it("starts Pakistan's and Kazakhstan's places on the later, Diyanet's on the earlier", () => {
+  it("starts Pakistan's, Kazakhstan's and Bangladesh's places on the later, Diyanet's on the earlier", () => {
     expect(defaultAsr("banuri:7537" as PrayerLocation)).toBe(AsrMethod.Later);
     expect(defaultAsr("kazakhstan:72" as PrayerLocation)).toBe(AsrMethod.Later);
+    expect(defaultAsr("bangladesh:1185241" as PrayerLocation)).toBe(AsrMethod.Later);
     expect(defaultAsr(PrayerLocation.Istanbul)).toBe(AsrMethod.Earlier);
     expect(defaultAsr(PrayerLocation.Belfast)).toBe(AsrMethod.Earlier);
   });

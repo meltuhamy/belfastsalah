@@ -29,6 +29,7 @@ describe("nearestPlaceTo", () => {
     ["Kuala Lumpur", 3.14, 101.69, "malaysia:1735161"],
     ["Singapore", 1.29, 103.85, "singapore:1880252"],
     ["Manama", 26.2235, 50.586, "bahrain:290340"],
+    ["Dhaka", 23.7104, 90.4074, "bangladesh:1185241"],
   ])("finds %s", (_, latitude, longitude, id) => {
     const result = nearestPlaceTo(latitude, longitude, null);
     expect(result.kind).toBe("found");
@@ -64,6 +65,17 @@ describe("nearestPlaceTo", () => {
       expect(result.kind === "found" && result.place.id).toContain(id);
     }
   );
+
+  // Bangladesh's borders: no Indian or Myanmar places are in the library, and
+  // the phone's time zone keeps a point on either side on Bangladesh's places.
+  it.each([
+    ["India", 22.57, 88.37, "bangladesh:1185111"],
+    ["Myanmar", 20.75, 92.35, "bangladesh:1185095"],
+  ])("near the %s border, finds Bangladesh", (_, latitude, longitude, id) => {
+    const result = nearestPlaceTo(latitude, longitude, "Asia/Dhaka");
+    expect(result.kind).toBe("found");
+    expect(result.kind === "found" && result.place.id).toBe(id);
+  });
 
   it("keeps London's timetable for a London phone, whatever its time zone", () => {
     const result = nearestPlaceTo(51.3762, -0.0982, "Asia/Singapore");
