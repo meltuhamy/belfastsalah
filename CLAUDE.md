@@ -1483,11 +1483,17 @@ authority's times: `<authority>:<key>`, such as `saudi:74` (Jeddah) or
 `vendor/prayer-places-<version>.tgz` next to adhanfork and released with it,
 at the same version, by the same repo (`packages/prayer-places` in
 `meltuhamy/adhanfork`; MEL-429). Its peer dependency names that exact
-adhanfork, so update the two together. It has 3,230 places of 18
+adhanfork, so update the two together. It has 2,368 places of 18
 authorities: Turkey's Diyanet districts, Saudi Arabia's Umm al-Qura calendar,
 Egypt, Morocco, Algeria, Tunisia, Indonesia, Pakistan (Banuri), Iran, the
 Gulf states, Jordan and Palestine, Kazakhstan, the Maldives, Brunei, and
-Albania with Kosovo.
+Albania with Kosovo. It also has 465 UK cities (`uk:<GeoNames id>`), which
+have no authority: each is calculated with the Moonsighting Committee's
+method, shown as "Calculated" rather than "Official" (`isMethodOnly`).
+London's and Belfast's timetables cover their cities: inside the M25
+(prayer-places' `insideM25`, the area London Salah Times says its timetable is
+for) and within 10 km of Belfast's point, "Nearest to me" is the timetable
+even where a calculated town is nearer (`nearbyPlace.ts`).
 
 - **Chosen by "Nearest to me"** in the location picker (`nearbyPlace.ts`):
   the coarse location only, read when asked, and the nearest place within

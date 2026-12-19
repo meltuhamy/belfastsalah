@@ -10,6 +10,7 @@ import { announcementPolicy } from "./announcements";
 import { skyPlaceFor } from "./realSky";
 import { printedAsr } from "./PrayerTimes";
 import { authoritySourceNote } from "./authoritySource";
+import { officialBadge } from "./placeLabels";
 
 const utc = (d: Date) => d.toISOString().slice(11, 16);
 
@@ -23,6 +24,17 @@ describe("the nearest place", () => {
   it("is London's own timetable in London", () => {
     const result = nearestPlaceTo(51.5073, -0.12755);
     expect(result.kind === "found" && result.place.id).toBe("london");
+  });
+
+  it("is a UK city's own place, calculated, and still London's timetable near London", () => {
+    const leeds = nearestPlaceTo(53.8, -1.55);
+    expect(leeds.kind === "found" && leeds.place.id).toBe("uk:2644688");
+    expect(locationName("uk:2644688")).toBe("Leeds");
+    expect(authoritySourceNote("uk:2644688")).toBe("Times calculated for Leeds with the Moonsighting Committee method.");
+    expect(officialBadge("uk:2644688")).toBe("Calculated");
+    expect(officialBadge("saudi:74")).toBe("Official");
+    const croydon = nearestPlaceTo(51.3762, -0.0982);
+    expect(croydon.kind === "found" && croydon.place.id).toBe("london");
   });
 
   it("is none in Reykjavik, with how far the nearest is", () => {

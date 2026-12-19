@@ -1,6 +1,7 @@
 import { AsrMethod, PrayerLocation, asrAdjusted, defaultAsr } from "./PrayerTimes";
 import { MethodId, methodName } from "./calculationMethods";
 import { authorityPlace, locationName } from "./PrayerTimeData";
+import { isMethodOnly } from "./authoritySource";
 
 /** A place's name and region, as a list shows it: "Jeddah, Makkah". */
 const TIMETABLE_REGIONS: Record<string, string> = {
@@ -36,6 +37,14 @@ export function asrShown(location: PrayerLocation, method: MethodId | undefined,
 /** The method's name, and whether it is the place's official one. */
 export function methodLabel(location: PrayerLocation, method: MethodId | undefined) {
   return { name: methodName(method, location), official: (method ?? "official") === "official" };
+}
+
+/**
+ * The badge on a place's own times: "Official", or "Calculated" where no
+ * authority or timetable stands behind them, only a method (the UK's cities).
+ */
+export function officialBadge(location: PrayerLocation): string {
+  return isMethodOnly(authorityPlace(location)?.authority ?? "") ? "Calculated" : "Official";
 }
 
 export { placeName } from "./places";

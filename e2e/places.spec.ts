@@ -256,6 +256,42 @@ test.describe("following the phone across Istanbul", () => {
   });
 });
 
+test.describe("following the phone to a UK city", () => {
+  // Leeds has no timetable of its own: it is calculated with the Moonsighting Committee's method.
+  test.use({ geolocation: { latitude: 53.8, longitude: -1.55 }, permissions: ["geolocation"] });
+
+  test("moves from London to Leeds, calculated", async ({ page }) => {
+    await completeSetup(page, { settings: { timeZoneNoticeSeen: "true" } });
+    await storeSettings(page, { home: "current", currentPlace: "london", location: "london" });
+
+    await expect(page.getByText("Now using Leeds's times")).toBeVisible();
+    await expect(page.getByTestId("day-place")).toHaveText("Leeds");
+    // prayer-places' point for Leeds (GeoNames), as the library computes it.
+    const day = new PrayerTimes(new Coordinates(53.796, -1.548), new Date(2026, 2, 1), CalculationMethod.MoonsightingCommittee());
+    const hhmm = (d: Date) => d.toLocaleTimeString("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit" });
+    const times = await todayTimes(page);
+    expect([times.Fajr, times.Maghrib, times.Isha]).toEqual([hhmm(day.fajr), hhmm(day.maghrib), hhmm(day.isha)]);
+
+    await openSettings(page);
+    await expect(page.getByTestId("home-name")).toHaveText("Current location · Leeds");
+    // Its recommended times are the Moonsighting Committee's, listed once.
+    await openPlaces(page);
+    await openPlaceSettings(page, "current");
+    await expect(page.getByTestId("method-official")).toContainText("Moonsighting Committee");
+    await expect(page.getByTestId("method-official")).toContainText("Calculated");
+    await expect(page.getByTestId("method-moonsighting")).toHaveCount(0);
+  });
+
+  test("keeps London's timetable in outer London", async ({ page, context }) => {
+    await context.setGeolocation({ latitude: 51.3762, longitude: -0.0982 });
+    await completeSetup(page, { settings: { timeZoneNoticeSeen: "true" } });
+    await storeSettings(page, { home: "current", currentPlace: "london", location: "london" });
+    await page.waitForTimeout(1000);
+    await expect(page.getByTestId("day-place")).toHaveText("London");
+    await expect(page.getByText(/Now using/)).toHaveCount(0);
+  });
+});
+
 test("stays put on launch when home is a place, with no arrow", async ({ page, context }) => {
   await context.grantPermissions(["geolocation"]);
   await context.setGeolocation({ latitude: 21.54, longitude: 39.17 });

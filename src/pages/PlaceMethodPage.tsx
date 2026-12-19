@@ -16,10 +16,11 @@ import PageTitle from "../components/PageTitle";
 import FullPageSpinner from "../components/FullPageSpinner";
 import { useSettings } from "../lib/useSettings";
 import { AsrMethod, PrayerLocation, defaultAsr } from "../lib/PrayerTimes";
-import { isKnownLocation } from "../lib/PrayerTimeData";
+import { authorityPlace, isKnownLocation } from "../lib/PrayerTimeData";
+import { isMethodOnly } from "../lib/authoritySource";
 import { CALCULATED_METHODS, MethodId, methodDetail, officialSource } from "../lib/calculationMethods";
 import { homeOf, placeSettings, removePlace, savePlaceSettings, savedPlaces } from "../lib/places";
-import { placeName } from "../lib/placeLabels";
+import { officialBadge, placeName } from "../lib/placeLabels";
 import AsrSwitch from "../components/AsrSwitch";
 import "../components/PlacesUI.css";
 import "./PlaceMethodPage.css";
@@ -30,7 +31,8 @@ const MethodChoice: React.FC<{
   chosen: MethodId;
   name: string;
   detail?: string;
-  official?: boolean;
+  /** The badge on the place's own times: "Official", or "Calculated" for the UK's cities. */
+  official?: string;
   onPick: () => void;
 }> = ({ id, chosen, name, detail, official, onPick }) => (
   <button
@@ -46,7 +48,7 @@ const MethodChoice: React.FC<{
       <span className="pl-title">{name}</span>
       {detail && <span className="pl-sub">{detail}</span>}
     </span>
-    {official && <span className="pl-badge">Official</span>}
+    {official && <span className="pl-badge">{official}</span>}
   </button>
 );
 
@@ -78,6 +80,8 @@ const PlaceMethodPage: React.FC = () => {
   const method = chosen.method;
   const changed = chosen.method !== stored.method || chosen.asrMethod !== stored.asrMethod;
   const canRemove = saved && homeOf(settings) !== location;
+  // A UK city's official times are the Moonsighting Committee's: not listed twice.
+  const sameAsOfficial = isMethodOnly(authorityPlace(location)?.authority ?? "") ? "moonsighting" : null;
 
   const change = (update: { method?: MethodId; asrMethod?: AsrMethod }) => setDraft({ ...chosen, ...update });
   const leave = () => {
@@ -115,11 +119,11 @@ const PlaceMethodPage: React.FC = () => {
               id="official"
               chosen={method}
               name={officialSource(location)}
-              official
+              official={officialBadge(location)}
               onPick={() => change({ method: "official" })}
             />
             <div className="pl-header">Or calculate with</div>
-            {CALCULATED_METHODS.map((m) => (
+            {CALCULATED_METHODS.filter((m) => m.id !== sameAsOfficial).map((m) => (
               <MethodChoice
                 key={m.id}
                 id={m.id}
