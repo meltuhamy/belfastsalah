@@ -21,7 +21,7 @@ import { App } from "@capacitor/app";
 import { SplashScreen } from "@capacitor/splash-screen";
 import { whenCardReady } from "../lib/firstPaint";
 import { shouldPromptForZone } from "../lib/displayZone";
-import { locationNames } from "../lib/PrayerTimeData";
+import { locationName } from "../lib/PrayerTimeData";
 import { useSettings } from "../lib/useSettings";
 import TimeZoneNotice from "../components/TimeZoneNotice";
 import KeepAwakeButton from "../components/KeepAwakeButton";
@@ -106,7 +106,7 @@ const HomePage: React.FC = () => {
         <CenteredMaxWidthContainer className="HomePage__container">
           {noticeLocation !== null && (
             <TimeZoneNotice
-              locationName={locationNames[noticeLocation]}
+              locationName={locationName(noticeLocation)}
               onUseDeviceZone={() => answerNotice(true)}
               onDismiss={() => answerNotice(false)}
             />

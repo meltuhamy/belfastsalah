@@ -22,9 +22,10 @@ export function usePrayerDay() {
     asrMethod = settings.asrMethod;
   }
 
+  const method = settings?.method ?? "official";
   let times: PrayerTimes | null = null;
   if (location !== null && asrMethod !== null) {
-    times = createPrayerTimes(location, asrMethod);
+    times = createPrayerTimes(location, asrMethod, method);
   }
 
   // A new day starts at midnight in the timetable's zone. The year and
@@ -44,7 +45,7 @@ export function usePrayerDay() {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tickDate, location, asrMethod]);
+  }, [tickDate, location, asrMethod, method]);
 
   const nextPrayer = state.currentTimes.next;
   const hasPassedNextPrayer =
@@ -64,7 +65,7 @@ export function usePrayerDay() {
     };
     // Again when the day changes, and whenever the next prayer is passed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hasPassedNextPrayer, tickDate, location, asrMethod]);
+  }, [hasPassedNextPrayer, tickDate, location, asrMethod, method]);
 
   return [state.currentTimes];
 }

@@ -102,16 +102,28 @@ test("keeps the choice across repeated changes", async ({ page }) => {
   }
 });
 
-test("hides hanafi asr for locations that do not support it", async ({
+test("starts each place on the Asr its times print, and offers the other", async ({
   page,
 }) => {
-  // London publishes a second asr column, Belfast does not.
-  await expect(page.getByText("Use Hanafi Asr")).toBeVisible();
+  // London prints both and starts on the earlier; Belfast prints the
+  // earlier, and the later is worked out from it (MEL-429).
+  const asr = page.getByTestId("asr-switch");
+  await expect(asr).toHaveAttribute("data-value", "earlier");
 
   await chooseFromSelect(page, LOCATION_SELECT, "Belfast");
   await expect.poll(() => selectValue(page)).toBe("belfast");
+  await expect(asr).toHaveAttribute("data-value", "earlier");
+  await page.getByTestId("asr-later").click();
+  await expect(asr).toHaveAttribute("data-value", "later");
+});
 
-  await expect(page.getByText("Use Hanafi Asr")).toHaveCount(0);
+test("says what earlier and later Asr mean, and marks the default", async ({ page }) => {
+  const asr = page.getByTestId("asr-switch");
+  await expect(page.getByText("Asr begins when shadows have grown past their length at midday.")).toBeVisible();
+  await expect(page.getByTestId("asr-earlier")).toContainText("A shadow as long as its object. Most scholars use this method.");
+  await expect(page.getByTestId("asr-later")).toContainText("A shadow twice its object's length. Some Hanafi scholars use this method.");
+  await expect(asr.getByText("Default")).toHaveCount(1);
+  await expect(page.getByTestId("asr-earlier")).toContainText("Default");
 });
 
 test("completing setup leaves the setup screen", async ({ page }) => {

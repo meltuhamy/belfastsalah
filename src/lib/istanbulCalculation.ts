@@ -17,9 +17,9 @@ const ISTANBUL = new Coordinates(41.014, 28.972);
 
 const diyanet = CalculationMethod.Diyanet();
 
-// Diyanet publishes one Asr, the first (a shadow as long as the object), so
-// the second asr column is empty and Istanbul has no asr switch
-// (supportsHanafiAsr).
+// Diyanet publishes one Asr, the earlier (a shadow as long as the object), so
+// the second asr column is empty; the later is worked out from it
+// (createPrayerTimes, MEL-429).
 export function calculateIstanbulYear(year: number): Array<PrayerDataRow> {
   return calculateYear(year, date => {
     const times = new PrayerTimes(ISTANBUL, date, diyanet);

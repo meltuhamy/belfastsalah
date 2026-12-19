@@ -201,7 +201,7 @@ describe("buildReminderPayload", () => {
 
   it("Should keep going for a location with only one year of data", async () => {
     const payload = (await buildReminderPayload(
-      london({ location: PrayerLocation.Belfast, asrMethod: AsrMethod.Shafi }),
+      london({ location: PrayerLocation.Belfast, asrMethod: AsrMethod.Earlier }),
       MORNING
     ))!;
     expect(payload.reminders.length).toBeGreaterThan(10_000);

@@ -10,7 +10,7 @@ import {
   istanbul,
   largestChange,
   london,
-  londonHanafi,
+  londonLater,
   readability,
   year,
 } from "./sky.testSupport";
@@ -31,8 +31,8 @@ describe("skyPoints", () => {
   // Isha + 90 are the ones that could overtake a neighbour, in the short
   // nights of June, so every day of every timetable is checked.
   it.each([
-    ["London (Shafi)", london, LONDON_YEARS],
-    ["London (Hanafi)", londonHanafi, LONDON_YEARS],
+    ["London (Earlier)", london, LONDON_YEARS],
+    ["London (Later)", londonLater, LONDON_YEARS],
     ["Belfast", belfast, getAvailableYears(PrayerLocation.Belfast)],
     // Istanbul has no files: every year is calculated.
     ["Istanbul", istanbul, [2026, 2027]],

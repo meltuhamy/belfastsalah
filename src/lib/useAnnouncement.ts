@@ -40,6 +40,7 @@ export function useAnnouncement(): {
   const today = getZonedDateParts(state.tick, zone);
   const todayKey = `${today.year}-${today.month}-${today.day}`;
   const asr = settings?.asrMethod;
+  const method = settings?.method ?? "official";
   const calendar = settings == null ? null : hijriCalendarFor(settings);
   const adjustment = settings?.hijriAdjustment ?? 0;
   const overridesKey = settings == null ? "" : JSON.stringify(overridesFor(settings));
@@ -58,7 +59,7 @@ export function useAnnouncement(): {
       adjustment,
       overridesFor(settings)
     ).filter((day) => Math.abs(dayNumber(day) - dayNumber(today)) <= 4);
-    const times = createPrayerTimes(location, asr);
+    const times = createPrayerTimes(location, asr, method);
     void (async () => {
       const map = new Map<string, Date>();
       for (const day of wanted) {
@@ -79,7 +80,7 @@ export function useAnnouncement(): {
     // The day, the place and the answers. Not the once-a-second tick: the
     // Maghrib times of these days do not change during one.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [location, asr, calendar, adjustment, todayKey, overridesKey, zone]);
+  }, [location, asr, method, calendar, adjustment, todayKey, overridesKey, zone]);
 
   const card =
     settings == null || location == null || calendar == null

@@ -1475,25 +1475,76 @@ location with no files.
   as for Belfast. Turkey is Hanafi; settings deliberately says nothing about
   madhab rather than label Diyanet's Asr "Shafi'i".
 
-### The vendored adhan-js: `adhanfork`
+### Authority places: "Nearest to me"
+
+Besides the three timetables, a location can be a place with its own local
+authority's times: `<authority>:<key>`, such as `saudi:74` (Jeddah) or
+`diyanet:9560` (Izmir). They come from `prayer-places`, vendored as
+`vendor/prayer-places-<version>.tgz` next to adhanfork and released with it,
+at the same version, by the same repo (`packages/prayer-places` in
+`meltuhamy/adhanfork`; MEL-429). Its peer dependency names that exact
+adhanfork, so update the two together. It has 2,368 places of 18
+authorities: Turkey's Diyanet districts, Saudi Arabia's Umm al-Qura calendar,
+Egypt, Morocco, Algeria, Tunisia, Indonesia, Pakistan (Banuri), Iran, the
+Gulf states, Jordan and Palestine, Kazakhstan, the Maldives, Brunei, and
+Albania with Kosovo. It also has 465 UK cities (`uk:<GeoNames id>`), which
+have no authority: each is calculated with the Moonsighting Committee's
+method, shown as "Calculated" rather than "Official" (`isMethodOnly`).
+London's and Belfast's timetables cover their cities: inside the M25
+(prayer-places' `insideM25`, the area London Salah Times says its timetable is
+for) and within 10 km of Belfast's point, "Nearest to me" is the timetable
+even where a calculated town is nearer (`nearbyPlace.ts`).
+
+- **Chosen by "Nearest to me"** in the location picker (`nearbyPlace.ts`):
+  the coarse location only, read when asked, and the nearest place within
+  100 km. Farther than that, the picker says how far the nearest is and keeps
+  what was chosen. The chosen place is listed in the picker while it is
+  chosen.
+- **Times are instants, not rows.** `AuthorityPrayerTimes` asks the library
+  for the day in the place's own zone; there are no `src/prayer_data` files
+  and no `PrayerDataRow`s, because east of UTC+5 Fajr falls on the UTC day
+  before and a row of UTC clock strings cannot say so.
+- **Exact where checked.** Each authority's method is in the library, and
+  each year's corrections are in its pack, so the times are its printed table
+  to the minute on the days the tables were read for (the library's
+  `tools/verify.ts`); other days are the method alone. Egypt has no
+  corrections: its survey authority does not allow its tables to be copied.
+- **One Asr** everywhere but London, so `supportsHanafiAsr` is false.
+- **Turkey's districts behave like Istanbul** (`isTurkish`): Diyanet's Hijri
+  calendar by default, and calculated month starts, no questions.
+- `PrayerLocation` is the three timetable names plus `` `${string}:${string}` ``.
+  Use `locationName`, `locationTimeZone` and `skyPlaceFor`, never a table
+  indexed by location. `isKnownLocation` checks a stored or linked one;
+  settings drop a place the installed library does not know.
+- Links can name one: `?location=saudi:74`.
+
+### The vendored adhan-js: `adhanfork`, and `prayer-places`
 
 The calculation library is `adhanfork`, not the npm `adhan` package. It is
 `vendor/adhanfork-<version>-fork.<n>.tgz`, built by the private repo
-`meltuhamy/adhanfork` (renamed from `adhan-london`): upstream adhan-js
+`meltuhamy/adhanfork` (renamed from `adhan-london`), a Turborepo workspace
+whose `packages/adhanfork` is upstream adhan-js
 `develop` plus the London Unified method (`SolarModel.Noon`, per-day
 `fajrInterval`/`ishaInterval`, `methodDailyAdjustments`,
 `CalculationMethod.LondonUnified()`), Diyanet's method for Istanbul
-(`solarPositionHour`, `SolarEphemeris`, `CalculationMethod.Diyanet()`), and
-that repo's own build plumbing.
+(`solarPositionHour`, `SolarEphemeris`, `CalculationMethod.Diyanet()`), the
+settings other authorities' programs need (`authority-methods`: the iterated
+and first-guess sun models, rounding down and per prayer, and others, all off
+by default; prayer-places uses them), and that repo's own build plumbing.
 
-- **Never edit or rebuild the tarball here.** Builds come only from that
+The same repo's `packages/prayer-places` is released with it as
+`vendor/prayer-places-<same version>.tgz` (see "Authority places" above).
+Everything below holds for both files.
+
+- **Never edit or rebuild the tarballs here.** Builds come only from that
   repo's Sync workflow (`london-sync.yml`), which rebases onto upstream, runs
-  the tests (including exact published-times fixtures for London and
-  Istanbul) and releases the tarball there. The lockfile's `integrity` is the
+  both packages' tests (including exact published-times fixtures for London
+  and Istanbul, and prayer-places' checks) and releases both tarballs there. The lockfile's `integrity` is the
   release's sha512, so `npm ci` refuses anything else.
 - **Dependabot does not see it** - `file:` dependencies are skipped. Updates
   are done by hand, now and then, as below.
-- There is only ever one tarball in `vendor/`; history keeps the old ones.
+- There is only ever one tarball of each in `vendor/`; history keeps the old
+  ones.
 - If upstream adhan-js ever ships both methods, go back to the npm package
   and archive `adhanfork`.
 
@@ -1502,27 +1553,32 @@ GitHub as meltuhamy - from a cloud session, attach the user's Mac, which has
 `gh` and a clone at `~/dev/adhan-london` (`LONDON.md` there explains it):
 
 1. `gh workflow run london-sync.yml -R meltuhamy/adhanfork`, then
-   `gh run watch` it. It does nothing if upstream `develop` has not moved
-   (`-f force=true` rebuilds anyway). If it fails it opens an issue there
+   `gh run watch` it. It does nothing if upstream `develop` has not moved and
+   the last release is the branch's head (`-f force=true` rebuilds anyway). If it fails it opens an issue there
    and releases nothing; a rebase conflict is resolved by hand in the clone,
    `london-unified` pushed, and the workflow run again.
 2. `gh release download v<version> -R meltuhamy/adhanfork` for the new
-   `adhanfork-<version>.tgz`, and get it into this checkout. A cloud session
-   cannot download it, but `npm pack` is reproducible: building the same
-   commit (`npm ci --ignore-scripts`, `npm run build`, `npm version
-   --no-git-tag-version <version>`, `npm pack`) gives the same bytes, so a
-   tarball made elsewhere is fine once its sha512 matches the release's
-   (`openssl dgst -sha512 -binary <file> | base64`).
-3. Here: `git rm vendor/adhanfork-*.tgz`, put the new file in `vendor/`, then
-   `npm install --ignore-scripts ./vendor/adhanfork-<version>.tgz`, and check
-   the lockfile's `integrity` for `node_modules/adhanfork` is that sha512.
+   `adhanfork-<version>.tgz` and `prayer-places-<version>.tgz`, and get them
+   into this checkout. A cloud session cannot download them, but `npm pack`
+   is reproducible: building the same commit (`npm ci --ignore-scripts`,
+   `npx turbo run build`, `npm version --no-git-tag-version --workspaces
+   <version>`, `npm pkg set --workspace prayer-places
+   peerDependencies.adhanfork=<version>`, `npm pack --workspaces`) gives the
+   same bytes, so tarballs made elsewhere are fine once their sha512s match
+   the release's (`openssl dgst -sha512 -binary <file> | base64`).
+3. Here: `git rm vendor/adhanfork-*.tgz vendor/prayer-places-*.tgz`, put the
+   new files in `vendor/`, point `package.json` at them, `npm install
+   --ignore-scripts`, and check the lockfile's `integrity` for
+   `node_modules/adhanfork` and `node_modules/prayer-places` are those
+   sha512s.
 4. `node scripts/timetables/compare-london.mjs` must say 0 for every time,
    then `npm run test:zones` and the e2e suite. `londonCalculation.test.ts`
    and `istanbulCalculation.test.ts` are the checks that matter: they fail on
    any London day from 2027 to 2076, or any Istanbul time of Diyanet's
    tables, that moves.
 5. Commit, push, and hand back the APK as usual. It is an app change for
-   releases: `vendor/` and the lockfile's `adhanfork` entry both count.
+   releases: `vendor/` and the lockfile's `adhanfork` and `prayer-places`
+   entries all count.
 
 The London files that remain are generated, so regenerate rather than
 editing them by hand:

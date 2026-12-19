@@ -17,7 +17,7 @@ import {
 // (textScale.ts), so what is checked here is the layout they get.
 
 // 15 January 2026, a winter afternoon: Asr is next. Times from
-// src/prayer_data/london-2026.json, row 1/15 (Shafi'i Asr).
+// src/prayer_data/london-2026.json, row 1/15 (Earlier'i Asr).
 const AFTERNOON = "2026-01-15T14:00:00Z";
 const TIMES = {
   Fajr: "06:20",
@@ -319,6 +319,41 @@ test.describe("at twice the text size", () => {
         })
       );
     expect(Math.max(...lines)).toBeLessThan(2);
+  });
+
+  test("keeps the month's place chips on one line, whole, scrolling sideways", async ({
+    page,
+  }) => {
+    // Four places (MEL-429): more than fit across at this size.
+    await page.evaluate(() => {
+      const key = "CapacitorStorage.settings";
+      const settings = JSON.parse(localStorage.getItem(key)!);
+      settings.places = ["istanbul", "saudi:74", "kazakhstan:72"].map((location) => ({ location, asrMethod: "earlier" }));
+      localStorage.setItem(key, JSON.stringify(settings));
+    });
+    await page.reload();
+    await expect(page.locator(PRAYER_STRIP)).toBeVisible();
+    await openMonth(page);
+    const chips = page.locator(".MonthPlaceChips__chip, .MonthPlaceChips__add");
+    await expect(chips).toHaveCount(5);
+    const boxes = await chips.evaluateAll((els) =>
+      els.map((el) => {
+        const { left, right, top, height } = el.getBoundingClientRect();
+        // The label's own line boxes: two would be a name broken in half.
+        const text = Array.from(el.childNodes).find((node) => node.nodeType === Node.TEXT_NODE);
+        const range = document.createRange();
+        if (text) range.selectNodeContents(text);
+        return { left, right, top, height, wraps: text != null && range.getClientRects().length > 1 };
+      })
+    );
+    // One row, in order, none overlapping, none with its text wrapped.
+    expect(new Set(boxes.map((box) => Math.round(box.top))).size).toBe(1);
+    for (let i = 1; i < boxes.length; i++) expect(boxes[i].left).toBeGreaterThanOrEqual(boxes[i - 1].right);
+    expect(boxes.some((box) => box.wraps)).toBe(false);
+    // Text stops at 16px, so chips stop at 32px.
+    expect(Math.round(boxes[0].height)).toBe(32);
+    const row = page.getByTestId("month-places");
+    expect(await row.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
   });
 
   test("keeps the month table's header row under the month controls", async ({

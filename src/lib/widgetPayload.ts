@@ -22,7 +22,7 @@ import {
   PrayerTimes,
   prayerToString,
 } from "./PrayerTimes";
-import { locationNames, locationTimeZones } from "./PrayerTimeData";
+import { locationName, locationTimeZone } from "./PrayerTimeData";
 import { AppSettings } from "./settings";
 import {
   HijriCalendar,
@@ -53,7 +53,7 @@ import {
 import { formatClockTime, uses24Hour } from "./timeFormat";
 import { stripCells, stripOffset } from "./prayerStrip";
 import { SkyColours, skyColourTable, skyPoints } from "./sky";
-import { SKY_PLACES } from "./realSky";
+import { skyPlaceFor } from "./realSky";
 
 /** Bump when the shape changes, so an old widget ignores a payload it cannot read. */
 export const WIDGET_PAYLOAD_VERSION = 7;
@@ -150,7 +150,7 @@ export type WidgetPayload = {
   skyStyle: WidgetSkyStyle;
   /**
    * The timetable's reference point, where Sea's sky is seen from
-   * (SKY_PLACES). Null in a payload written before there was a Sea sky.
+   * (skyPlaceFor). Null in a payload written before there was a Sea sky.
    */
   place: { lat: number; lon: number } | null;
   /**
@@ -214,7 +214,7 @@ function prayerTimesFor(settings: AppSettings): PrayerTimes | null {
   if (settings.location === null) {
     return null;
   }
-  return createPrayerTimes(settings.location, settings.asrMethod);
+  return createPrayerTimes(settings.location, settings.asrMethod, settings.method);
 }
 
 /**
@@ -410,7 +410,7 @@ export async function buildWidgetPayload(
 
   const displayZone = resolveDisplayTimeZone(settings);
   const twentyFourHour = uses24Hour(settings.timeFormat, deviceUses24Hour);
-  const timetableZone = locationTimeZones[settings.location];
+  const timetableZone = locationTimeZone(settings.location);
   const todayParts = getZonedDateParts(now, timetableZone);
   const horizonEnd = now.getTime() + horizonDays * 24 * 60 * 60 * 1000;
   const datesContext: DatesContext = {
@@ -517,9 +517,9 @@ export async function buildWidgetPayload(
   return attachPreview({
     version: WIDGET_PAYLOAD_VERSION,
     generatedAt: now.getTime(),
-    locationLabel: locationNames[settings.location],
+    locationLabel: locationName(settings.location),
     skyStyle: settings.theme === "skyV2" ? "sea" : "sky",
-    place: SKY_PLACES[settings.location],
+    place: skyPlaceFor(settings.location),
     hijriDates: settings.hijriDates,
     days,
     upcoming,
@@ -541,7 +541,7 @@ async function widgetNotices(
   horizonEnd: number
 ): Promise<Array<WidgetNotice>> {
   if (!supportsHijri() || settings.location == null) return [];
-  const zone = locationTimeZones[settings.location];
+  const zone = locationTimeZone(settings.location);
   const calendar = hijriCalendarFor(settings);
   const overrides = overridesFor(settings);
   const days = announcementDays(

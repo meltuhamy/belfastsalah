@@ -68,6 +68,8 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Your location finds the nearest place with its own prayer times. It is only read when you choose Nearest to me, and never leaves your phone.</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

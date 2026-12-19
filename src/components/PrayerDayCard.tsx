@@ -1,5 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { IonCard, IonCardContent, IonSkeletonText } from "@ionic/react";
+import { IonCard, IonCardContent, IonIcon, IonSkeletonText } from "@ionic/react";
+import { navigate } from "ionicons/icons";
 import {
   Prayer,
   PrayerDayTimes,
@@ -25,7 +26,8 @@ import {
 } from "../lib/hijri";
 import { useUses24Hour } from "../lib/useTimeFormat";
 import { showsForeignZone } from "../lib/displayZone";
-import { locationNames, timetableZoneFor } from "../lib/PrayerTimeData";
+import { timetableZoneFor } from "../lib/PrayerTimeData";
+import { homeName, homeOf } from "../lib/places";
 import { usePrayerStrip } from "../lib/usePrayerStrip";
 import {
   stripCells,
@@ -39,7 +41,7 @@ import AdhanIcon from "./AdhanIcon";
 import { ADHAN_WINDOW_MS, prayerNow, upcomingPrayer } from "../lib/adhanMoment";
 import LensFlare from "./LensFlare";
 import RealSky from "./RealSky";
-import { SKY_PLACES } from "../lib/realSky";
+import { skyPlaceFor } from "../lib/realSky";
 import { cardReady } from "../lib/firstPaint";
 import { useSkyTimes } from "../lib/useSkyTimes";
 import { RAY_LAYERS, rayStrength } from "../lib/sunRays";
@@ -365,8 +367,24 @@ const PrayerDayCard: React.FC<Props> = ({
     lastPassed,
     offset
   );
-  const locationName =
-    settings?.location != null ? locationNames[settings.location] : null;
+  const placeName = settings != null ? homeName(settings) : null;
+  // Home following the phone: an arrow before the name says so (MEL-429).
+  const following = settings != null && homeOf(settings) === "current";
+  // `probe`: the hidden copy measured for width, without the test ids.
+  const placeLine = (probe: boolean) =>
+    placeName !== null && (
+      <p className="PrayerDayCard__place" data-testid={probe ? undefined : "day-place"}>
+        {following && (
+          <IonIcon
+            icon={navigate}
+            className="PrayerDayCard__place-icon"
+            aria-label={probe ? undefined : "Current location"}
+            data-testid={probe ? undefined : "day-place-following"}
+          />
+        )}
+        {placeName}
+      </p>
+    );
 
   // Which calendars the dates are (MEL-391): the Gregorian alone, the
   // Gregorian with the Hijri under it, or the Hijri with the Gregorian under
@@ -418,11 +436,11 @@ const PrayerDayCard: React.FC<Props> = ({
   const metaContent = (
     <>
       {/* One line each: the city, then the main date, then the other. */}
-      {locationName !== null && <p>{locationName}</p>}
+      {placeLine(false)}
       <p data-testid="day-date">{mainDate}</p>
       {otherDate != null && <p data-testid="day-date-other">{otherDate}</p>}
-      {showsOtherZone && locationName !== null && (
-        <p data-testid="display-zone-caption">Showing {locationName} time</p>
+      {showsOtherZone && placeName !== null && (
+        <p data-testid="display-zone-caption">Showing {placeName} time</p>
       )}
     </>
   );
@@ -430,7 +448,8 @@ const PrayerDayCard: React.FC<Props> = ({
   // Not the date: the probe is as wide as any date gets, so the layout is
   // the same every day.
   const metaOutside = useMeasured(topRef, (top) => !metaFitsBeside(top), [
-    locationName,
+    placeName,
+    following,
     showsOtherZone,
     dates,
     showsHijri,
@@ -548,7 +567,7 @@ const PrayerDayCard: React.FC<Props> = ({
           settings?.location != null && (
           <RealSky
             times={skyTimes}
-            place={SKY_PLACES[settings.location]}
+            place={skyPlaceFor(settings.location)}
             now={now}
             clock={clock}
             racing={racing}
@@ -647,7 +666,7 @@ const PrayerDayCard: React.FC<Props> = ({
                 <div className="PrayerDayCard__fit-row">
                   <p className="PrayerDayCard__remaining">23h 59m</p>
                   <div className="PrayerDayCard__meta">
-                    {locationName !== null && <p>{locationName}</p>}
+                    {placeLine(true)}
                     <p className="PrayerDayCard__fit-date">
                       <span className="PrayerDayCard__fit-weekday">Wed</span>
                       {" 28 "}
@@ -666,8 +685,8 @@ const PrayerDayCard: React.FC<Props> = ({
                         {" 1448"}
                       </p>
                     )}
-                    {showsOtherZone && locationName !== null && (
-                      <p>Showing {locationName} time</p>
+                    {showsOtherZone && placeName !== null && (
+                      <p>Showing {placeName} time</p>
                     )}
                     <p className="PrayerDayCard__fit-words">
                       <span className="PrayerDayCard__fit-weekdays">

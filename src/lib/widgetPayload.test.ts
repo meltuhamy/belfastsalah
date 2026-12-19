@@ -129,7 +129,7 @@ describe("buildWidgetPayload", () => {
 
   it("Should follow the Asr method", async () => {
     const payload = (await buildWidgetPayload(
-      settingsWith({ asrMethod: AsrMethod.Hanafi }),
+      settingsWith({ asrMethod: AsrMethod.Later }),
       MORNING
     ))!;
     expect(payload.days[0].prayers[3]).toEqual({ name: "Asr", time: "15:26" });

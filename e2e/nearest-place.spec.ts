@@ -1,0 +1,180 @@
+import { test, expect } from "@playwright/test";
+import { type Page } from "@playwright/test";
+import {
+  LOCATION_ROW,
+  completeSetup,
+  goHome,
+  openPlaces,
+  openSettings,
+  pinDate,
+  todayTimes,
+} from "./support/app";
+
+// Current location (MEL-429) finds the nearest place with its own times - a
+// timetable, or an authority's place (prayer-places) - from the browser's
+// location, and shows those times. Jeddah's are the Umm al-Qura calendar's published table for 1 March
+// 2026, in Ramadan, so Isha is two hours after Maghrib.
+
+const NOON_IN_JEDDAH = "2026-03-01T09:00:00Z";
+
+const JEDDAH = {
+  Fajr: "05:28",
+  Shuruq: "06:44",
+  Duhr: "12:36",
+  Asr: "15:58",
+  Maghrib: "18:28",
+  Isha: "20:28",
+};
+
+/** From Settings, makes home Current location on the Places screen. */
+async function useCurrentLocation(page: Page) {
+  await openPlaces(page);
+  await page.getByTestId("place-row-current").click();
+}
+
+/** From Places, back to Settings. */
+async function backToSettings(page: Page) {
+  await page.locator(".PlacesPage ion-button[router-link='/settings']").click();
+  await expect(page.locator(LOCATION_ROW)).toBeVisible();
+}
+
+const homeName = (page: Page) => page.getByTestId("home-name");
+
+test.beforeEach(async ({ page }) => {
+  await pinDate(page, NOON_IN_JEDDAH);
+});
+
+test.describe("in Jeddah", () => {
+  test.use({
+    geolocation: { latitude: 21.54, longitude: 39.17 },
+    permissions: ["geolocation"],
+    timezoneId: "Asia/Riyadh",
+  });
+
+  test("chooses Jeddah and shows the Umm al-Qura calendar's times", async ({ page }) => {
+    await completeSetup(page);
+    await openSettings(page);
+    await useCurrentLocation(page);
+    await expect(page.getByTestId("place-row-current")).toContainText(
+      "Current location · JeddahUmm al-Qura calendar (Saudi Arabia)Official"
+    );
+    await backToSettings(page);
+    await expect(homeName(page)).toHaveText("Current location · Jeddah");
+
+    await goHome(page);
+    await expect.poll(() => todayTimes(page)).toEqual(JEDDAH);
+  });
+
+  test("keeps Jeddah after a reload", async ({ page }) => {
+    await completeSetup(page);
+    await openSettings(page);
+    await useCurrentLocation(page);
+    await expect(page.getByTestId("place-row-current")).toContainText("Jeddah");
+    await backToSettings(page);
+    await goHome(page);
+    await expect.poll(() => todayTimes(page)).toEqual(JEDDAH);
+
+    // Settings are written through a 500ms debounce: reload once Jeddah is stored.
+    await expect
+      .poll(() =>
+        page.evaluate(() => JSON.parse(localStorage.getItem("CapacitorStorage.settings") ?? "{}").location)
+      )
+      .toBe("saudi:74");
+    await page.reload();
+    await expect.poll(() => todayTimes(page)).toEqual(JEDDAH);
+  });
+});
+
+test.describe("in London", () => {
+  test.use({ geolocation: { latitude: 51.52, longitude: -0.1 }, permissions: ["geolocation"] });
+
+  test("finds London's timetable, which is no authority's place", async ({ page }) => {
+    await completeSetup(page);
+    await openSettings(page);
+    await useCurrentLocation(page);
+    await backToSettings(page);
+    await expect(homeName(page)).toHaveText("Current location · London");
+  });
+});
+
+test.describe("in Reykjavik", () => {
+  test.use({ geolocation: { latitude: 64.15, longitude: -21.94 }, permissions: ["geolocation"] });
+
+  test("says how far the nearest supported place is, and keeps London", async ({ page }) => {
+    await completeSetup(page);
+    await openSettings(page);
+    await useCurrentLocation(page);
+
+    const alert = page.locator("ion-alert");
+    await expect(alert).toContainText("No supported place nearby");
+    await expect(alert).toContainText(/km away/);
+    await alert.getByRole("button", { name: "OK" }).click();
+    await backToSettings(page);
+    await expect(homeName(page)).toHaveText("London, England");
+  });
+});
+
+test.describe("with location turned off", () => {
+  test.use({ permissions: [] });
+
+  test("says so, and keeps the place chosen", async ({ page }) => {
+    await completeSetup(page);
+    await openSettings(page);
+    await useCurrentLocation(page);
+
+    const alert = page.locator("ion-alert");
+    await expect(alert).toContainText("Location is off");
+    await alert.getByRole("button", { name: "OK" }).click();
+    await backToSettings(page);
+    await expect(homeName(page)).toHaveText("London, England");
+  });
+});
+
+test.describe("pretending, from the debug menu's Places screen", () => {
+  // The phone is in Reykjavik, with no place near; the debug menu says Almaty.
+  test.use({ geolocation: { latitude: 64.15, longitude: -21.94 }, permissions: ["geolocation"] });
+
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem("CapacitorStorage.debugMode", "on");
+    });
+  });
+
+  test("Current location finds the pretend location's place, until the real one is back", async ({ page }) => {
+    await completeSetup(page);
+    await openSettings(page);
+    await page.getByTestId("debug-places-row").click();
+    await page.getByTestId("fake-location-almaty").click();
+    await expect(page.getByTestId("fake-location-state")).toContainText("uses Almaty");
+    await expect(page.getByTestId("fake-location-state")).toContainText("Finds Almaty (KZ)");
+
+    await page.goBack();
+    await expect(page.getByTestId("debug-places-row")).toContainText("Pretending to be at Almaty");
+    await useCurrentLocation(page);
+    await expect(page.getByTestId("place-row-current")).toContainText("Spiritual Administration of Muslims of Kazakhstan");
+    await backToSettings(page);
+    await expect(homeName(page)).toHaveText("Current location · Almaty");
+
+    // Back to the real location: Reykjavik, which has no place nearby.
+    await page.getByTestId("debug-places-row").click();
+    await page.getByTestId("fake-location-clear").click();
+    await expect(page.getByTestId("fake-location-state")).toContainText("uses the phone's location");
+    await page.goBack();
+    // Tapping Current location while it is chosen looks nothing up, so
+    // choose another place first.
+    await openPlaces(page);
+    await page.getByTestId("place-row-london").getByRole("radio").click();
+    await page.getByTestId("place-row-current").getByRole("radio").click();
+    await expect(page.locator("ion-alert")).toContainText("No supported place nearby");
+  });
+
+  test("chooses any place from the search", async ({ page }) => {
+    await completeSetup(page);
+    await openSettings(page);
+    await page.getByTestId("debug-places-row").click();
+    await page.getByTestId("debug-places-search").locator("input").fill("jeddah");
+    await page.getByTestId("debug-place-saudi:74").click();
+    await page.goBack();
+    await expect(homeName(page)).toHaveText("Jeddah, Makkah");
+  });
+});

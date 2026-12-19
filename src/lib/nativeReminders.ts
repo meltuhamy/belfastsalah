@@ -51,6 +51,7 @@ type ReminderSettings = Pick<
   | "reminders"
   | "location"
   | "asrMethod"
+  | "method"
   | "showTimesInDeviceZone"
   | "timeFormat"
 >;

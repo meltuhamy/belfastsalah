@@ -69,7 +69,7 @@ function useSkyDay(
       return;
     }
     let cancelled = false;
-    createPrayerTimes(PrayerLocation.London, AsrMethod.Shafi)
+    createPrayerTimes(PrayerLocation.London, AsrMethod.Earlier)
       .getDay(nowRef.current)
       .then((day) => {
         if (!cancelled) setStandIn(day);

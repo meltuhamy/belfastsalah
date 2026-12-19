@@ -1,0 +1,93 @@
+// The places with their own authority's times (prayer-places): finding the
+// nearest one, and the times the app shows for it.
+import { describe, expect, it } from "vitest";
+import { createPrayerTimes, AsrMethod, Prayer } from "./PrayerTimes";
+import { isKnownLocation, isTurkish, locationName, locationTimeZone, timetableZoneFor } from "./PrayerTimeData";
+import { nearestPlaceTo } from "./nearbyPlace";
+import { migrateSettings } from "./settings";
+import { defaultHijriCalendar } from "./hijri";
+import { announcementPolicy } from "./announcements";
+import { skyPlaceFor } from "./realSky";
+import { printedAsr } from "./PrayerTimes";
+import { authoritySourceNote } from "./authoritySource";
+import { officialBadge } from "./placeLabels";
+
+const utc = (d: Date) => d.toISOString().slice(11, 16);
+
+describe("the nearest place", () => {
+  it("is Jeddah's own place for a point in Jeddah", () => {
+    const result = nearestPlaceTo(21.54, 39.17);
+    expect(result.kind).toBe("found");
+    expect(result.kind === "found" && result.place.id).toBe("saudi:74");
+  });
+
+  it("is London's own timetable in London", () => {
+    const result = nearestPlaceTo(51.5073, -0.12755);
+    expect(result.kind === "found" && result.place.id).toBe("london");
+  });
+
+  it("is a UK city's own place, calculated, and still London's timetable near London", () => {
+    const leeds = nearestPlaceTo(53.8, -1.55);
+    expect(leeds.kind === "found" && leeds.place.id).toBe("uk:2644688");
+    expect(locationName("uk:2644688")).toBe("Leeds");
+    expect(authoritySourceNote("uk:2644688")).toBe("Times calculated for Leeds with the Moonsighting Committee method.");
+    expect(officialBadge("uk:2644688")).toBe("Calculated");
+    expect(officialBadge("saudi:74")).toBe("Official");
+    const croydon = nearestPlaceTo(51.3762, -0.0982);
+    expect(croydon.kind === "found" && croydon.place.id).toBe("london");
+  });
+
+  it("is none in Reykjavik, with how far the nearest is", () => {
+    const result = nearestPlaceTo(64.15, -21.94);
+    expect(result.kind).toBe("none");
+    expect(result.kind === "none" && result.distanceKm).toBeGreaterThan(100);
+  });
+});
+
+describe("an authority's place", () => {
+  it("is a location the app knows, named and zoned as its authority has it", () => {
+    expect(isKnownLocation("saudi:74")).toBe(true);
+    expect(isKnownLocation("saudi:999999")).toBe(false);
+    expect(locationName("saudi:74")).toBe("Jeddah");
+    expect(locationTimeZone("saudi:74")).toBe("Asia/Riyadh");
+    expect(timetableZoneFor("indonesia:195")).toBe("Asia/Jakarta");
+    expect(skyPlaceFor("saudi:1001")).toEqual({ lat: 24.67, lon: 46.69 });
+    // One printed Asr, the earlier; the later is worked out from it (MEL-429).
+    expect(printedAsr("saudi:1001")).toBe(AsrMethod.Earlier);
+    expect(authoritySourceNote("saudi:74")).toBe("Times as the Umm al-Qura calendar (Saudi Arabia) gives them for Jeddah.");
+    expect(authoritySourceNote("london")).toBeNull();
+  });
+
+  it("shows Riyadh's published times, Isha two hours after Maghrib in Ramadan", async () => {
+    const day = await createPrayerTimes("saudi:1001", AsrMethod.Earlier).getDay(new Date("2026-03-01T12:00:00Z"));
+    expect(day.map(t => utc(t.time))).toEqual(["01:58", "03:16", "09:06", "12:27", "14:56", "16:56"]);
+    expect(day.map(t => t.prayer)).toEqual([Prayer.Fajr, Prayer.Shuruq, Prayer.Duhr, Prayer.Asr, Prayer.Maghrib, Prayer.Isha]);
+  });
+
+  it("reads the day in the place's own zone: Jakarta's Fajr is on the UTC day before", async () => {
+    const jakarta = createPrayerTimes("indonesia:195", AsrMethod.Earlier);
+    // 03:00 in Jakarta on 2 December is 20:00 UTC on the 1st.
+    const day = await jakarta.getDay(new Date("2026-12-01T20:00:00Z"));
+    expect(day[Prayer.Fajr].time.toISOString().slice(0, 10)).toBe("2026-12-01");
+    expect(day[Prayer.Duhr].time.toISOString().slice(0, 10)).toBe("2026-12-02");
+    const next = await jakarta.getNext(new Date("2026-12-01T20:00:00Z"));
+    expect(next.prayer).toBe(Prayer.Fajr);
+    expect(next.time.getTime()).toBeGreaterThan(Date.parse("2026-12-01T20:00:00Z"));
+  });
+
+  it("is Turkish for Diyanet's districts, as Istanbul is", () => {
+    expect(isTurkish("diyanet:9560")).toBe(true);
+    expect(isTurkish("istanbul")).toBe(true);
+    expect(isTurkish("saudi:74")).toBe(false);
+    expect(defaultHijriCalendar("diyanet:9560")).toBe("diyanet");
+    expect(defaultHijriCalendar("saudi:74")).toBe("umalqura");
+    expect(announcementPolicy("diyanet:9560")).toBe("calculated");
+    expect(announcementPolicy("saudi:74")).toBe("sighting");
+  });
+
+  it("is kept in settings, and a place this version does not know is dropped", () => {
+    expect(migrateSettings({ location: "saudi:74" }).location).toBe("saudi:74");
+    expect(migrateSettings({ location: "nowhere:1" }).location).toBeNull();
+    expect(migrateSettings({ location: "istanbul" }).location).toBe("istanbul");
+  });
+});

@@ -17,7 +17,7 @@ import { prayerNow, upcomingPrayer } from "./adhanMoment";
 
 // 15 and 16 February 2026 in London, all GMT, out of
 // src/prayer_data/london-2026.json.
-const london = createPrayerTimes(PrayerLocation.London, AsrMethod.Shafi);
+const london = createPrayerTimes(PrayerLocation.London, AsrMethod.Earlier);
 
 let feb15: PrayerDayTimes;
 let feb16: PrayerDayTimes;

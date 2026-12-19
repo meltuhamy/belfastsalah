@@ -161,7 +161,7 @@ Smoke proof:
 node .cursor/skills/verify-london-prayer-times/drive.mjs today
 ```
 
-Empty storage, **Set up**, **Done**, read the six times, compare them to today's row in `src/prayer_data/london-<year>.json`, or from 2027 on in what `calculateLondonYear` gives for the year (Shafi asr, the first asr column, each UTC instant formatted in `Europe/London`), read `CapacitorStorage.settings`, reload, and read the strip again. It does not call React setters and it does not freeze the clock. Between Isha and London midnight the strip and the date on the card are tomorrow's, and the **Tomorrow** badge is up, so that is the row and the date the drive expects then (`stripDay` in `timetable.mjs`). Exit 0 only when the strip matches the timetable and the reload still shows home.
+Empty storage, **Set up**, **Done**, read the six times, compare them to today's row in `src/prayer_data/london-<year>.json`, or from 2027 on in what `calculateLondonYear` gives for the year (Earlier asr, the first asr column, each UTC instant formatted in `Europe/London`), read `CapacitorStorage.settings`, reload, and read the strip again. It does not call React setters and it does not freeze the clock. Between Isha and London midnight the strip and the date on the card are tomorrow's, and the **Tomorrow** badge is up, so that is the row and the date the drive expects then (`stripDay` in `timetable.mjs`). Exit 0 only when the strip matches the timetable and the reload still shows home.
 
 `npm run test:e2e` is the web regression suite. It pins the clock with `page.clock.setFixedTime` before `goto`, uses port 5173, and writes an HTML report, not this skill's evidence directory. Use it for the suite. Use `drive.mjs` for proof against the server you launched. The feature files name the spec that covers each journey.
 
@@ -169,7 +169,7 @@ Empty storage, **Set up**, **Done**, read the six times, compare them to today's
 
 Playwright cannot attach to the Capacitor WKWebView, so the native pass does not go through `drive.mjs`. The driver is [Maestro](https://maestro.dev) 2.12.0, which taps and asserts the words on screen (Done, Fajr, Keep London time, Notify 5 minutes before prayer). It is not an npm dependency. `launch` downloads the CLI and, when the machine has no JDK 21, a Temurin JDK 21 into `.cursor/skills/verify-london-prayer-times/.tools/`. That directory is gitignored. Maestro and the Android Gradle build share that JDK. Gradle 8.14 cannot run on JDK 25, which is what Android Studio's JBR is, so a newer studio runtime is not a substitute.
 
-The regression pass walks the feature map: setup, today's times against the timetable, the month table's last day row, setup still there after a relaunch, Hanafi asr and back, Belfast and back to London, the widget row, dark theme still dark after a relaunch, and the five-minute reminder still on after a relaunch.
+The regression pass walks the feature map: setup, today's times against the timetable, the month table's last day row, setup still there after a relaunch, Later asr and back, Belfast and back to London, the widget row, dark theme still dark after a relaunch, and the five-minute reminder still on after a relaunch.
 
 The expected times are worked out again before each step, for the same reason: after a location's Isha its strip shows tomorrow, London and Belfast pass Isha at different moments, and a pass is long enough to cross one. A step that is running at that exact moment can still fail; run the pass again.
 
@@ -206,7 +206,7 @@ Web, from `drive.mjs today`:
 
 Native, from `pass`. Screenshots are the simulator framebuffer (`simctl io screenshot`) or `adb exec-out screencap`, not a desktop browser.
 
-- `evidence/ios-setup.png`, `evidence/ios-today-home.png`, `evidence/ios-after-relaunch.png`, `evidence/ios-month.png`, `evidence/ios-settings.png`, `evidence/ios-hanafi.png`, `evidence/ios-belfast.png`, `evidence/ios-widgets.png`, `evidence/ios-theme-dark.png`, `evidence/ios-theme-light.png`, `evidence/ios-reminders.png`, `evidence/ios-reminders-persisted.png`
+- `evidence/ios-setup.png`, `evidence/ios-today-home.png`, `evidence/ios-after-relaunch.png`, `evidence/ios-month.png`, `evidence/ios-settings.png`, `evidence/ios-later.png`, `evidence/ios-belfast.png`, `evidence/ios-widgets.png`, `evidence/ios-theme-dark.png`, `evidence/ios-theme-light.png`, `evidence/ios-reminders.png`, `evidence/ios-reminders-persisted.png`
 - `evidence/ios-pass.json` — expected times, the device's zone, each step, and the `monthChange` and `widgetPlacement` entries
 - `evidence/ios-pass.mp4` — the pass, from `simctl io recordVideo`
 - `evidence/ios-xcodebuild.log` when a build was attempted

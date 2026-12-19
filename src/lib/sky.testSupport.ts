@@ -11,10 +11,10 @@ import { TEXT_COLOURS, contrastRatio, mixSrgb, skyAt } from "./sky";
 export const MINUTE = 60_000;
 export const HOUR = 60 * MINUTE;
 
-export const london = createPrayerTimes(PrayerLocation.London, AsrMethod.Shafi);
-export const londonHanafi = createPrayerTimes(PrayerLocation.London, AsrMethod.Hanafi);
-export const belfast = createPrayerTimes(PrayerLocation.Belfast, AsrMethod.Shafi);
-export const istanbul = createPrayerTimes(PrayerLocation.Istanbul, AsrMethod.Shafi);
+export const london = createPrayerTimes(PrayerLocation.London, AsrMethod.Earlier);
+export const londonLater = createPrayerTimes(PrayerLocation.London, AsrMethod.Later);
+export const belfast = createPrayerTimes(PrayerLocation.Belfast, AsrMethod.Earlier);
+export const istanbul = createPrayerTimes(PrayerLocation.Istanbul, AsrMethod.Earlier);
 
 export const lastYear = (location: PrayerLocation) => {
   const years = getAvailableYears(location);

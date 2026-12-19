@@ -1,6 +1,7 @@
 import { getZonedDateParts, ZonedDateParts } from "./timeZone";
 import { DIANET_DELTAS } from "./hijriDiyanetDeltas";
 import type { AppSettings } from "./settings";
+import { isTurkish } from "./PrayerTimeData";
 
 /**
  * The Hijri date, as the place's own calendar counts it (MEL-391).
@@ -100,9 +101,9 @@ const HIJRI_MONTHS_ARABIC = [
 
 const ARABIC_DIGITS = "٠١٢٣٤٥٦٧٨٩";
 
-/** Istanbul's own calendar is Diyanet's; everywhere else the timetable's. */
+/** Turkey's own calendar is Diyanet's (Istanbul and Diyanet's districts); everywhere else Umm al-Qura. */
 export function defaultHijriCalendar(location: string | null): HijriCalendar {
-  return location === "istanbul" ? "diyanet" : "umalqura";
+  return isTurkish(location) ? "diyanet" : "umalqura";
 }
 
 /** The calendar in force: the place's own until one is chosen in settings. */

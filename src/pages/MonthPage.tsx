@@ -8,6 +8,7 @@ import {
   IonPage,
   IonToolbar,
   useIonViewDidEnter,
+  useIonViewWillEnter,
 } from "@ionic/react";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -18,12 +19,15 @@ import {
 } from "ionicons/icons";
 import MonthPrayerTable from "../components/MonthPrayerTable";
 import MonthPicker from "../components/MonthPicker";
+import MonthPlaceChips from "../components/MonthPlaceChips";
+import { PlaceChoice, placeChoices, settingsAt } from "../lib/places";
+import { PrayerLocation } from "../lib/PrayerTimeData";
 import CenteredMaxWidthContainer from "../components/CenteredMaxWidthContainer";
 import PageTitle from "../components/PageTitle";
 import { getZonedDateParts } from "../lib/timeZone";
 import { now as clockNow } from "../lib/clock";
 import { firstTimetableYear, timetableZoneFor } from "../lib/PrayerTimeData";
-import { useSettings } from "../lib/useSettings";
+import { SettingsOverride, useSettings } from "../lib/useSettings";
 import { setMonthCalendar, useMonthCalendar } from "../lib/monthCalendar";
 import { hijriCalendarFor, hijriDate, supportsHijri } from "../lib/hijri";
 import { overridesFor } from "../lib/announcements";
@@ -62,7 +66,26 @@ const EMPTY_HIJRI_MONTH: ShownMonth = { year: 1448, month: 7 };
  * month and points at today.
  */
 const MonthPage: React.FC = () => {
-  const [appSettings] = useSettings();
+  const [storedSettings] = useSettings();
+  // The place on show (MEL-429): the reader's own, or one they added. Each
+  // time the screen opens it starts on their own place.
+  const [shownPlace, setShownPlace] = useState<PrayerLocation | null>(null);
+  useIonViewWillEnter(() => setShownPlace(null));
+  const choices = useMemo(
+    () => (storedSettings == null ? [] : placeChoices(storedSettings)),
+    [storedSettings]
+  );
+  const shownChoice: PlaceChoice | undefined =
+    choices.find((choice) => choice.location === shownPlace) ?? choices[0];
+  // Everything below reads the place on show: its timetable's today, its
+  // first year, its Hijri calendar.
+  const appSettings = useMemo(
+    () =>
+      storedSettings == null || shownChoice == null
+        ? storedSettings
+        : settingsAt(storedSettings, shownChoice),
+    [storedSettings, shownChoice]
+  );
   const chosenCalendar = useMonthCalendar();
   // Until the screen's own toggle is used, the calendar Show dates puts first.
   const calendarMode: MonthCalendarMode =
@@ -372,6 +395,21 @@ const MonthPage: React.FC = () => {
         <IonToolbar className="MonthPage__nav-bar">
           <CenteredMaxWidthContainer>{nav}</CenteredMaxWidthContainer>
         </IonToolbar>
+        {choices.length > 0 && (
+          <IonToolbar className="MonthPage__nav-bar">
+            <MonthPlaceChips
+              choices={choices}
+              shown={shownChoice?.location ?? null}
+              onChoose={(choice) => {
+                setShownPlace(choice.location);
+                // Its month and today, as for a newly chosen month.
+                setGregorianChosen(null);
+                setHijriChosen(null);
+                setPointAt((n) => n + 1);
+              }}
+            />
+          </IonToolbar>
+        )}
       </IonHeader>
       <IonContent
         ref={content}
@@ -380,7 +418,17 @@ const MonthPage: React.FC = () => {
       >
         <CenteredMaxWidthContainer>
           <IonCard className="MonthPage__card">
-            <MonthPrayerTable view={view} />
+            {/* Its clock too: another place's month reads in its own time. */}
+            <SettingsOverride.Provider
+              value={shownChoice?.own === false ? appSettings : null}
+            >
+              <MonthPrayerTable
+                view={view}
+                location={appSettings?.location ?? null}
+                asrMethod={appSettings?.asrMethod ?? null}
+                method={appSettings?.method}
+              />
+            </SettingsOverride.Provider>
           </IonCard>
         </CenteredMaxWidthContainer>
       </IonContent>

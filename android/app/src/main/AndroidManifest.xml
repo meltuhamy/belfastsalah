@@ -181,4 +181,12 @@
     -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+
+    <!--
+      "Nearest to me" in the location picker: the nearest place with its own
+      prayer times needs only the rough location, never the precise point, and
+      only when the reader asks. The app works without it.
+    -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-feature android:name="android.hardware.location" android:required="false" />
 </manifest>

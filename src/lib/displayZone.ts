@@ -14,7 +14,7 @@
 import { AppSettings } from "./settings";
 import {
   PrayerLocation,
-  locationTimeZones,
+  locationTimeZone,
   timetableZoneFor
 } from "./PrayerTimeData";
 import { getDeviceTimeZone, zonesAgree } from "./timeZone";
@@ -35,7 +35,7 @@ export function zoneChoiceApplies(
   if (location === null) {
     return false;
   }
-  return !zonesAgree(locationTimeZones[location], deviceTimeZone, at);
+  return !zonesAgree(locationTimeZone(location), deviceTimeZone, at);
 }
 
 /**
@@ -51,7 +51,7 @@ export function resolveDisplayTimeZone(
   }
   return settings.showTimesInDeviceZone
     ? deviceTimeZone
-    : locationTimeZones[settings.location];
+    : locationTimeZone(settings.location);
 }
 
 /**

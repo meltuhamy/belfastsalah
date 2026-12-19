@@ -103,3 +103,37 @@
   user-select: none;
   -webkit-touch-callout: none;
 }
+
+/* Home's name, method and Asr (MEL-429). */
+.LocationMethodRow {
+  --padding-top: 12px;
+  --padding-bottom: 12px;
+  --min-height: 64px;
+}
+
+.LocationMethodRow ion-label {
+  display: flex !important;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.LocationMethodRow__title {
+  font-size: 16px;
+  color: var(--pl-text);
+}
+
+.LocationMethodRow__method {
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--pl-sub);
+}
+
+/* The Asr switch in setup spans the row (MEL-429). */
+.settings-list__asr-item {
+  --padding-start: 0;
+  --inner-padding-end: 0;
+}
+
+.settings-list__asr-item .AsrSwitch {
+  width: 100%;
+}

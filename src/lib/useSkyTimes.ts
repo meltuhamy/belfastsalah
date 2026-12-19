@@ -20,15 +20,16 @@ export function useSkyTimes(today: PrayerDayTimes | null): SkyTimes | null {
   const [settings] = useSettings();
   const location = settings?.location ?? null;
   const asrMethod = settings?.asrMethod ?? null;
+  const method = settings?.method ?? "official";
   const [times, setTimes] = useState<{ key: string; place: string; times: SkyTimes } | null>(null);
   const dayKey = today?.[Prayer.Duhr].time.getTime() ?? 0;
-  const place = `${location}-${asrMethod}`;
+  const place = `${location}-${asrMethod}-${method}`;
   const key = `${dayKey}-${place}`;
 
   useEffect(() => {
     if (today == null || location === null || asrMethod === null) return;
     let cancelled = false;
-    const prayerTimes = createPrayerTimes(location, asrMethod);
+    const prayerTimes = createPrayerTimes(location, asrMethod, method);
     const zone = timetableZoneFor(location);
     const midday = today[Prayer.Duhr].time;
     Promise.all([
