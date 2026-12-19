@@ -292,6 +292,27 @@ test.describe("following the phone to a UK city", () => {
   });
 });
 
+test.describe("following the phone to Kuala Lumpur", () => {
+  test.use({ geolocation: { latitude: 3.14, longitude: 101.69 }, permissions: ["geolocation"] });
+
+  test("takes JAKIM's times for the city's zone", async ({ page }) => {
+    await completeSetup(page, { settings: { timeZoneNoticeSeen: "true" } });
+    await storeSettings(page, { home: "current", currentPlace: "london", location: "london" });
+
+    await expect(page.getByText("Now using Kuala Lumpur's times")).toBeVisible();
+    // JAKIM's published times for zone WLY01, 1 March 2026 (e-solat.gov.my).
+    await expect
+      .poll(() => todayTimes(page))
+      .toEqual({ Fajr: "06:17", Shuruq: "07:23", Duhr: "13:28", Asr: "16:43", Maghrib: "19:29", Isha: "20:38" });
+
+    await openSettings(page);
+    await openPlaces(page);
+    await openPlaceSettings(page, "current");
+    await expect(page.getByTestId("method-official")).toContainText("JAKIM");
+    await expect(page.getByTestId("method-official")).toContainText("Official");
+  });
+});
+
 test("stays put on launch when home is a place, with no arrow", async ({ page, context }) => {
   await context.grantPermissions(["geolocation"]);
   await context.setGeolocation({ latitude: 21.54, longitude: 39.17 });
