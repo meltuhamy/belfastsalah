@@ -28,6 +28,7 @@ describe("nearestPlaceTo", () => {
     ["St Albans, outside it", 51.75, -0.34, "uk:2638867"],
     ["Kuala Lumpur", 3.14, 101.69, "malaysia:1735161"],
     ["Singapore", 1.29, 103.85, "singapore:1880252"],
+    ["Manama", 26.2235, 50.586, "bahrain:290340"],
   ])("finds %s", (_, latitude, longitude, id) => {
     const result = nearestPlaceTo(latitude, longitude, null);
     expect(result.kind).toBe("found");
@@ -48,6 +49,19 @@ describe("nearestPlaceTo", () => {
     (timeZone, id) => {
       const result = nearestPlaceTo(1.45, 103.765, timeZone);
       expect(result.kind === "found" && result.place.id).toBe(id);
+    }
+  );
+
+  // The middle of the King Fahd Causeway: Saudi Arabia's Al Khobar is nearer
+  // than Bahrain's Hamad Town.
+  it.each([
+    ["Asia/Bahrain", "bahrain:290247"],
+    ["Asia/Riyadh", "saudi:"],
+  ])(
+    "on the causeway to Bahrain, on a phone set to %s, finds %s",
+    (timeZone, id) => {
+      const result = nearestPlaceTo(26.18, 50.33, timeZone);
+      expect(result.kind === "found" && result.place.id).toContain(id);
     }
   );
 

@@ -1490,7 +1490,8 @@ Gulf states, Jordan and Palestine, Kazakhstan, the Maldives, Brunei, and
 Albania with Kosovo. It also has 292 Malaysian towns (`malaysia:<GeoNames
 id>`), each in its JAKIM zone, every town of a zone sharing the zone's
 published table (e-solat.gov.my), and 10 Singapore towns
-(`singapore:<GeoNames id>`) sharing MUIS's one table (data.gov.sg). It also has 465 UK cities (`uk:<GeoNames id>`), which
+(`singapore:<GeoNames id>`) sharing MUIS's one table (data.gov.sg), and 9 Bahrain towns
+(`bahrain:<GeoNames id>`) sharing the Bahrain ministry's one table (from the MyGov app). It also has 465 UK cities (`uk:<GeoNames id>`), which
 have no authority: each is calculated with the Moonsighting Committee's
 method, shown as "Calculated" rather than "Official" (`isMethodOnly`).
 London's and Belfast's timetables cover their cities: inside the M25
