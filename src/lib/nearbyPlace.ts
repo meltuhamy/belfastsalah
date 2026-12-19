@@ -1,6 +1,7 @@
 import { Capacitor } from "@capacitor/core";
 import { Geolocation } from "@capacitor/geolocation";
 import {
+  countriesIn,
   distanceKm as kmBetween,
   findNearest,
   insideM25,
@@ -58,16 +59,39 @@ const SAME_AS_TIMETABLE: Record<string, string> = {
   "diyanet:9541": "istanbul",
 };
 
-/** The nearest place to a point that has its own times: a timetable or an authority's place (prayer-places). */
+/** The phone's own time zone, which says which country it is in near a border. */
+function deviceTimeZone(): string | undefined {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The nearest place to a point that has its own times: a timetable or an
+ * authority's place (prayer-places). Near a border, a place in the phone's own
+ * country (by its time zone) wins over a nearer one across it, within
+ * prayer-places' BORDER_KM: Woodlands is Singapore's, not Johor Bahru's.
+ * Null: no time zone, the nearest of all.
+ */
 export function nearestPlaceTo(
   latitude: number,
-  longitude: number
+  longitude: number,
+  timeZone: string | null = deviceTimeZone() ?? null
 ): NearbyResult {
   const point = { latitude, longitude };
-  let nearest = findNearest(point, { maxKm: Infinity });
+  let nearest = findNearest(point, {
+    maxKm: Infinity,
+    timeZone: timeZone ?? undefined,
+  });
+  // A place the border rule chose is only beaten by a timetable in the same country.
+  const own = timeZone ? countriesIn(timeZone) : new Set<string>();
+  const chosenAtBorder = !!nearest && own.has(nearest.country);
   for (const { covers, ...place } of TIMETABLE_PLACES) {
     const km = kmBetween(point, place);
     if (covers(point)) return { kind: "found", place, distanceKm: km };
+    if (chosenAtBorder && !own.has(place.country)) continue;
     if (!nearest || km < nearest.distanceKm)
       nearest = { ...place, distanceKm: km };
   }

@@ -5,24 +5,54 @@ describe("nearestPlaceTo", () => {
   it.each([
     ["London", 51.52, -0.1, "london"],
     ["Belfast", 54.6, -5.93, "belfast"],
-    ["Istanbul, Diyanet's place being the timetable's", 41.01, 28.97, "istanbul"],
+    [
+      "Istanbul, Diyanet's place being the timetable's",
+      41.01,
+      28.97,
+      "istanbul",
+    ],
     ["Jeddah", 21.54, 39.17, "saudi:74"],
     ["Manchester, calculated", 53.48, -2.24, "uk:2643123"],
     ["Lisburn, outside Belfast", 54.52, -6.04, "uk:2644411"],
-    ["Croydon, London's though a calculated town is nearer", 51.3762, -0.0982, "london"],
+    [
+      "Croydon, London's though a calculated town is nearer",
+      51.3762,
+      -0.0982,
+      "london",
+    ],
     ["Romford, London's", 51.575, 0.183, "london"],
     ["Uxbridge, London's", 51.546, -0.479, "london"],
     ["Watford, inside the M25", 51.656, -0.396, "london"],
     ["Staines, inside the M25", 51.433, -0.506, "london"],
     ["Potters Bar, just outside it", 51.698, -0.183, "uk:2639970"],
     ["St Albans, outside it", 51.75, -0.34, "uk:2638867"],
+    ["Kuala Lumpur", 3.14, 101.69, "malaysia:1735161"],
+    ["Singapore", 1.29, 103.85, "singapore:1880252"],
   ])("finds %s", (_, latitude, longitude, id) => {
-    const result = nearestPlaceTo(latitude, longitude);
+    const result = nearestPlaceTo(latitude, longitude, null);
     expect(result.kind).toBe("found");
     expect(result.kind === "found" && result.place.id).toBe(id);
   });
 
   it("finds nothing in the middle of the Atlantic", () => {
-    expect(nearestPlaceTo(40, -40).kind).toBe("none");
+    expect(nearestPlaceTo(40, -40, null).kind).toBe("none");
+  });
+
+  // The Woodlands waterfront, where Johor Bahru is a little nearer than
+  // Singapore's Woodlands: the phone's time zone says which country it is in.
+  it.each([
+    ["Asia/Singapore", "singapore:1882316"],
+    ["Asia/Kuala_Lumpur", "malaysia:1732752"],
+  ])(
+    "at the Woodlands border, on a phone set to %s, finds %s",
+    (timeZone, id) => {
+      const result = nearestPlaceTo(1.45, 103.765, timeZone);
+      expect(result.kind === "found" && result.place.id).toBe(id);
+    }
+  );
+
+  it("keeps London's timetable for a London phone, whatever its time zone", () => {
+    const result = nearestPlaceTo(51.3762, -0.0982, "Asia/Singapore");
+    expect(result.kind === "found" && result.place.id).toBe("london");
   });
 });

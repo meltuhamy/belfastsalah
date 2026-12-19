@@ -1489,13 +1489,17 @@ Egypt, Morocco, Algeria, Tunisia, Indonesia, Pakistan (Banuri), Iran, the
 Gulf states, Jordan and Palestine, Kazakhstan, the Maldives, Brunei, and
 Albania with Kosovo. It also has 292 Malaysian towns (`malaysia:<GeoNames
 id>`), each in its JAKIM zone, every town of a zone sharing the zone's
-published table (e-solat.gov.my). It also has 465 UK cities (`uk:<GeoNames id>`), which
+published table (e-solat.gov.my), and 10 Singapore towns
+(`singapore:<GeoNames id>`) sharing MUIS's one table (data.gov.sg). It also has 465 UK cities (`uk:<GeoNames id>`), which
 have no authority: each is calculated with the Moonsighting Committee's
 method, shown as "Calculated" rather than "Official" (`isMethodOnly`).
 London's and Belfast's timetables cover their cities: inside the M25
 (prayer-places' `insideM25`, the area London Salah Times says its timetable is
 for) and within 10 km of Belfast's point, "Nearest to me" is the timetable
-even where a calculated town is nearer (`nearbyPlace.ts`).
+even where a calculated town is nearer (`nearbyPlace.ts`). Near a border, a
+place in the phone's own country (by its time zone) within 20 km wins over a
+nearer one across it (prayer-places' `BORDER_KM`): Woodlands is Singapore's,
+not Johor Bahru's.
 
 - **Chosen by "Nearest to me"** in the location picker (`nearbyPlace.ts`):
   the coarse location only, read when asked, and the nearest place within

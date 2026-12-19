@@ -313,6 +313,31 @@ test.describe("following the phone to Kuala Lumpur", () => {
   });
 });
 
+test.describe("following the phone to Singapore's border with Johor", () => {
+  // The Woodlands waterfront: Johor Bahru is a little nearer than Singapore's
+  // Woodlands, but the phone keeps Singapore's time zone.
+  test.use({
+    geolocation: { latitude: 1.45, longitude: 103.765 },
+    permissions: ["geolocation"],
+    timezoneId: "Asia/Singapore",
+  });
+
+  test("takes MUIS's times, not Malaysia's", async ({ page }) => {
+    await completeSetup(page, { settings: { timeZoneNoticeSeen: "true" } });
+    await storeSettings(page, { home: "current", currentPlace: "london", location: "london" });
+
+    await expect(page.getByText("Now using Woodlands's times")).toBeVisible();
+    // MUIS's 2026 timetable for all of Singapore (data.gov.sg), 1 March.
+    await expect
+      .poll(() => todayTimes(page))
+      .toEqual({ Fajr: "05:57", Shuruq: "07:15", Duhr: "13:18", Asr: "16:31", Maghrib: "19:21", Isha: "20:29" });
+    await openSettings(page);
+    await openPlaces(page);
+    await openPlaceSettings(page, "current");
+    await expect(page.getByTestId("method-official")).toContainText("MUIS");
+  });
+});
+
 test("stays put on launch when home is a place, with no arrow", async ({ page, context }) => {
   await context.grantPermissions(["geolocation"]);
   await context.setGeolocation({ latitude: 21.54, longitude: 39.17 });
