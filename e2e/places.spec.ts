@@ -576,6 +576,41 @@ test.describe("following the phone to Tashkent", () => {
   });
 });
 
+test.describe("following the phone to Gilgit", () => {
+  // 203 km from Jamia Banuri's nearest place: a calculated town.
+  test.use({
+    geolocation: { latitude: 35.92, longitude: 74.31 },
+    permissions: ["geolocation"],
+    timezoneId: "Asia/Karachi",
+  });
+
+  test("calculates with the Karachi method, Hanafi Asr, and says so", async ({ page }) => {
+    await completeSetup(page, { settings: { timeZoneNoticeSeen: "true" } });
+    await storeSettings(page, {
+      home: "current",
+      currentPlace: "london",
+      location: "london",
+    });
+
+    await expect(page.getByText("Now using Gilgit's times")).toBeVisible();
+    await expect
+      .poll(() => todayTimes(page))
+      .toEqual({
+        Fajr: "05:08",
+        Shuruq: "06:33",
+        Duhr: "12:15",
+        Asr: "16:16",
+        Maghrib: "17:57",
+        Isha: "19:23",
+      });
+    await openSettings(page);
+    await openPlaces(page);
+    await openPlaceSettings(page, "current");
+    await expect(page.getByTestId("method-official")).toContainText("University of Islamic Sciences, Karachi");
+    await expect(page.getByTestId("method-official")).toContainText("Calculated");
+  });
+});
+
 test.describe("following the phone to Singapore's border with Johor", () => {
   // The Woodlands waterfront: Johor Bahru is a little nearer than Singapore's
   // Woodlands, but the phone keeps Singapore's time zone.

@@ -37,6 +37,19 @@ describe("the nearest place", () => {
     expect(croydon.kind === "found" && croydon.place.id).toBe("london");
   });
 
+  it("is a Pakistani town's own place, calculated, where Banuri has none, and Banuri's place near one", () => {
+    // Gilgit is 203 km from Banuri's nearest place.
+    const gilgit = nearestPlaceTo(35.92, 74.31, "Asia/Karachi");
+    expect(gilgit.kind === "found" && gilgit.place.id).toBe("pakistan:1178338");
+    expect(authoritySourceNote("pakistan:1178338")).toBe(
+      "Times calculated for Gilgit with the University of Islamic Sciences, Karachi method."
+    );
+    expect(officialBadge("pakistan:1178338")).toBe("Calculated");
+    expect(printedAsr("pakistan:1178338")).toBe(AsrMethod.Later);
+    const lahore = nearestPlaceTo(31.5497, 74.3436, "Asia/Karachi");
+    expect(lahore.kind === "found" && lahore.place.id).toBe("banuri:7488");
+  });
+
   it("is none in Reykjavik, with how far the nearest is", () => {
     const result = nearestPlaceTo(64.15, -21.94);
     expect(result.kind).toBe("none");

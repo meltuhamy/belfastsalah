@@ -15,7 +15,10 @@ export function authoritySourceNote(location: string | null): string | null {
   return `Times as the ${authority?.name ?? place.authority} gives them for ${place.name}.`;
 }
 
-/** Places whose official times are a calculation method's, with no authority behind them: the UK's cities. */
+/**
+ * Places whose official times are a calculation method's, with no authority behind them: the UK's cities,
+ * and Pakistan's towns beyond Jamia Banuri's places.
+ */
 export function isMethodOnly(authority: string): boolean {
-  return authority === "uk";
+  return authority === "uk" || authority === "pakistan";
 }
