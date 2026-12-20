@@ -74,6 +74,16 @@ describe("an authority's place", () => {
     expect(officialBadge("bangladesh:1185241")).toBe("Official");
   });
 
+  it("shows Tashkent's published times, with the Hanafi Asr the Board prints", async () => {
+    expect(printedAsr("uzbekistan:1512569")).toBe(AsrMethod.Later);
+    const day = await createPrayerTimes("uzbekistan:1512569", AsrMethod.Later).getDay(new Date("2026-03-01T12:00:00Z"));
+    expect(day.map(t => utc(t.time))).toEqual(["00:40", "01:53", "07:41", "11:29", "13:16", "14:28"]);
+    expect(authoritySourceNote("uzbekistan:1512569")).toBe(
+      "Times as the Muslim Board of Uzbekistan gives them for Tashkent."
+    );
+    expect(officialBadge("uzbekistan:1512569")).toBe("Official");
+  });
+
   it("reads the day in the place's own zone: Jakarta's Fajr is on the UTC day before", async () => {
     const jakarta = createPrayerTimes("indonesia:195", AsrMethod.Earlier);
     // 03:00 in Jakarta on 2 December is 20:00 UTC on the 1st.

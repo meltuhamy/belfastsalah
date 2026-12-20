@@ -541,6 +541,41 @@ test.describe("following the phone to Dhaka", () => {
   });
 });
 
+test.describe("following the phone to Tashkent", () => {
+  test.use({
+    geolocation: { latitude: 41.2995, longitude: 69.2401 },
+    permissions: ["geolocation"],
+    timezoneId: "Asia/Tashkent",
+  });
+
+  test("takes the Muslim Board of Uzbekistan's times", async ({ page }) => {
+    await completeSetup(page, { settings: { timeZoneNoticeSeen: "true" } });
+    await storeSettings(page, {
+      home: "current",
+      currentPlace: "london",
+      location: "london",
+    });
+
+    await expect(page.getByText("Now using Tashkent's times")).toBeVisible();
+    // The Muslim Board of Uzbekistan's 2026 table for Tashkent, 1 March.
+    await expect
+      .poll(() => todayTimes(page))
+      .toEqual({
+        Fajr: "05:40",
+        Shuruq: "06:53",
+        Duhr: "12:41",
+        Asr: "16:29",
+        Maghrib: "18:16",
+        Isha: "19:28",
+      });
+    await openSettings(page);
+    await openPlaces(page);
+    await openPlaceSettings(page, "current");
+    await expect(page.getByTestId("method-official")).toContainText("Muslim Board of Uzbekistan");
+    await expect(page.getByTestId("method-official")).toContainText("Official");
+  });
+});
+
 test.describe("following the phone to Singapore's border with Johor", () => {
   // The Woodlands waterfront: Johor Bahru is a little nearer than Singapore's
   // Woodlands, but the phone keeps Singapore's time zone.

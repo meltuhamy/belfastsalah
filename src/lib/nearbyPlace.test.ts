@@ -30,6 +30,7 @@ describe("nearestPlaceTo", () => {
     ["Singapore", 1.29, 103.85, "singapore:1880252"],
     ["Manama", 26.2235, 50.586, "bahrain:290340"],
     ["Dhaka", 23.7104, 90.4074, "bangladesh:1185241"],
+    ["Tashkent", 41.2995, 69.2401, "uzbekistan:1512569"],
   ])("finds %s", (_, latitude, longitude, id) => {
     const result = nearestPlaceTo(latitude, longitude, null);
     expect(result.kind).toBe("found");
