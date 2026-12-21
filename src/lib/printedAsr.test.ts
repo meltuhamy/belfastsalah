@@ -1,5 +1,5 @@
 import { readFileSync, readdirSync } from "node:fs";
-import { computeDay } from "prayer-places";
+import { POINT_COUNTRIES, computeDay, createPrayerPlaces } from "prayer-places";
 import { CalculationMethod, Coordinates, Madhab, PrayerTimes as AdhanTimes } from "adhanfork";
 import { AsrMethod, PrayerLocation, defaultAsr, printedAsr } from "./PrayerTimes";
 
@@ -35,6 +35,20 @@ describe("printedAsr", () => {
       }
     }
   });
+
+  // Countries with no places at all have no pack to read above: their method at the middle of the country.
+  const points = createPrayerPlaces({ loadPack: () => Promise.reject(new Error("no pack")) });
+  it.each(POINT_COUNTRIES.filter((c) => c.noPack).map((c) => [c.authority, c] as const))(
+    "names the Asr %s's method gives",
+    async (authority, { bounds: [south, west, north, east] }) => {
+      const place = { latitude: (south + north) / 2, longitude: (west + east) / 2 };
+      const location = `${authority}:${place.latitude.toFixed(2)},${place.longitude.toFixed(2)}` as PrayerLocation;
+      for (let month = 1; month <= 12; month++) {
+        const day = await points.timesFor(location, `2026-${String(month).padStart(2, "0")}-15`);
+        expect(nearer(place, new Date(2026, month - 1, 15), day.times.asr)).toBe(printedAsr(location));
+      }
+    }
+  );
 
   it("says London prints both, and starts it on the earlier", () => {
     expect(printedAsr(PrayerLocation.London)).toBe("both");

@@ -144,6 +144,19 @@ describe("nearestPlaceTo", () => {
     expect(katsina.kind === "found" && katsina.place.authority).toBe("nigeria");
   });
 
+  it("calculates at the phone's own point in Afghanistan, by its own clock near its neighbours", () => {
+    const kabul = nearestPlaceTo(34.56, 69.21, "Asia/Kabul");
+    expect(kabul.kind === "found" && kabul.place.id).toBe("afghanistan:34.56,69.21");
+    expect(kabul.kind === "found" && kabul.place.name).toBe("Afghanistan");
+    // Torkham, on the Khyber Pass, and Hairatan, over the river from Termez: the clock decides.
+    const torkham = nearestPlaceTo(34.12, 71.09, "Asia/Kabul");
+    expect(torkham.kind === "found" && torkham.place.authority).toBe("afghanistan");
+    const peshawar = nearestPlaceTo(34.01, 71.58, "Asia/Karachi");
+    expect(peshawar.kind === "found" && peshawar.place.country).toBe("PK");
+    const hairatan = nearestPlaceTo(37.22, 67.42, "Asia/Kabul");
+    expect(hairatan.kind === "found" && hairatan.place.authority).toBe("afghanistan");
+  });
+
   it("finds nothing in the middle of the Atlantic", () => {
     expect(nearestPlaceTo(40, -40, null).kind).toBe("none");
   });

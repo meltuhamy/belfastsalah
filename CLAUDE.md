@@ -1517,6 +1517,12 @@ Niger likewise has no list of places: a phone on Niger's clock (`Africa/Niamey`)
 `niger:<latitude>,<longitude>`, named "Niger", calculated with the method of the Bureau of Islamic
 Translations' (BUTIN) Niamey calendar (Fajr 18°, Isha 75 minutes after sunset, Shafi'i Asr, nearest minute),
 also "Calculated".
+Afghanistan likewise has no list of places: a phone on Afghanistan's clock (`Asia/Kabul`) gets
+`afghanistan:<latitude>,<longitude>`, named "Afghanistan", calculated with the method nearest the Ministry of
+Guidance, Hajj and Endowments' permanent Kabul table (Fajr and Isha 18°, Hanafi Asr, nearest minute, Fajr +1,
+Dhuhr +1, Maghrib +4), also "Calculated". That table is uneven in itself (Asr stays 4:35 for 13 days), so
+86% of its times are within a minute, not all. A new no-pack country with Hanafi Asr goes in
+`LATER_ASR_AUTHORITIES`; `printedAsr.test.ts` checks it.
 Yemen has six cities (`yemen:1` to `yemen:6`: Aden, Al Houta, Al Mukalla, Seiyun, Marib, Al Ghaydah), each with
 its own method fitted to the Ministry of Endowments and Guidance's 2026 table (within a minute every day; the
 tables themselves are all rights reserved, so none is shipped). Beyond 100 km of them, Sanaa included, a phone

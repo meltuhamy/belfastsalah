@@ -290,6 +290,37 @@ test.describe("in Niamey", () => {
   });
 });
 
+// Afghanistan has no list of places: its times are calculated at the phone's own point with the method nearest the
+// ministry's permanent Kabul table (18°/18°, Hanafi Asr, Fajr +1, Dhuhr +1, Maghrib +4), on 1 March 2026.
+test.describe("in Kabul", () => {
+  test.use({
+    geolocation: { latitude: 34.56, longitude: 69.21 },
+    permissions: ["geolocation"],
+    timezoneId: "Asia/Kabul",
+  });
+
+  test("calculates the times at the phone's point, as Calculated", async ({ page }) => {
+    await completeSetup(page);
+    await openSettings(page);
+    await useCurrentLocation(page);
+    await expect(page.getByTestId("place-row-current")).toContainText(
+      "Current location · AfghanistanMinistry of Guidance, Hajj and Endowments (Afghanistan)Calculated"
+    );
+    await backToSettings(page);
+    await expect(homeName(page)).toHaveText("Current location · Afghanistan");
+
+    await goHome(page);
+    await expect
+      .poll(() => todayTimes(page))
+      .toEqual({ Fajr: "05:00", Shuruq: "06:23", Duhr: "12:07", Asr: "16:08", Maghrib: "17:53", Isha: "19:13" });
+    await expect
+      .poll(() =>
+        page.evaluate(() => JSON.parse(localStorage.getItem("CapacitorStorage.settings") ?? "{}").location)
+      )
+      .toBe("afghanistan:34.56,69.21");
+  });
+});
+
 test.describe("in London", () => {
   test.use({ geolocation: { latitude: 51.52, longitude: -0.1 }, permissions: ["geolocation"] });
 
