@@ -53,6 +53,14 @@ describe("nearestPlaceTo", () => {
     }
   );
 
+  it("calculates at the phone's own point in Nigeria, which has no list of places", () => {
+    const result = nearestPlaceTo(12.0022, 8.592, "Africa/Lagos");
+    expect(result.kind === "found" && result.place.id).toBe("nigeria:12.00,8.59");
+    expect(result.kind === "found" && result.place.name).toBe("Nigeria");
+    // Across the border in Benin, on Benin's clock: nothing near.
+    expect(nearestPlaceTo(6.37, 2.42, "Africa/Porto-Novo").kind).toBe("none");
+  });
+
   it("finds nothing in the middle of the Atlantic", () => {
     expect(nearestPlaceTo(40, -40, null).kind).toBe("none");
   });

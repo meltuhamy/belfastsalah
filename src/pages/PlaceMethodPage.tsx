@@ -17,7 +17,7 @@ import FullPageSpinner from "../components/FullPageSpinner";
 import { useSettings } from "../lib/useSettings";
 import { AsrMethod, PrayerLocation, defaultAsr } from "../lib/PrayerTimes";
 import { authorityPlace, isKnownLocation } from "../lib/PrayerTimeData";
-import { isMethodOnly } from "../lib/authoritySource";
+import { SAME_AS_METHOD } from "../lib/authoritySource";
 import { CALCULATED_METHODS, MethodId, methodDetail, officialSource } from "../lib/calculationMethods";
 import { homeOf, placeSettings, removePlace, savePlaceSettings, savedPlaces } from "../lib/places";
 import { officialBadge, placeName } from "../lib/placeLabels";
@@ -80,8 +80,8 @@ const PlaceMethodPage: React.FC = () => {
   const method = chosen.method;
   const changed = chosen.method !== stored.method || chosen.asrMethod !== stored.asrMethod;
   const canRemove = saved && homeOf(settings) !== location;
-  // A UK city's official times are the Moonsighting Committee's: not listed twice.
-  const sameAsOfficial = isMethodOnly(authorityPlace(location)?.authority ?? "") ? "moonsighting" : null;
+  // A method-only place's official times are a method's (a UK city's the Moonsighting Committee's): not listed twice.
+  const sameAsOfficial = SAME_AS_METHOD[authorityPlace(location)?.authority ?? ""] ?? null;
 
   const change = (update: { method?: MethodId; asrMethod?: AsrMethod }) => setDraft({ ...chosen, ...update });
   const leave = () => {

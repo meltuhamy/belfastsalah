@@ -5,6 +5,7 @@ import {
   distanceKm as kmBetween,
   findNearest,
   insideM25,
+  pointPlaceAt,
   type IndexedPlace,
 } from "prayer-places";
 import { activeFakeLocation } from "./debugLocation";
@@ -102,6 +103,9 @@ export function nearestPlaceTo(
     const { distanceKm, ...place } = nearest;
     return { kind: "found", place, distanceKm };
   }
+  // Nigeria has no list of places: its times are calculated at the phone's own point.
+  const here = pointPlaceAt(point, timeZone ?? undefined);
+  if (here) return { kind: "found", place: here, distanceKm: 0 };
   if (!nearest) return { kind: "none", nearest: null, distanceKm: null };
   const { distanceKm, ...place } = nearest;
   return { kind: "none", nearest: place, distanceKm };

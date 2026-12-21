@@ -1500,6 +1500,10 @@ Pakistani towns beyond Jamia Banuri's places (`pakistan:<GeoNames id>`), and 3,1
 towns (`india:<GeoNames id>`), which have no authority: the UK's are calculated with the
 Moonsighting Committee's method, and Pakistan's and mainland India's with the University of Islamic
 Sciences, Karachi's (Hanafi Asr), shown as "Calculated" rather than "Official" (`isMethodOnly`).
+Nigeria has no list of places: a phone on Nigeria's clock (`Africa/Lagos`) gets a place at its own point,
+`nigeria:<latitude>,<longitude>` to two decimals (prayer-places' `pointPlaceAt`), named "Nigeria" and
+calculated with the Muslim World League's method as Prayer Times Nigeria gives it (Shafi'i Asr, rounded
+down), also "Calculated". It is found only through Current location and "Nearest to me", not the search.
 London's and Belfast's timetables cover their cities: inside the M25
 (prayer-places' `insideM25`, the area London Salah Times says its timetable is
 for) and within 10 km of Belfast's point, "Nearest to me" is the timetable

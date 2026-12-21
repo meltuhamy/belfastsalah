@@ -85,6 +85,37 @@ test.describe("in Jeddah", () => {
   });
 });
 
+// Nigeria has no list of places: its times are calculated at the phone's own point with the method Prayer
+// Times Nigeria states (the Muslim World League's 18° and 17°, Shafi'i Asr, rounded down), on 1 March 2026.
+test.describe("in Abuja", () => {
+  test.use({
+    geolocation: { latitude: 9.0579, longitude: 7.4951 },
+    permissions: ["geolocation"],
+    timezoneId: "Africa/Lagos",
+  });
+
+  test("calculates the times at the phone's point, as Calculated", async ({ page }) => {
+    await completeSetup(page);
+    await openSettings(page);
+    await useCurrentLocation(page);
+    await expect(page.getByTestId("place-row-current")).toContainText(
+      "Current location · NigeriaMuslim World LeagueCalculated"
+    );
+    await backToSettings(page);
+    await expect(homeName(page)).toHaveText("Current location · Nigeria");
+
+    await goHome(page);
+    await expect
+      .poll(() => todayTimes(page))
+      .toEqual({ Fajr: "05:33", Shuruq: "06:43", Duhr: "12:43", Asr: "16:01", Maghrib: "18:40", Isha: "19:46" });
+    await expect
+      .poll(() =>
+        page.evaluate(() => JSON.parse(localStorage.getItem("CapacitorStorage.settings") ?? "{}").location)
+      )
+      .toBe("nigeria:9.06,7.50");
+  });
+});
+
 test.describe("in London", () => {
   test.use({ geolocation: { latitude: 51.52, longitude: -0.1 }, permissions: ["geolocation"] });
 
