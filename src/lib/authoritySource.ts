@@ -20,10 +20,10 @@ export function authoritySourceNote(location: string | null): string | null {
 
 /**
  * Places whose official times are a calculation method's, with no authority behind them: the UK's cities,
- * Pakistan's towns beyond Jamia Banuri's places, mainland India's towns, Nigeria, Ethiopia and Sudan.
+ * Pakistan's towns beyond Jamia Banuri's places, mainland India's towns, Nigeria, Ethiopia, Sudan and Iraq.
  */
 export function isMethodOnly(authority: string): boolean {
-  return authority === "uk" || authority === "pakistan" || authority === "india" || authority === "nigeria" || authority === "ethiopia" || authority === "sudan";
+  return authority === "uk" || authority === "pakistan" || authority === "india" || authority === "nigeria" || authority === "ethiopia" || authority === "sudan" || authority === "iraq";
 }
 
 /**

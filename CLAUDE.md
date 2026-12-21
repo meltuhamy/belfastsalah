@@ -1510,6 +1510,9 @@ Addis Ababa Majlis's own calculator sets it (Shafi'i Asr, nearest minute), also 
 Sudan likewise has no list of places: a phone on Sudan's clock (`Africa/Khartoum`) gets
 `sudan:<latitude>,<longitude>`, named "Sudan", calculated with the Sudan Islamic Fiqh Academy's method
 (Fajr 18°, Isha 18°, Shafi'i Asr, rounded down, Dhuhr +3), also "Calculated".
+Iraq likewise has no list of places: a phone on Iraq's clock (`Asia/Baghdad`) gets
+`iraq:<latitude>,<longitude>`, named "Iraq", calculated with the Sunni Endowment Diwan's method
+(Fajr 18°, Isha 17°, Shafi'i Asr, nearest minute, Sunrise −1, Dhuhr +5, Asr +3, Maghrib +3), also "Calculated".
 Every covered country works the same way beyond 100 km of any of its places (Iran beyond its 31
 provincial capitals, Kazakhstan's steppe, Albania's south, Shetland): a point place
 `<authority>:<latitude>,<longitude>` (prayer-places' `pointPlaceAt`, `isPointPlace`) with the authority's

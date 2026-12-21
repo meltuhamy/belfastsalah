@@ -103,6 +103,20 @@ describe("nearestPlaceTo", () => {
     expect(halaibEgypt.kind === "found" && halaibEgypt.place.authority).toBe("egypt");
   });
 
+  it("calculates at the phone's own point in Iraq, including near Kuwait and Iran borders", () => {
+    const baghdad = nearestPlaceTo(33.32, 44.37, "Asia/Baghdad");
+    expect(baghdad.kind === "found" && baghdad.place.id).toBe("iraq:33.32,44.37");
+    expect(baghdad.kind === "found" && baghdad.place.name).toBe("Iraq");
+    // Safwan near Kuwait (~85 km from Kuwait City): Asia/Baghdad gets Iraq, Asia/Kuwait gets Kuwait.
+    const safwanIraq = nearestPlaceTo(30.12, 47.72, "Asia/Baghdad");
+    expect(safwanIraq.kind === "found" && safwanIraq.place.id).toBe("iraq:30.12,47.72");
+    const kuwaitCity = nearestPlaceTo(29.33, 48.01, "Asia/Kuwait");
+    expect(kuwaitCity.kind === "found" && kuwaitCity.place.authority).toBe("kuwait");
+    // Eastern Iraq near Iran's Ilam/Ahvaz: Asia/Baghdad stays on Iraq.
+    const eastIraq = nearestPlaceTo(33.0, 46.0, "Asia/Baghdad");
+    expect(eastIraq.kind === "found" && eastIraq.place.id).toBe("iraq:33.00,46.00");
+  });
+
   it("finds nothing in the middle of the Atlantic", () => {
     expect(nearestPlaceTo(40, -40, null).kind).toBe("none");
   });

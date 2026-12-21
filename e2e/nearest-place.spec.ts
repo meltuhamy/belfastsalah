@@ -202,6 +202,37 @@ test.describe("in Khartoum", () => {
   });
 });
 
+// Iraq has no list of places either: its times are calculated at the phone's own point with the Sunni Endowment
+// Diwan's method (18°/17°, Shafi'i Asr, nearest minute, Sunrise -1, Dhuhr +5, Asr +3, Maghrib +3), on 1 March 2026.
+test.describe("in Baghdad", () => {
+  test.use({
+    geolocation: { latitude: 33.32, longitude: 44.37 },
+    permissions: ["geolocation"],
+    timezoneId: "Asia/Baghdad",
+  });
+
+  test("calculates the times at the phone's point, as Calculated", async ({ page }) => {
+    await completeSetup(page);
+    await openSettings(page);
+    await useCurrentLocation(page);
+    await expect(page.getByTestId("place-row-current")).toContainText(
+      "Current location · IraqSunni Endowment Diwan (Iraq)Calculated"
+    );
+    await backToSettings(page);
+    await expect(homeName(page)).toHaveText("Current location · Iraq");
+
+    await goHome(page);
+    await expect
+      .poll(() => todayTimes(page))
+      .toEqual({ Fajr: "05:09", Shuruq: "06:30", Duhr: "12:20", Asr: "15:34", Maghrib: "18:02", Isha: "19:17" });
+    await expect
+      .poll(() =>
+        page.evaluate(() => JSON.parse(localStorage.getItem("CapacitorStorage.settings") ?? "{}").location)
+      )
+      .toBe("iraq:33.32,44.37");
+  });
+});
+
 test.describe("in London", () => {
   test.use({ geolocation: { latitude: 51.52, longitude: -0.1 }, permissions: ["geolocation"] });
 
