@@ -1,4 +1,4 @@
-import { AUTHORITIES, isPointAuthority } from "prayer-places";
+import { AUTHORITIES, isPointPlace } from "prayer-places";
 import { authorityPlace } from "./PrayerTimeData";
 
 /**
@@ -10,26 +10,39 @@ export function authoritySourceNote(location: string | null): string | null {
   const place = authorityPlace(location);
   if (!place) return null;
   const authority = AUTHORITIES[place.authority];
-  // The UK's cities have no authority: their times are a method's (MEL-429).
-  if (isPointAuthority(place.authority))
+  // Beyond 100 km of any place, the authority's method at the phone's own point.
+  if (isPointPlace(place))
     return `Times calculated at your location in ${place.name} with the ${authority.name} method.`;
+  // The UK's cities have no authority: their times are a method's (MEL-429).
   if (isMethodOnly(place.authority)) return `Times calculated for ${place.name} with the ${authority.name} method.`;
   return `Times as the ${authority?.name ?? place.authority} gives them for ${place.name}.`;
 }
 
 /**
  * Places whose official times are a calculation method's, with no authority behind them: the UK's cities,
- * Pakistan's towns beyond Jamia Banuri's places, mainland India's towns, and Nigeria, calculated at the
- * phone's own point.
+ * Pakistan's towns beyond Jamia Banuri's places, mainland India's towns, and Nigeria.
  */
 export function isMethodOnly(authority: string): boolean {
-  return authority in SAME_AS_METHOD;
+  return authority === "uk" || authority === "pakistan" || authority === "india" || authority === "nigeria";
 }
 
-/** The method each method-only authority's times are, so the method screen does not list it twice. */
-export const SAME_AS_METHOD: Record<string, "moonsighting" | "karachi" | "mwl"> = {
+/**
+ * Whether a place's times are calculated, not published: a method-only place, or a point where no place is
+ * within 100 km (prayer-places' point places: Iran beyond its provincial capitals, Kazakhstan's steppe).
+ */
+export function isCalculatedPlace(place: { authority: string; key: string }): boolean {
+  return isMethodOnly(place.authority) || isPointPlace(place);
+}
+
+/** The method a calculated place's times are, so the method screen does not list it twice. */
+const SAME_AS_METHOD: Record<string, "moonsighting" | "karachi" | "mwl" | "tehran"> = {
   uk: "moonsighting",
   pakistan: "karachi",
   india: "karachi",
   nigeria: "mwl",
+  tehran: "tehran",
 };
+
+export function sameAsMethod(place: { authority: string; key: string } | null): string | null {
+  return place && isCalculatedPlace(place) ? (SAME_AS_METHOD[place.authority] ?? null) : null;
+}

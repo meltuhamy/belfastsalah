@@ -61,6 +61,23 @@ describe("nearestPlaceTo", () => {
     expect(nearestPlaceTo(6.37, 2.42, "Africa/Porto-Novo").kind).toBe("none");
   });
 
+  it("calculates at the phone's own point in Iran, far from its provincial capitals", () => {
+    const result = nearestPlaceTo(25.29, 60.64, "Asia/Tehran");
+    expect(result.kind === "found" && result.place.id).toBe("tehran:25.29,60.64");
+    // Near a capital, its Official times win.
+    const tehran = nearestPlaceTo(35.7, 51.4, "Asia/Tehran");
+    expect(tehran.kind === "found" && tehran.place.authority).toBe("tehran");
+  });
+
+  it.each([
+    ["Shiyeli, Kazakhstan", 44.17, 66.75, "Asia/Qyzylorda", "kazakhstan:44.17,66.75"],
+    ["Sarandë, Albania", 39.88, 20.0, "Europe/Tirane", "albania:39.88,20.00"],
+    ["Lerwick, Shetland", 60.15, -1.15, "Europe/London", "uk:60.15,-1.15"],
+  ])("calculates at the phone's own point in %s, far from any place", (_, latitude, longitude, timeZone, id) => {
+    const result = nearestPlaceTo(latitude, longitude, timeZone);
+    expect(result.kind === "found" && result.place.id).toBe(id);
+  });
+
   it("finds nothing in the middle of the Atlantic", () => {
     expect(nearestPlaceTo(40, -40, null).kind).toBe("none");
   });

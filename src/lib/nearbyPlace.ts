@@ -103,7 +103,8 @@ export function nearestPlaceTo(
     const { distanceKm, ...place } = nearest;
     return { kind: "found", place, distanceKm };
   }
-  // Nigeria has no list of places: its times are calculated at the phone's own point.
+  // Beyond 100 km of any place - all of Nigeria, Iran beyond its provincial capitals, Kazakhstan's steppe -
+  // the authority's method at the phone's own point.
   const here = pointPlaceAt(point, timeZone ?? undefined);
   if (here) return { kind: "found", place: here, distanceKm: 0 };
   if (!nearest) return { kind: "none", nearest: null, distanceKm: null };

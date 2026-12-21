@@ -1504,6 +1504,10 @@ Nigeria has no list of places: a phone on Nigeria's clock (`Africa/Lagos`) gets 
 `nigeria:<latitude>,<longitude>` to two decimals (prayer-places' `pointPlaceAt`), named "Nigeria" and
 calculated with the Muslim World League's method as Prayer Times Nigeria gives it (Shafi'i Asr, rounded
 down), also "Calculated". It is found only through Current location and "Nearest to me", not the search.
+Every covered country works the same way beyond 100 km of any of its places (Iran beyond its 31
+provincial capitals, Kazakhstan's steppe, Albania's south, Shetland): a point place
+`<authority>:<latitude>,<longitude>` (prayer-places' `pointPlaceAt`, `isPointPlace`) with the authority's
+method alone, shown as "Calculated" (`isCalculatedPlace`), named for the country.
 London's and Belfast's timetables cover their cities: inside the M25
 (prayer-places' `insideM25`, the area London Salah Times says its timetable is
 for) and within 10 km of Belfast's point, "Nearest to me" is the timetable

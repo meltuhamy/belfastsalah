@@ -116,6 +116,30 @@ test.describe("in Abuja", () => {
   });
 });
 
+// Chabahar is about 550 km from Iran's nearest provincial capital: the Institute of Geophysics' method at the
+// phone's own point, as Calculated.
+test.describe("in Chabahar", () => {
+  test.use({
+    geolocation: { latitude: 25.29, longitude: 60.64 },
+    permissions: ["geolocation"],
+    timezoneId: "Asia/Tehran",
+  });
+
+  test("calculates with Iran's method at the phone's point", async ({ page }) => {
+    await completeSetup(page);
+    await openSettings(page);
+    await useCurrentLocation(page);
+    await expect(page.getByTestId("place-row-current")).toContainText(
+      "Current location · IranInstitute of Geophysics, University of TehranCalculated"
+    );
+    await expect
+      .poll(() =>
+        page.evaluate(() => JSON.parse(localStorage.getItem("CapacitorStorage.settings") ?? "{}").location)
+      )
+      .toBe("tehran:25.29,60.64");
+  });
+});
+
 test.describe("in London", () => {
   test.use({ geolocation: { latitude: 51.52, longitude: -0.1 }, permissions: ["geolocation"] });
 
