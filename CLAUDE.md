@@ -1504,6 +1504,9 @@ Nigeria has no list of places: a phone on Nigeria's clock (`Africa/Lagos`) gets 
 `nigeria:<latitude>,<longitude>` to two decimals (prayer-places' `pointPlaceAt`), named "Nigeria" and
 calculated with the Muslim World League's method as Prayer Times Nigeria gives it (Shafi'i Asr, rounded
 down), also "Calculated". It is found only through Current location and "Nearest to me", not the search.
+Ethiopia likewise has no list of places: a phone on Ethiopia's clock (`Africa/Addis_Ababa`) gets
+`ethiopia:<latitude>,<longitude>`, named "Ethiopia", calculated with the Muslim World League's method as the
+Addis Ababa Majlis's own calculator sets it (Shafi'i Asr, nearest minute), also "Calculated".
 Every covered country works the same way beyond 100 km of any of its places (Iran beyond its 31
 provincial capitals, Kazakhstan's steppe, Albania's south, Shetland): a point place
 `<authority>:<latitude>,<longitude>` (prayer-places' `pointPlaceAt`, `isPointPlace`) with the authority's

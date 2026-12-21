@@ -140,6 +140,37 @@ test.describe("in Chabahar", () => {
   });
 });
 
+// Ethiopia has no list of places either: its times are calculated at the phone's own point with the method the
+// Addis Ababa Majlis's calculator sets (the Muslim World League's 18° and 17°, Shafi'i Asr), on 1 March 2026.
+test.describe("in Addis Ababa", () => {
+  test.use({
+    geolocation: { latitude: 9.03, longitude: 38.74 },
+    permissions: ["geolocation"],
+    timezoneId: "Africa/Addis_Ababa",
+  });
+
+  test("calculates the times at the phone's point, as Calculated", async ({ page }) => {
+    await completeSetup(page);
+    await openSettings(page);
+    await useCurrentLocation(page);
+    await expect(page.getByTestId("place-row-current")).toContainText(
+      "Current location · EthiopiaMuslim World LeagueCalculated"
+    );
+    await backToSettings(page);
+    await expect(homeName(page)).toHaveText("Current location · Ethiopia");
+
+    await goHome(page);
+    await expect
+      .poll(() => todayTimes(page))
+      .toEqual({ Fajr: "05:29", Shuruq: "06:39", Duhr: "12:38", Asr: "15:57", Maghrib: "18:36", Isha: "19:42" });
+    await expect
+      .poll(() =>
+        page.evaluate(() => JSON.parse(localStorage.getItem("CapacitorStorage.settings") ?? "{}").location)
+      )
+      .toBe("ethiopia:9.03,38.74");
+  });
+});
+
 test.describe("in London", () => {
   test.use({ geolocation: { latitude: 51.52, longitude: -0.1 }, permissions: ["geolocation"] });
 

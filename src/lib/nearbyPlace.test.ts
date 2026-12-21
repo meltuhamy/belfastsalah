@@ -78,6 +78,15 @@ describe("nearestPlaceTo", () => {
     expect(result.kind === "found" && result.place.id).toBe(id);
   });
 
+  it("calculates at the phone's own point in Ethiopia, which has no list of places", () => {
+    const result = nearestPlaceTo(9.03, 38.74, "Africa/Addis_Ababa");
+    expect(result.kind === "found" && result.place.id).toBe("ethiopia:9.03,38.74");
+    expect(result.kind === "found" && result.place.name).toBe("Ethiopia");
+    // Across the border in Kenya, on Kenya's clock: no Ethiopian place.
+    const moyale = nearestPlaceTo(3.52, 39.05, "Africa/Nairobi");
+    expect(moyale.kind === "found" && moyale.place.authority).not.toBe("ethiopia");
+  });
+
   it("finds nothing in the middle of the Atlantic", () => {
     expect(nearestPlaceTo(40, -40, null).kind).toBe("none");
   });
