@@ -216,7 +216,7 @@ test.describe("in Baghdad", () => {
     await openSettings(page);
     await useCurrentLocation(page);
     await expect(page.getByTestId("place-row-current")).toContainText(
-      "Current location · IraqSunni Endowment Diwan (Iraq)Calculated"
+      "Current location · IraqMuslim World League (Iraq)Calculated"
     );
     await backToSettings(page);
     await expect(homeName(page)).toHaveText("Current location · Iraq");
