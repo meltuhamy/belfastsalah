@@ -97,6 +97,26 @@ describe("an authority's place", () => {
     expect(officialBadge("uzbekistan:1512569")).toBe("Official");
   });
 
+  it("calculates New Delhi with the Karachi method and Hanafi Asr", async () => {
+    expect(printedAsr("india:1261481")).toBe(AsrMethod.Later);
+    const day = await createPrayerTimes("india:1261481", AsrMethod.Later).getDay(new Date("2026-03-01T12:00:00Z"));
+    expect(day.map(t => utc(t.time))).toEqual(["23:58", "01:16", "07:03", "11:12", "12:51", "14:09"]);
+    expect(authoritySourceNote("india:1261481")).toBe(
+      "Times calculated for New Delhi with the University of Islamic Sciences, Karachi method."
+    );
+    expect(officialBadge("india:1261481")).toBe("Calculated");
+  });
+
+  it("shows Kozhikode's published Kerala times, with Shafi'i Asr", async () => {
+    expect(printedAsr("kerala:1265873")).toBe(AsrMethod.Earlier);
+    const day = await createPrayerTimes("kerala:1265873", AsrMethod.Earlier).getDay(new Date("2026-03-01T12:00:00Z"));
+    expect(day.map(t => utc(t.time))).toEqual(["23:54", "01:12", "07:12", "10:32", "13:10", "14:19"]);
+    expect(authoritySourceNote("kerala:1265873")).toBe(
+      "Times as the AzanTimes Kerala (Dr. Musthafa Darimi Nizami Karippur) gives them for Kozhikode."
+    );
+    expect(officialBadge("kerala:1265873")).toBe("Official");
+  });
+
   it("reads the day in the place's own zone: Jakarta's Fajr is on the UTC day before", async () => {
     const jakarta = createPrayerTimes("indonesia:195", AsrMethod.Earlier);
     // 03:00 in Jakarta on 2 December is 20:00 UTC on the 1st.

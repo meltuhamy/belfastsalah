@@ -1493,12 +1493,13 @@ published table (e-solat.gov.my), 10 Singapore towns
 (`singapore:<GeoNames id>`) sharing MUIS's one table (data.gov.sg), 9 Bahrain towns
 (`bahrain:<GeoNames id>`) sharing the Bahrain ministry's one table (from the MyGov app), 147
 Bangladeshi towns (`bangladesh:<GeoNames id>`) in the Islamic Foundation Bangladesh's 64 districts
-(Hanafi Asr; its timetable is permanent, so every year is Official), and 126 Uzbek towns (`uzbekistan:<GeoNames id>`) in the Muslim Board of
-Uzbekistan's region tables (Hanafi Asr). It also has 465 UK cities (`uk:<GeoNames id>`) and 184
-Pakistani towns beyond Jamia Banuri's places (`pakistan:<GeoNames id>`), which have no authority:
-the UK's are calculated with the Moonsighting Committee's method, Pakistan's with the University of
-Islamic Sciences, Karachi's (Hanafi Asr, as Banuri's tables are), shown as "Calculated" rather than
-"Official" (`isMethodOnly`).
+(Hanafi Asr; its timetable is permanent, so every year is Official), 126 Uzbek towns (`uzbekistan:<GeoNames id>`) in the Muslim Board of
+Uzbekistan's region tables (Hanafi Asr), and 344 Kerala towns (`kerala:<GeoNames id>`) in AzanTimes Kerala's
+140 constituency tables (CC0 1.0, Shafi'i Asr). It also has 465 UK cities (`uk:<GeoNames id>`), 184
+Pakistani towns beyond Jamia Banuri's places (`pakistan:<GeoNames id>`), and 583 mainland Indian
+towns (`india:<GeoNames id>`), which have no authority: the UK's are calculated with the
+Moonsighting Committee's method, and Pakistan's and mainland India's with the University of Islamic
+Sciences, Karachi's (Hanafi Asr), shown as "Calculated" rather than "Official" (`isMethodOnly`).
 London's and Belfast's timetables cover their cities: inside the M25
 (prayer-places' `insideM25`, the area London Salah Times says its timetable is
 for) and within 10 km of Belfast's point, "Nearest to me" is the timetable

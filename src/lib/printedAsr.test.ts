@@ -47,6 +47,8 @@ describe("printedAsr", () => {
     expect(defaultAsr("bangladesh:1185241" as PrayerLocation)).toBe(AsrMethod.Later);
     expect(defaultAsr("uzbekistan:1512569" as PrayerLocation)).toBe(AsrMethod.Later);
     expect(defaultAsr("pakistan:1178338" as PrayerLocation)).toBe(AsrMethod.Later);
+    expect(defaultAsr("india:1261481" as PrayerLocation)).toBe(AsrMethod.Later);
+    expect(defaultAsr("kerala:1265873" as PrayerLocation)).toBe(AsrMethod.Earlier);
     expect(defaultAsr(PrayerLocation.Istanbul)).toBe(AsrMethod.Earlier);
     expect(defaultAsr(PrayerLocation.Belfast)).toBe(AsrMethod.Earlier);
   });

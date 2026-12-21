@@ -32,6 +32,8 @@ describe("nearestPlaceTo", () => {
     ["Dhaka", 23.7104, 90.4074, "bangladesh:1185241"],
     ["Tashkent", 41.2995, 69.2401, "uzbekistan:1512569"],
     ["Gilgit, calculated", 35.92, 74.31, "pakistan:1178338"],
+    ["New Delhi, calculated", 28.6139, 77.209, "india:1261481"],
+    ["Kozhikode", 11.2588, 75.7804, "kerala:1265873"],
   ])("finds %s", (_, latitude, longitude, id) => {
     const result = nearestPlaceTo(latitude, longitude, null);
     expect(result.kind).toBe("found");
@@ -68,10 +70,10 @@ describe("nearestPlaceTo", () => {
     }
   );
 
-  // Bangladesh's borders: no Indian or Myanmar places are in the library, and
-  // the phone's time zone keeps a point on either side on Bangladesh's places.
+  // Bangladesh's borders: near Basirhat City (India) / Satkhira (Bangladesh)
+  // and Myanmar, an Asia/Dhaka phone stays on Bangladesh's places.
   it.each([
-    ["India", 22.57, 88.37, "bangladesh:1185111"],
+    ["India", 22.7, 88.94, "bangladesh:1185111"],
     ["Myanmar", 20.75, 92.35, "bangladesh:1185095"],
   ])("near the %s border, finds Bangladesh", (_, latitude, longitude, id) => {
     const result = nearestPlaceTo(latitude, longitude, "Asia/Dhaka");

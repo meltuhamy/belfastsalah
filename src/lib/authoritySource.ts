@@ -17,8 +17,8 @@ export function authoritySourceNote(location: string | null): string | null {
 
 /**
  * Places whose official times are a calculation method's, with no authority behind them: the UK's cities,
- * and Pakistan's towns beyond Jamia Banuri's places.
+ * Pakistan's towns beyond Jamia Banuri's places, and mainland India's towns.
  */
 export function isMethodOnly(authority: string): boolean {
-  return authority === "uk" || authority === "pakistan";
+  return authority === "uk" || authority === "pakistan" || authority === "india";
 }

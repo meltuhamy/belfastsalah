@@ -611,6 +611,75 @@ test.describe("following the phone to Gilgit", () => {
   });
 });
 
+test.describe("following the phone to New Delhi", () => {
+  test.use({
+    geolocation: { latitude: 28.6139, longitude: 77.209 },
+    permissions: ["geolocation"],
+    timezoneId: "Asia/Kolkata",
+  });
+
+  test("calculates mainland India with the Karachi method, Hanafi Asr, and says so", async ({ page }) => {
+    await completeSetup(page, { settings: { timeZoneNoticeSeen: "true" } });
+    await storeSettings(page, {
+      home: "current",
+      currentPlace: "london",
+      location: "london",
+    });
+
+    await expect(page.getByText("Now using New Delhi's times")).toBeVisible();
+    await expect
+      .poll(() => todayTimes(page))
+      .toEqual({
+        Fajr: "05:28",
+        Shuruq: "06:46",
+        Duhr: "12:33",
+        Asr: "16:42",
+        Maghrib: "18:21",
+        Isha: "19:39",
+      });
+    await openSettings(page);
+    await openPlaces(page);
+    await openPlaceSettings(page, "current");
+    await expect(page.getByTestId("method-official")).toContainText("University of Islamic Sciences, Karachi");
+    await expect(page.getByTestId("method-official")).toContainText("Calculated");
+  });
+});
+
+test.describe("following the phone to Kozhikode", () => {
+  test.use({
+    geolocation: { latitude: 11.2588, longitude: 75.7804 },
+    permissions: ["geolocation"],
+    timezoneId: "Asia/Kolkata",
+  });
+
+  test("uses AzanTimes Kerala's official times with Shafi'i Asr", async ({ page }) => {
+    await completeSetup(page, { settings: { timeZoneNoticeSeen: "true" } });
+    await storeSettings(page, {
+      home: "current",
+      currentPlace: "london",
+      location: "london",
+    });
+
+    await expect(page.getByText("Now using Kozhikode's times")).toBeVisible();
+    // AzanTimes Kerala's 2026 table for Kozhikode, 1 March.
+    await expect
+      .poll(() => todayTimes(page))
+      .toEqual({
+        Fajr: "05:24",
+        Shuruq: "06:42",
+        Duhr: "12:42",
+        Asr: "16:02",
+        Maghrib: "18:40",
+        Isha: "19:49",
+      });
+    await openSettings(page);
+    await openPlaces(page);
+    await openPlaceSettings(page, "current");
+    await expect(page.getByTestId("method-official")).toContainText("AzanTimes Kerala");
+    await expect(page.getByTestId("method-official")).toContainText("Official");
+  });
+});
+
 test.describe("following the phone to Singapore's border with Johor", () => {
   // The Woodlands waterfront: Johor Bahru is a little nearer than Singapore's
   // Woodlands, but the phone keeps Singapore's time zone.
