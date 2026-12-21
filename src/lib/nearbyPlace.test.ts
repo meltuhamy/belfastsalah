@@ -40,6 +40,19 @@ describe("nearestPlaceTo", () => {
     expect(result.kind === "found" && result.place.id).toBe(id);
   });
 
+  it.each([
+    // More than 100 km from any place before prayer-places 4.4.6-fork.13.
+    ["Phulbani, in Odisha's interior", 20.47, 84.23, "india:1259756"],
+    // Nearer Pakistan's places than India's before.
+    ["Uri, on the Line of Control", 34.08, 74.05, "india:1253694"],
+  ])(
+    "finds an Indian place for %s on an Indian phone",
+    (_, latitude, longitude, id) => {
+      const result = nearestPlaceTo(latitude, longitude, "Asia/Kolkata");
+      expect(result.kind === "found" && result.place.id).toBe(id);
+    }
+  );
+
   it("finds nothing in the middle of the Atlantic", () => {
     expect(nearestPlaceTo(40, -40, null).kind).toBe("none");
   });
