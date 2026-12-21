@@ -1528,6 +1528,11 @@ China likewise has no list of places and no national timetable: a phone on China
 `Asia/Urumqi`) gets `china:<latitude>,<longitude>`, named "China", calculated with the Muslim World League's 18°/17°,
 Hanafi Asr and Dhuhr +5 (what the large apps and norislam.com use there), also "Calculated" and in
 `LATER_ASR_AUTHORITIES`. Its extent meets Afghanistan's in the Wakhan corridor: the clock decides.
+
+Syria likewise has no list of places: a phone on Syria's clock (`Asia/Damascus`) gets `syria:<latitude>,<longitude>`,
+named "Syria", calculated with the method that fits the Ministry of Endowments' Masjidak region tables (18°/17°,
+Shafi'i Asr worked out a day and a half early, Dhuhr +1, Maghrib +2), also "Calculated". Near Jordan, Turkey and
+Lebanon a Syrian clock keeps Syria's point rather than a foreign place within 100 km.
 Yemen has six cities (`yemen:1` to `yemen:6`: Aden, Al Houta, Al Mukalla, Seiyun, Marib, Al Ghaydah), each with
 its own method fitted to the Ministry of Endowments and Guidance's 2026 table (within a minute every day; the
 tables themselves are all rights reserved, so none is shipped). Beyond 100 km of them, Sanaa included, a phone

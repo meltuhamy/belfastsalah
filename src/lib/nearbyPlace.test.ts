@@ -170,6 +170,19 @@ describe("nearestPlaceTo", () => {
     expect(hongKong.kind === "found" && hongKong.place.authority).not.toBe("china");
   });
 
+  it("calculates at the phone's own point in Syria, and keeps it near its neighbours' places", () => {
+    const damascus = nearestPlaceTo(33.51, 36.28, "Asia/Damascus");
+    expect(damascus.kind === "found" && damascus.place.id).toBe("syria:33.51,36.28");
+    expect(damascus.kind === "found" && damascus.place.name).toBe("Syria");
+    // Daraa is close to Jordan's places and Azaz to Turkey's: the Syrian clock keeps Syria.
+    const daraa = nearestPlaceTo(32.62, 36.1, "Asia/Damascus");
+    expect(daraa.kind === "found" && daraa.place.authority).toBe("syria");
+    const azaz = nearestPlaceTo(36.59, 37.04, "Asia/Damascus");
+    expect(azaz.kind === "found" && azaz.place.authority).toBe("syria");
+    const irbid = nearestPlaceTo(32.56, 35.85, "Asia/Amman");
+    expect(irbid.kind === "found" && irbid.place.country).toBe("JO");
+  });
+
   it("finds nothing in the middle of the Atlantic", () => {
     expect(nearestPlaceTo(40, -40, null).kind).toBe("none");
   });

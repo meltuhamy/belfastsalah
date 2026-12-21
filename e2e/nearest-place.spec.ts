@@ -352,6 +352,37 @@ test.describe("in Beijing", () => {
   });
 });
 
+// Syria has no list of places: its times are calculated at the phone's own point with the method that fits the
+// Ministry of Endowments' region tables (18°/17°, Shafi'i Asr a day and a half early, Dhuhr +1, Maghrib +2), on 1 March 2026.
+test.describe("in Damascus", () => {
+  test.use({
+    geolocation: { latitude: 33.5138, longitude: 36.2765 },
+    permissions: ["geolocation"],
+    timezoneId: "Asia/Damascus",
+  });
+
+  test("calculates the times at the phone's point, as Calculated", async ({ page }) => {
+    await completeSetup(page);
+    await openSettings(page);
+    await useCurrentLocation(page);
+    await expect(page.getByTestId("place-row-current")).toContainText(
+      "Current location · SyriaMinistry of Endowments (Syria)Calculated"
+    );
+    await backToSettings(page);
+    await expect(homeName(page)).toHaveText("Current location · Syria");
+
+    await goHome(page);
+    await expect
+      .poll(() => todayTimes(page))
+      .toEqual({ Fajr: "05:41", Shuruq: "07:03", Duhr: "12:48", Asr: "16:02", Maghrib: "18:33", Isha: "19:49" });
+    await expect
+      .poll(() =>
+        page.evaluate(() => JSON.parse(localStorage.getItem("CapacitorStorage.settings") ?? "{}").location)
+      )
+      .toBe("syria:33.51,36.28");
+  });
+});
+
 test.describe("in London", () => {
   test.use({ geolocation: { latitude: 51.52, longitude: -0.1 }, permissions: ["geolocation"] });
 
