@@ -259,6 +259,37 @@ test.describe("in Aden", () => {
   });
 });
 
+// Niger has no list of places: its times are calculated at the phone's own point with the method of the Bureau of
+// Islamic Translations' Niamey calendar (Fajr 18°, Isha 75 minutes after sunset, Shafi'i Asr), on 1 March 2026.
+test.describe("in Niamey", () => {
+  test.use({
+    geolocation: { latitude: 13.51, longitude: 2.11 },
+    permissions: ["geolocation"],
+    timezoneId: "Africa/Niamey",
+  });
+
+  test("calculates the times at the phone's point, as Calculated", async ({ page }) => {
+    await completeSetup(page);
+    await openSettings(page);
+    await useCurrentLocation(page);
+    await expect(page.getByTestId("place-row-current")).toContainText(
+      "Current location · NigerBureau of Islamic Translations, Niger (BUTIN)Calculated"
+    );
+    await backToSettings(page);
+    await expect(homeName(page)).toHaveText("Current location · Niger");
+
+    await goHome(page);
+    await expect
+      .poll(() => todayTimes(page))
+      .toEqual({ Fajr: "05:57", Shuruq: "07:08", Duhr: "13:04", Asr: "16:25", Maghrib: "19:00", Isha: "20:15" });
+    await expect
+      .poll(() =>
+        page.evaluate(() => JSON.parse(localStorage.getItem("CapacitorStorage.settings") ?? "{}").location)
+      )
+      .toBe("niger:13.51,2.11");
+  });
+});
+
 test.describe("in London", () => {
   test.use({ geolocation: { latitude: 51.52, longitude: -0.1 }, permissions: ["geolocation"] });
 

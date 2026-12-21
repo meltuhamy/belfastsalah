@@ -133,6 +133,17 @@ describe("nearestPlaceTo", () => {
     expect(salalah.kind === "found" && salalah.place.authority).toBe("oman");
   });
 
+  it("calculates at the phone's own point in Niger, by its own clock near Nigeria", () => {
+    const niamey = nearestPlaceTo(13.51, 2.11, "Africa/Niamey");
+    expect(niamey.kind === "found" && niamey.place.id).toBe("niger:13.51,2.11");
+    expect(niamey.kind === "found" && niamey.place.name).toBe("Niger");
+    // Maradi, about 40 km from Nigeria: the clock decides which country's method applies.
+    const maradi = nearestPlaceTo(13.5, 7.1, "Africa/Niamey");
+    expect(maradi.kind === "found" && maradi.place.authority).toBe("niger");
+    const katsina = nearestPlaceTo(12.99, 7.6, "Africa/Lagos");
+    expect(katsina.kind === "found" && katsina.place.authority).toBe("nigeria");
+  });
+
   it("finds nothing in the middle of the Atlantic", () => {
     expect(nearestPlaceTo(40, -40, null).kind).toBe("none");
   });
