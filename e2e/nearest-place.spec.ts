@@ -321,6 +321,37 @@ test.describe("in Kabul", () => {
   });
 });
 
+// China has no list of places and no national timetable: its times are calculated at the phone's own point with the
+// Muslim World League's 18°/17°, Hanafi Asr and Dhuhr +5, on 1 March 2026.
+test.describe("in Beijing", () => {
+  test.use({
+    geolocation: { latitude: 39.9, longitude: 116.41 },
+    permissions: ["geolocation"],
+    timezoneId: "Asia/Shanghai",
+  });
+
+  test("calculates the times at the phone's point, as Calculated", async ({ page }) => {
+    await completeSetup(page);
+    await openSettings(page);
+    await useCurrentLocation(page);
+    await expect(page.getByTestId("place-row-current")).toContainText(
+      "Current location · ChinaMuslim World LeagueCalculated"
+    );
+    await backToSettings(page);
+    await expect(homeName(page)).toHaveText("Current location · China");
+
+    await goHome(page);
+    await expect
+      .poll(() => todayTimes(page))
+      .toEqual({ Fajr: "05:19", Shuruq: "06:48", Duhr: "12:32", Asr: "16:23", Maghrib: "18:06", Isha: "19:30" });
+    await expect
+      .poll(() =>
+        page.evaluate(() => JSON.parse(localStorage.getItem("CapacitorStorage.settings") ?? "{}").location)
+      )
+      .toBe("china:39.90,116.41");
+  });
+});
+
 test.describe("in London", () => {
   test.use({ geolocation: { latitude: 51.52, longitude: -0.1 }, permissions: ["geolocation"] });
 

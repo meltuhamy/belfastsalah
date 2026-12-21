@@ -1523,6 +1523,11 @@ Guidance, Hajj and Endowments' permanent Kabul table (Fajr and Isha 18°, Hanafi
 Dhuhr +1, Maghrib +4), also "Calculated". That table is uneven in itself (Asr stays 4:35 for 13 days), so
 86% of its times are within a minute, not all. A new no-pack country with Hanafi Asr goes in
 `LATER_ASR_AUTHORITIES`; `printedAsr.test.ts` checks it.
+
+China likewise has no list of places and no national timetable: a phone on China's clocks (`Asia/Shanghai` or
+`Asia/Urumqi`) gets `china:<latitude>,<longitude>`, named "China", calculated with the Muslim World League's 18°/17°,
+Hanafi Asr and Dhuhr +5 (what the large apps and norislam.com use there), also "Calculated" and in
+`LATER_ASR_AUTHORITIES`. Its extent meets Afghanistan's in the Wakhan corridor: the clock decides.
 Yemen has six cities (`yemen:1` to `yemen:6`: Aden, Al Houta, Al Mukalla, Seiyun, Marib, Al Ghaydah), each with
 its own method fitted to the Ministry of Endowments and Guidance's 2026 table (within a minute every day; the
 tables themselves are all rights reserved, so none is shipped). Beyond 100 km of them, Sanaa included, a phone

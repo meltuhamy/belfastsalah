@@ -157,6 +157,19 @@ describe("nearestPlaceTo", () => {
     expect(hairatan.kind === "found" && hairatan.place.authority).toBe("afghanistan");
   });
 
+  it("calculates at the phone's own point in China, on either of its clocks", () => {
+    const beijing = nearestPlaceTo(39.9, 116.41, "Asia/Shanghai");
+    expect(beijing.kind === "found" && beijing.place.id).toBe("china:39.90,116.41");
+    expect(beijing.kind === "found" && beijing.place.name).toBe("China");
+    const kashgar = nearestPlaceTo(39.47, 75.99, "Asia/Urumqi");
+    expect(kashgar.kind === "found" && kashgar.place.authority).toBe("china");
+    // Over the border the neighbours' clocks keep their own places: Almaty, and Hong Kong's own clock.
+    const almaty = nearestPlaceTo(43.24, 76.89, "Asia/Almaty");
+    expect(almaty.kind === "found" && almaty.place.country).toBe("KZ");
+    const hongKong = nearestPlaceTo(22.32, 114.17, "Asia/Hong_Kong");
+    expect(hongKong.kind === "found" && hongKong.place.authority).not.toBe("china");
+  });
+
   it("finds nothing in the middle of the Atlantic", () => {
     expect(nearestPlaceTo(40, -40, null).kind).toBe("none");
   });
