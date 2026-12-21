@@ -87,6 +87,22 @@ describe("nearestPlaceTo", () => {
     expect(moyale.kind === "found" && moyale.place.authority).not.toBe("ethiopia");
   });
 
+  it("calculates at the phone's own point in Sudan, including near Egypt's border", () => {
+    const khartoum = nearestPlaceTo(15.5, 32.56, "Africa/Khartoum");
+    expect(khartoum.kind === "found" && khartoum.place.id).toBe("sudan:15.50,32.56");
+    expect(khartoum.kind === "found" && khartoum.place.name).toBe("Sudan");
+    // Northern border (~87 km south of Egypt's Tushka): Africa/Khartoum gets Sudan, Africa/Cairo gets Egypt.
+    const borderSudan = nearestPlaceTo(22.0, 31.4, "Africa/Khartoum");
+    expect(borderSudan.kind === "found" && borderSudan.place.id).toBe("sudan:22.00,31.40");
+    const borderEgypt = nearestPlaceTo(22.0, 31.4, "Africa/Cairo");
+    expect(borderEgypt.kind === "found" && borderEgypt.place.authority).toBe("egypt");
+    // Hala'ib: clock decides which country's authority applies.
+    const halaibSudan = nearestPlaceTo(22.215, 36.6507, "Africa/Khartoum");
+    expect(halaibSudan.kind === "found" && halaibSudan.place.id).toBe("sudan:22.22,36.65");
+    const halaibEgypt = nearestPlaceTo(22.215, 36.6507, "Africa/Cairo");
+    expect(halaibEgypt.kind === "found" && halaibEgypt.place.authority).toBe("egypt");
+  });
+
   it("finds nothing in the middle of the Atlantic", () => {
     expect(nearestPlaceTo(40, -40, null).kind).toBe("none");
   });

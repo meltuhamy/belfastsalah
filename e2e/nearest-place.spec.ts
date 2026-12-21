@@ -171,6 +171,37 @@ test.describe("in Addis Ababa", () => {
   });
 });
 
+// Sudan has no list of places either: its times are calculated at the phone's own point with the Sudan Islamic
+// Fiqh Academy's method (18°/18°, Shafi'i Asr, rounded down, Dhuhr +3), on 1 March 2026.
+test.describe("in Khartoum", () => {
+  test.use({
+    geolocation: { latitude: 15.5, longitude: 32.56 },
+    permissions: ["geolocation"],
+    timezoneId: "Africa/Khartoum",
+  });
+
+  test("calculates the times at the phone's point, as Calculated", async ({ page }) => {
+    await completeSetup(page);
+    await openSettings(page);
+    await useCurrentLocation(page);
+    await expect(page.getByTestId("place-row-current")).toContainText(
+      "Current location · SudanSudan Islamic Fiqh AcademyCalculated"
+    );
+    await backToSettings(page);
+    await expect(homeName(page)).toHaveText("Current location · Sudan");
+
+    await goHome(page);
+    await expect
+      .poll(() => todayTimes(page))
+      .toEqual({ Fajr: "04:55", Shuruq: "06:07", Duhr: "12:05", Asr: "15:23", Maghrib: "17:57", Isha: "19:08" });
+    await expect
+      .poll(() =>
+        page.evaluate(() => JSON.parse(localStorage.getItem("CapacitorStorage.settings") ?? "{}").location)
+      )
+      .toBe("sudan:15.50,32.56");
+  });
+});
+
 test.describe("in London", () => {
   test.use({ geolocation: { latitude: 51.52, longitude: -0.1 }, permissions: ["geolocation"] });
 

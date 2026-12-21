@@ -99,13 +99,18 @@ export function nearestPlaceTo(
   if (nearest && SAME_AS_TIMETABLE[nearest.id]) {
     nearest = { ...nearest, id: SAME_AS_TIMETABLE[nearest.id] };
   }
-  if (nearest && nearest.distanceKm <= NEARBY_KM) {
+  const here = pointPlaceAt(point, timeZone ?? undefined);
+  if (
+    nearest &&
+    nearest.distanceKm <= NEARBY_KM &&
+    (!here || nearest.country === here.country)
+  ) {
     const { distanceKm, ...place } = nearest;
     return { kind: "found", place, distanceKm };
   }
-  // Beyond 100 km of any place - all of Nigeria, Iran beyond its provincial capitals, Kazakhstan's steppe -
+  // Beyond 100 km of any place (or where the only place within 100 km is across a border) -
+  // all of Nigeria, Ethiopia and Sudan, Iran beyond its provincial capitals, Kazakhstan's steppe -
   // the authority's method at the phone's own point.
-  const here = pointPlaceAt(point, timeZone ?? undefined);
   if (here) return { kind: "found", place: here, distanceKm: 0 };
   if (!nearest) return { kind: "none", nearest: null, distanceKm: null };
   const { distanceKm, ...place } = nearest;
