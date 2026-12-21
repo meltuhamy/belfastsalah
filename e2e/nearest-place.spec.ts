@@ -233,6 +233,32 @@ test.describe("in Baghdad", () => {
   });
 });
 
+// Yemen's six cities each have a method fitted to the Ministry of Endowments' 2026 table; the table is not shipped,
+// so they are Calculated. Its table for Aden on 1 March 2026 is within a minute of these.
+test.describe("in Aden", () => {
+  test.use({
+    geolocation: { latitude: 12.8, longitude: 45.03 },
+    permissions: ["geolocation"],
+    timezoneId: "Asia/Aden",
+  });
+
+  test("finds Aden, with its own method, as Calculated", async ({ page }) => {
+    await completeSetup(page);
+    await openSettings(page);
+    await useCurrentLocation(page);
+    await expect(page.getByTestId("place-row-current")).toContainText(
+      "Current location · AdenMinistry of Endowments and Guidance (Yemen)Calculated"
+    );
+    await backToSettings(page);
+    await expect(homeName(page)).toHaveText("Current location · Aden");
+
+    await goHome(page);
+    await expect
+      .poll(() => todayTimes(page))
+      .toEqual({ Fajr: "05:11", Shuruq: "06:16", Duhr: "12:14", Asr: "15:33", Maghrib: "18:09", Isha: "19:16" });
+  });
+});
+
 test.describe("in London", () => {
   test.use({ geolocation: { latitude: 51.52, longitude: -0.1 }, permissions: ["geolocation"] });
 

@@ -117,6 +117,22 @@ describe("nearestPlaceTo", () => {
     expect(eastIraq.kind === "found" && eastIraq.place.id).toBe("iraq:33.00,46.00");
   });
 
+  it("finds Yemen's six cities, and calculates at the phone's own point beyond them", () => {
+    const aden = nearestPlaceTo(12.8, 45.03, "Asia/Aden");
+    expect(aden.kind === "found" && aden.place.id).toBe("yemen:1");
+    expect(aden.kind === "found" && aden.place.name).toBe("Aden");
+    const sanaa = nearestPlaceTo(15.35, 44.21, "Asia/Aden");
+    expect(sanaa.kind === "found" && sanaa.place.id).toBe("yemen:15.35,44.21");
+    expect(sanaa.kind === "found" && sanaa.place.name).toBe("Yemen");
+    // Haradh, by the Saudi border: the clock decides which country's times apply.
+    const haradh = nearestPlaceTo(16.41, 43.06, "Asia/Aden");
+    expect(haradh.kind === "found" && haradh.place.id).toBe("yemen:16.41,43.06");
+    const jazan = nearestPlaceTo(16.89, 42.55, "Asia/Riyadh");
+    expect(jazan.kind === "found" && jazan.place.authority).toBe("saudi");
+    const salalah = nearestPlaceTo(17.02, 54.09, "Asia/Muscat");
+    expect(salalah.kind === "found" && salalah.place.authority).toBe("oman");
+  });
+
   it("finds nothing in the middle of the Atlantic", () => {
     expect(nearestPlaceTo(40, -40, null).kind).toBe("none");
   });

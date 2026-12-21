@@ -19,11 +19,12 @@ export function authoritySourceNote(location: string | null): string | null {
 }
 
 /**
- * Places whose official times are a calculation method's, with no authority behind them: the UK's cities,
- * Pakistan's towns beyond Jamia Banuri's places, mainland India's towns, Nigeria, Ethiopia, Sudan and Iraq.
+ * Places whose times are always a calculation method's, with no published table shipped: the UK's cities,
+ * Pakistan's towns beyond Jamia Banuri's places, mainland India's towns, Nigeria, Ethiopia, Sudan, Iraq and
+ * Yemen (whose six cities each have a method fitted to the ministry's table, not the table itself).
  */
 export function isMethodOnly(authority: string): boolean {
-  return authority === "uk" || authority === "pakistan" || authority === "india" || authority === "nigeria" || authority === "ethiopia" || authority === "sudan" || authority === "iraq";
+  return authority === "uk" || authority === "pakistan" || authority === "india" || authority === "nigeria" || authority === "ethiopia" || authority === "sudan" || authority === "iraq" || authority === "yemen";
 }
 
 /**

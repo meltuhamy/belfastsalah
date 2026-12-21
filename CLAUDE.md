@@ -1513,6 +1513,11 @@ Sudan likewise has no list of places: a phone on Sudan's clock (`Africa/Khartoum
 Iraq likewise has no list of places: a phone on Iraq's clock (`Asia/Baghdad`) gets
 `iraq:<latitude>,<longitude>`, named "Iraq", calculated with the Sunni Endowment Diwan's method
 (Fajr 18°, Isha 17°, Shafi'i Asr, nearest minute, Sunrise −1, Dhuhr +5, Asr +3, Maghrib +3), also "Calculated".
+Yemen has six cities (`yemen:1` to `yemen:6`: Aden, Al Houta, Al Mukalla, Seiyun, Marib, Al Ghaydah), each with
+its own method fitted to the Ministry of Endowments and Guidance's 2026 table (within a minute every day; the
+tables themselves are all rights reserved, so none is shipped). Beyond 100 km of them, Sanaa included, a phone
+on Yemen's clock (`Asia/Aden`) gets `yemen:<latitude>,<longitude>` with the nearest city's method. All of
+Yemen is "Calculated".
 Every covered country works the same way beyond 100 km of any of its places (Iran beyond its 31
 provincial capitals, Kazakhstan's steppe, Albania's south, Shetland): a point place
 `<authority>:<latitude>,<longitude>` (prayer-places' `pointPlaceAt`, `isPointPlace`) with the authority's
