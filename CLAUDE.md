@@ -1566,6 +1566,14 @@ and most of the east and south). Azerbaijan (`Asia/Baku`) gets `azerbaijan:<lati
 Muslims Board's method fitted to Baku's tables (Fajr 16°, Maghrib 3.5°, Isha 15°, Hanafi Asr). Tajikistan
 (`Asia/Dushanbe`) gets `tajikistan:<latitude>,<longitude>` with the Muslim World League's 18°/17° and Hanafi Asr: its
 Islamic Centre's table is a congregation schedule. All "Calculated"; Azerbaijan and Tajikistan print the later Asr.
+
+Kyrgyzstan (`Asia/Bishkek`) gets `kyrgyzstan:<latitude>,<longitude>` with a method fitted to the muftiate's Bishkek
+table (Fajr 18°, Isha 16°, Hanafi Asr, Maghrib 7 minutes after sunset), "Calculated", printing the later Asr.
+
+Chad (`Africa/Ndjamena`), the Philippines (`Asia/Manila`), Sierra Leone (`Africa/Freetown`), Mauritania
+(`Africa/Nouakchott`), the Gambia (`Africa/Banjul`) and Turkmenistan (`Asia/Ashgabat`) publish no timetable that could
+be found: each gets `<country>:<latitude>,<longitude>` (`chad`, `philippines`, `sierraleone`, `mauritania`, `gambia`,
+`turkmenistan`) with the Muslim World League's 18°/17°, "Calculated"; Turkmenistan prints the later (Hanafi) Asr.
 Yemen has six cities (`yemen:1` to `yemen:6`: Aden, Al Houta, Al Mukalla, Seiyun, Marib, Al Ghaydah), each with
 its own method fitted to the Ministry of Endowments and Guidance's 2026 table (within a minute every day; the
 tables themselves are all rights reserved, so none is shipped). Beyond 100 km of them, Sanaa included, a phone

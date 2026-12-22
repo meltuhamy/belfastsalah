@@ -808,6 +808,127 @@ test.describe("in Dushanbe", () => {
   });
 });
 
+// Kyrgyzstan: the method fitted to the muftiate's Bishkek table (06:04, 07:38, 13:14, 17:06, 18:56 and 20:13 on 1 March
+// 2026), at the phone's point; the later (Hanafi) Asr.
+test.describe("in Bishkek", () => {
+  test.use({
+    geolocation: { latitude: 42.8746, longitude: 74.5698 },
+    permissions: ["geolocation"],
+    timezoneId: "Asia/Bishkek",
+  });
+
+  test("calculates the times at the phone's point, as Calculated", async ({ page }) => {
+    await completeSetup(page);
+    await openSettings(page);
+    await useCurrentLocation(page);
+    await expect(page.getByTestId("place-row-current")).toContainText(
+      "Current location · KyrgyzstanSpiritual Administration of Muslims of KyrgyzstanCalculated"
+    );
+    await backToSettings(page);
+    await expect(homeName(page)).toHaveText("Current location · Kyrgyzstan");
+
+    await goHome(page);
+    await expect
+      .poll(() => todayTimes(page))
+      .toEqual({ Fajr: "06:04", Shuruq: "07:38", Duhr: "13:14", Asr: "17:07", Maghrib: "18:57", Isha: "20:14" });
+    await expect
+      .poll(() =>
+        page.evaluate(() => JSON.parse(localStorage.getItem("CapacitorStorage.settings") ?? "{}").location)
+      )
+      .toBe("kyrgyzstan:42.87,74.57");
+  });
+});
+
+// The Philippines: no published timetable; the Muslim World League's 18°/17°, Shafi'i Asr, at the phone's point.
+test.describe("in Manila", () => {
+  test.use({
+    geolocation: { latitude: 14.5995, longitude: 120.9842 },
+    permissions: ["geolocation"],
+    timezoneId: "Asia/Manila",
+  });
+
+  test("calculates the times at the phone's point, as Calculated", async ({ page }) => {
+    await completeSetup(page);
+    await openSettings(page);
+    await useCurrentLocation(page);
+    await expect(page.getByTestId("place-row-current")).toContainText(
+      "Current location · PhilippinesMuslim World LeagueCalculated"
+    );
+    await backToSettings(page);
+    await expect(homeName(page)).toHaveText("Current location · Philippines");
+
+    await goHome(page);
+    await expect
+      .poll(() => todayTimes(page))
+      .toEqual({ Fajr: "05:02", Shuruq: "06:13", Duhr: "12:08", Asr: "15:30", Maghrib: "18:04", Isha: "19:11" });
+    await expect
+      .poll(() =>
+        page.evaluate(() => JSON.parse(localStorage.getItem("CapacitorStorage.settings") ?? "{}").location)
+      )
+      .toBe("philippines:14.60,120.98");
+  });
+});
+
+// Turkmenistan: no published timetable; the Muslim World League's 18°/17° with the later (Hanafi) Asr.
+test.describe("in Ashgabat", () => {
+  test.use({
+    geolocation: { latitude: 37.9601, longitude: 58.3261 },
+    permissions: ["geolocation"],
+    timezoneId: "Asia/Ashgabat",
+  });
+
+  test("calculates the times at the phone's point, as Calculated", async ({ page }) => {
+    await completeSetup(page);
+    await openSettings(page);
+    await useCurrentLocation(page);
+    await expect(page.getByTestId("place-row-current")).toContainText(
+      "Current location · TurkmenistanMuslim World LeagueCalculated"
+    );
+    await backToSettings(page);
+    await expect(homeName(page)).toHaveText("Current location · Turkmenistan");
+
+    await goHome(page);
+    await expect
+      .poll(() => todayTimes(page))
+      .toEqual({ Fajr: "06:11", Shuruq: "07:39", Duhr: "13:19", Asr: "17:18", Maghrib: "19:00", Isha: "20:22" });
+    await expect
+      .poll(() =>
+        page.evaluate(() => JSON.parse(localStorage.getItem("CapacitorStorage.settings") ?? "{}").location)
+      )
+      .toBe("turkmenistan:37.96,58.33");
+  });
+});
+
+// Mauritania: no published timetable; the Muslim World League's 18°/17°, Shafi'i Asr, at the phone's point.
+test.describe("in Nouakchott", () => {
+  test.use({
+    geolocation: { latitude: 18.0735, longitude: -15.9582 },
+    permissions: ["geolocation"],
+    timezoneId: "Africa/Nouakchott",
+  });
+
+  test("calculates the times at the phone's point, as Calculated", async ({ page }) => {
+    await completeSetup(page);
+    await openSettings(page);
+    await useCurrentLocation(page);
+    await expect(page.getByTestId("place-row-current")).toContainText(
+      "Current location · MauritaniaMuslim World LeagueCalculated"
+    );
+    await backToSettings(page);
+    await expect(homeName(page)).toHaveText("Current location · Mauritania");
+
+    await goHome(page);
+    await expect
+      .poll(() => todayTimes(page))
+      .toEqual({ Fajr: "06:10", Shuruq: "07:23", Duhr: "13:16", Asr: "16:38", Maghrib: "19:10", Isha: "20:18" });
+    await expect
+      .poll(() =>
+        page.evaluate(() => JSON.parse(localStorage.getItem("CapacitorStorage.settings") ?? "{}").location)
+      )
+      .toBe("mauritania:18.07,-15.96");
+  });
+});
+
 test.describe("in London", () => {
   test.use({ geolocation: { latitude: 51.52, longitude: -0.1 }, permissions: ["geolocation"] });
 

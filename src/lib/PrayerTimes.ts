@@ -306,7 +306,7 @@ export function prayerToString(prayer: Prayer): string {
 // The authorities whose tables print the later Asr (two shadow lengths), as
 // prayer-places reproduces them (printedAsr.test.ts checks every authority).
 // The rest print the earlier, as do Belfast's and Diyanet's Istanbul tables.
-const LATER_ASR_AUTHORITIES: ReadonlySet<string> = new Set(["banuri", "pakistan", "india", "kazakhstan", "bangladesh", "uzbekistan", "afghanistan", "china", "tatarstan", "azerbaijan", "tajikistan"]);
+const LATER_ASR_AUTHORITIES: ReadonlySet<string> = new Set(["banuri", "pakistan", "india", "kazakhstan", "bangladesh", "uzbekistan", "afghanistan", "china", "tatarstan", "azerbaijan", "tajikistan", "kyrgyzstan", "turkmenistan"]);
 
 /**
  * Which Asr a place's official times print (MEL-429): London's timetable
