@@ -383,6 +383,37 @@ test.describe("in Damascus", () => {
   });
 });
 
+// Tanzania has no list of places and no official timetable: its times are calculated at the phone's own point with
+// the Muslim World League's 18°/17° and Shafi'i Asr, on 1 March 2026.
+test.describe("in Dar es Salaam", () => {
+  test.use({
+    geolocation: { latitude: -6.7924, longitude: 39.2083 },
+    permissions: ["geolocation"],
+    timezoneId: "Africa/Dar_es_Salaam",
+  });
+
+  test("calculates the times at the phone's point, as Calculated", async ({ page }) => {
+    await completeSetup(page);
+    await openSettings(page);
+    await useCurrentLocation(page);
+    await expect(page.getByTestId("place-row-current")).toContainText(
+      "Current location · TanzaniaMuslim World LeagueCalculated"
+    );
+    await backToSettings(page);
+    await expect(homeName(page)).toHaveText("Current location · Tanzania");
+
+    await goHome(page);
+    await expect
+      .poll(() => todayTimes(page))
+      .toEqual({ Fajr: "05:18", Shuruq: "06:29", Duhr: "12:35", Asr: "15:38", Maghrib: "18:42", Isha: "19:48" });
+    await expect
+      .poll(() =>
+        page.evaluate(() => JSON.parse(localStorage.getItem("CapacitorStorage.settings") ?? "{}").location)
+      )
+      .toBe("tanzania:-6.79,39.21");
+  });
+});
+
 test.describe("in London", () => {
   test.use({ geolocation: { latitude: 51.52, longitude: -0.1 }, permissions: ["geolocation"] });
 

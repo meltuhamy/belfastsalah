@@ -183,6 +183,17 @@ describe("nearestPlaceTo", () => {
     expect(irbid.kind === "found" && irbid.place.country).toBe("JO");
   });
 
+  it("calculates at the phone's own point in Tanzania, by its own clock", () => {
+    const dar = nearestPlaceTo(-6.79, 39.21, "Africa/Dar_es_Salaam");
+    expect(dar.kind === "found" && dar.place.id).toBe("tanzania:-6.79,39.21");
+    expect(dar.kind === "found" && dar.place.name).toBe("Tanzania");
+    const zanzibar = nearestPlaceTo(-6.16, 39.19, "Africa/Dar_es_Salaam");
+    expect(zanzibar.kind === "found" && zanzibar.place.authority).toBe("tanzania");
+    // Over the border at Namanga, Kenya's clock: never Tanzania.
+    const namanga = nearestPlaceTo(-2.54, 36.8, "Africa/Nairobi");
+    expect(namanga.kind === "found" && namanga.place.authority).not.toBe("tanzania");
+  });
+
   it("finds nothing in the middle of the Atlantic", () => {
     expect(nearestPlaceTo(40, -40, null).kind).toBe("none");
   });

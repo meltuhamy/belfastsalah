@@ -1533,6 +1533,10 @@ Syria likewise has no list of places: a phone on Syria's clock (`Asia/Damascus`)
 named "Syria", calculated with the method that fits the Ministry of Endowments' Masjidak region tables (18°/17°,
 Shafi'i Asr worked out a day and a half early, Dhuhr +1, Maghrib +2), also "Calculated". Near Jordan, Turkey and
 Lebanon a Syrian clock keeps Syria's point rather than a foreign place within 100 km.
+
+Tanzania likewise has no list of places and no official timetable: a phone on Tanzania's clock
+(`Africa/Dar_es_Salaam`) gets `tanzania:<latitude>,<longitude>`, named "Tanzania", calculated with the Muslim World
+League's 18°/17° and Shafi'i Asr, also "Calculated". Kenya and Uganda share its UTC+3 but not its clock name.
 Yemen has six cities (`yemen:1` to `yemen:6`: Aden, Al Houta, Al Mukalla, Seiyun, Marib, Al Ghaydah), each with
 its own method fitted to the Ministry of Endowments and Guidance's 2026 table (within a minute every day; the
 tables themselves are all rights reserved, so none is shipped). Beyond 100 km of them, Sanaa included, a phone
