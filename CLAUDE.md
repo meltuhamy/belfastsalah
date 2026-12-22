@@ -1537,6 +1537,10 @@ Lebanon a Syrian clock keeps Syria's point rather than a foreign place within 10
 Tanzania likewise has no list of places and no official timetable: a phone on Tanzania's clock
 (`Africa/Dar_es_Salaam`) gets `tanzania:<latitude>,<longitude>`, named "Tanzania", calculated with the Muslim World
 League's 18°/17° and Shafi'i Asr, also "Calculated". Kenya and Uganda share its UTC+3 but not its clock name.
+
+Mali likewise has no list of places and no official timetable: a phone on Mali's clock (`Africa/Bamako`) gets
+`mali:<latitude>,<longitude>`, named "Mali", calculated with the Muslim World League's 18°/17° and Shafi'i Asr, also
+"Calculated". Two mosques' calendars use 15°/15°; the earlier 18° Fajr was chosen on purpose.
 Yemen has six cities (`yemen:1` to `yemen:6`: Aden, Al Houta, Al Mukalla, Seiyun, Marib, Al Ghaydah), each with
 its own method fitted to the Ministry of Endowments and Guidance's 2026 table (within a minute every day; the
 tables themselves are all rights reserved, so none is shipped). Beyond 100 km of them, Sanaa included, a phone

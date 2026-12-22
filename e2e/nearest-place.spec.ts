@@ -414,6 +414,37 @@ test.describe("in Dar es Salaam", () => {
   });
 });
 
+// Mali has no list of places and no official timetable: its times are calculated at the phone's own point with the
+// Muslim World League's 18°/17° and Shafi'i Asr, on 1 March 2026.
+test.describe("in Bamako", () => {
+  test.use({
+    geolocation: { latitude: 12.6392, longitude: -8.0029 },
+    permissions: ["geolocation"],
+    timezoneId: "Africa/Bamako",
+  });
+
+  test("calculates the times at the phone's point, as Calculated", async ({ page }) => {
+    await completeSetup(page);
+    await openSettings(page);
+    await useCurrentLocation(page);
+    await expect(page.getByTestId("place-row-current")).toContainText(
+      "Current location · MaliMuslim World LeagueCalculated"
+    );
+    await backToSettings(page);
+    await expect(homeName(page)).toHaveText("Current location · Mali");
+
+    await goHome(page);
+    await expect
+      .poll(() => todayTimes(page))
+      .toEqual({ Fajr: "05:37", Shuruq: "06:48", Duhr: "12:44", Asr: "16:05", Maghrib: "18:41", Isha: "19:48" });
+    await expect
+      .poll(() =>
+        page.evaluate(() => JSON.parse(localStorage.getItem("CapacitorStorage.settings") ?? "{}").location)
+      )
+      .toBe("mali:12.64,-8.00");
+  });
+});
+
 test.describe("in London", () => {
   test.use({ geolocation: { latitude: 51.52, longitude: -0.1 }, permissions: ["geolocation"] });
 

@@ -194,6 +194,17 @@ describe("nearestPlaceTo", () => {
     expect(namanga.kind === "found" && namanga.place.authority).not.toBe("tanzania");
   });
 
+  it("calculates at the phone's own point in Mali, by its own clock", () => {
+    const bamako = nearestPlaceTo(12.64, -8.0, "Africa/Bamako");
+    expect(bamako.kind === "found" && bamako.place.id).toBe("mali:12.64,-8.00");
+    expect(bamako.kind === "found" && bamako.place.name).toBe("Mali");
+    // Ansongo, near Niger: Mali's clock keeps Mali; over the border on Niger's clock, Niger.
+    const ansongo = nearestPlaceTo(15.66, 0.5, "Africa/Bamako");
+    expect(ansongo.kind === "found" && ansongo.place.authority).toBe("mali");
+    const ayorou = nearestPlaceTo(14.73, 0.92, "Africa/Niamey");
+    expect(ayorou.kind === "found" && ayorou.place.authority).toBe("niger");
+  });
+
   it("finds nothing in the middle of the Atlantic", () => {
     expect(nearestPlaceTo(40, -40, null).kind).toBe("none");
   });
