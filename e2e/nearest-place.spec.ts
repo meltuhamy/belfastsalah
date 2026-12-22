@@ -1050,6 +1050,36 @@ test.describe("in Gaza", () => {
   });
 });
 
+// Israel's clock: calculated as Palestine (the Islamic Council for Fatwa's Jerusalem times are Jordan's method).
+test.describe("in Nazareth", () => {
+  test.use({
+    geolocation: { latitude: 32.6996, longitude: 35.3035 },
+    permissions: ["geolocation"],
+    timezoneId: "Asia/Jerusalem",
+  });
+
+  test("calculates the times at the phone's point, as Calculated", async ({ page }) => {
+    await completeSetup(page);
+    await openSettings(page);
+    await useCurrentLocation(page);
+    await expect(page.getByTestId("place-row-current")).toContainText(
+      "Current location · PalestineMinistry of Awqaf and Islamic Affairs (Jordan)Calculated"
+    );
+    await backToSettings(page);
+    await expect(homeName(page)).toHaveText("Current location · Palestine");
+
+    await goHome(page);
+    await expect
+      .poll(() => todayTimes(page))
+      .toEqual({ Fajr: "04:45", Shuruq: "06:01", Duhr: "11:51", Asr: "15:08", Maghrib: "17:41", Isha: "18:58" });
+    await expect
+      .poll(() =>
+        page.evaluate(() => JSON.parse(localStorage.getItem("CapacitorStorage.settings") ?? "{}").location)
+      )
+      .toBe("palestine:32.70,35.30");
+  });
+});
+
 test.describe("in London", () => {
   test.use({ geolocation: { latitude: 51.52, longitude: -0.1 }, permissions: ["geolocation"] });
 

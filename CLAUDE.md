@@ -1584,7 +1584,9 @@ Palestine publishes no timetable that could be found: a phone on the West Bank's
 `Asia/Gaza`) gets `palestine:<latitude>,<longitude>` with the Jordanian ministry's method, its horizon set by height
 (hills, Jordan Valley, Gaza's coast), "Calculated". Within 20 km of Jerusalem it gets Jerusalem's own place
 (`jordan:33`, the ministry's published table): a place on a clock the phone's country doesn't keep only stands for
-its own town (`nearestPlaceTo`, BORDER_KM).
+its own town (`nearestPlaceTo`, BORDER_KM). A phone on Israel's clock (`Asia/Jerusalem`) is treated the same, as
+`palestine:<latitude>,<longitude>`: the Islamic Council for Fatwa gives the Arab towns Jerusalem's times, which match
+that method.
 
 Germany has 150 cities (`germany:<Diyanet's city id>`, Berlin `germany:11002`) on the shared calendar of its mosque
 associations (DITIB, IGMG and others), as published per city on namazvakitleri.diyanet.gov.tr: "Official" from

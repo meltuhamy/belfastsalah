@@ -276,6 +276,10 @@ describe("nearestPlaceTo", () => {
       [32.22, 35.26, "Asia/Hebron", "palestine:32.22,35.26"], // Nablus
       [31.86, 35.46, "Asia/Hebron", "palestine:31.86,35.46"], // Jericho
       [31.5, 34.47, "Asia/Gaza", "palestine:31.50,34.47"], // Gaza
+      // On Israel's clock too: Jerusalem's own table near it, the phone's point beyond.
+      [31.78, 35.23, "Asia/Jerusalem", "jordan:33"],
+      [32.08, 34.78, "Asia/Jerusalem", "palestine:32.08,34.78"], // Tel Aviv
+      [32.7, 35.3, "Asia/Jerusalem", "palestine:32.70,35.30"], // Nazareth
     ] as const) {
       const found = nearestPlaceTo(lat, lon, tz);
       expect(found.kind === "found" && found.place.id).toBe(id);
