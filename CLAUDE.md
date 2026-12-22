@@ -1559,6 +1559,13 @@ one's clock (`Africa/Mogadishu`, `Africa/Ouagadougou`, `Africa/Abidjan`) gets `s
 (`Africa/Conakry`) gets `guinea:<latitude>,<longitude>` with a method fitted to its religious affairs office's 2026
 Conakry Ramadan table (Fajr, sunrise, Maghrib and Isha within a minute; its Dhuhr and Asr are congregation times, so
 start times are shown). All "Calculated".
+
+Libya (`Africa/Tripoli`) gets `libya:<latitude>,<longitude>` with a method fitted to the Awqaf's 122 city tables:
+Fajr at 18° in most of the country, at the true dawn (15°) where the nearest city's table moved it (Benghazi, Sabha
+and most of the east and south). Azerbaijan (`Asia/Baku`) gets `azerbaijan:<latitude>,<longitude>` with the Caucasus
+Muslims Board's method fitted to Baku's tables (Fajr 16°, Maghrib 3.5°, Isha 15°, Hanafi Asr). Tajikistan
+(`Asia/Dushanbe`) gets `tajikistan:<latitude>,<longitude>` with the Muslim World League's 18°/17° and Hanafi Asr: its
+Islamic Centre's table is a congregation schedule. All "Calculated"; Azerbaijan and Tajikistan print the later Asr.
 Yemen has six cities (`yemen:1` to `yemen:6`: Aden, Al Houta, Al Mukalla, Seiyun, Marib, Al Ghaydah), each with
 its own method fitted to the Ministry of Endowments and Guidance's 2026 table (within a minute every day; the
 tables themselves are all rights reserved, so none is shipped). Beyond 100 km of them, Sanaa included, a phone

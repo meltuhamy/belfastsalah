@@ -244,6 +244,21 @@ describe("nearestPlaceTo", () => {
     expect(accra.kind === "found" && accra.place.authority).not.toBe("cotedivoire");
   });
 
+  it("calculates at the phone's own point in Libya, Azerbaijan and Tajikistan", () => {
+    for (const [lat, lon, tz, id] of [
+      [32.89, 13.19, "Africa/Tripoli", "libya:32.89,13.19"],
+      [40.38, 49.89, "Asia/Baku", "azerbaijan:40.38,49.89"],
+      [39.21, 45.41, "Asia/Baku", "azerbaijan:39.21,45.41"],
+      [38.56, 68.79, "Asia/Dushanbe", "tajikistan:38.56,68.79"],
+    ] as const) {
+      const found = nearestPlaceTo(lat, lon, tz);
+      expect(found.kind === "found" && found.place.id).toBe(id);
+    }
+    // Tabriz keeps Iran's own clock.
+    const tabriz = nearestPlaceTo(38.08, 46.29, "Asia/Tehran");
+    expect(tabriz.kind === "found" && tabriz.place.authority).not.toBe("azerbaijan");
+  });
+
   it("finds nothing in the middle of the Atlantic", () => {
     expect(nearestPlaceTo(40, -40, null).kind).toBe("none");
   });

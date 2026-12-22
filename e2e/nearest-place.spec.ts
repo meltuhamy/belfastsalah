@@ -686,6 +686,128 @@ test.describe("in Conakry", () => {
   });
 });
 
+// Libya: a method fitted to the Awqaf's 122 city tables, at the phone's point. Tripoli's table prints 06:11, 07:35,
+// 13:23, 16:35, 19:08 and 20:27 on 1 March 2026.
+test.describe("in Tripoli", () => {
+  test.use({
+    geolocation: { latitude: 32.8872, longitude: 13.1913 },
+    permissions: ["geolocation"],
+    timezoneId: "Africa/Tripoli",
+  });
+
+  test("calculates the times at the phone's point, as Calculated", async ({ page }) => {
+    await completeSetup(page);
+    await openSettings(page);
+    await useCurrentLocation(page);
+    await expect(page.getByTestId("place-row-current")).toContainText(
+      "Current location · LibyaGeneral Authority of Awqaf and Islamic AffairsCalculated"
+    );
+    await backToSettings(page);
+    await expect(homeName(page)).toHaveText("Current location · Libya");
+
+    await goHome(page);
+    await expect
+      .poll(() => todayTimes(page))
+      .toEqual({ Fajr: "06:11", Shuruq: "07:35", Duhr: "13:23", Asr: "16:35", Maghrib: "19:08", Isha: "20:28" });
+    await expect
+      .poll(() =>
+        page.evaluate(() => JSON.parse(localStorage.getItem("CapacitorStorage.settings") ?? "{}").location)
+      )
+      .toBe("libya:32.89,13.19");
+  });
+});
+
+// Benghazi's table moved Fajr to the true dawn (15°); it prints exactly these times on 1 March 2026.
+test.describe("in Benghazi", () => {
+  test.use({
+    geolocation: { latitude: 32.1167, longitude: 20.0667 },
+    permissions: ["geolocation"],
+    timezoneId: "Africa/Tripoli",
+  });
+
+  test("calculates the times at the phone's point, as Calculated", async ({ page }) => {
+    await completeSetup(page);
+    await openSettings(page);
+    await useCurrentLocation(page);
+    await expect(page.getByTestId("place-row-current")).toContainText(
+      "Current location · LibyaGeneral Authority of Awqaf and Islamic AffairsCalculated"
+    );
+    await backToSettings(page);
+    await expect(homeName(page)).toHaveText("Current location · Libya");
+
+    await goHome(page);
+    await expect
+      .poll(() => todayTimes(page))
+      .toEqual({ Fajr: "06:00", Shuruq: "07:07", Duhr: "12:56", Asr: "16:08", Maghrib: "18:41", Isha: "20:00" });
+    await expect
+      .poll(() =>
+        page.evaluate(() => JSON.parse(localStorage.getItem("CapacitorStorage.settings") ?? "{}").location)
+      )
+      .toBe("libya:32.12,20.07");
+  });
+});
+
+// Azerbaijan: the Caucasus Muslims Board's method fitted to Baku's tables (05:54, 07:14, 12:53, 16:49, 18:47 and
+// 19:47 on 1 March 2026), at the phone's point; the later (Hanafi) Asr.
+test.describe("in Baku", () => {
+  test.use({
+    geolocation: { latitude: 40.3777, longitude: 49.892 },
+    permissions: ["geolocation"],
+    timezoneId: "Asia/Baku",
+  });
+
+  test("calculates the times at the phone's point, as Calculated", async ({ page }) => {
+    await completeSetup(page);
+    await openSettings(page);
+    await useCurrentLocation(page);
+    await expect(page.getByTestId("place-row-current")).toContainText(
+      "Current location · AzerbaijanCaucasus Muslims BoardCalculated"
+    );
+    await backToSettings(page);
+    await expect(homeName(page)).toHaveText("Current location · Azerbaijan");
+
+    await goHome(page);
+    await expect
+      .poll(() => todayTimes(page))
+      .toEqual({ Fajr: "05:55", Shuruq: "07:14", Duhr: "12:53", Asr: "16:48", Maghrib: "18:46", Isha: "19:46" });
+    await expect
+      .poll(() =>
+        page.evaluate(() => JSON.parse(localStorage.getItem("CapacitorStorage.settings") ?? "{}").location)
+      )
+      .toBe("azerbaijan:40.38,49.89");
+  });
+});
+
+// Tajikistan: the Muslim World League's 18°/17° with the later (Hanafi) Asr at the phone's point, on 1 March 2026.
+test.describe("in Dushanbe", () => {
+  test.use({
+    geolocation: { latitude: 38.5598, longitude: 68.787 },
+    permissions: ["geolocation"],
+    timezoneId: "Asia/Dushanbe",
+  });
+
+  test("calculates the times at the phone's point, as Calculated", async ({ page }) => {
+    await completeSetup(page);
+    await openSettings(page);
+    await useCurrentLocation(page);
+    await expect(page.getByTestId("place-row-current")).toContainText(
+      "Current location · TajikistanMuslim World LeagueCalculated"
+    );
+    await backToSettings(page);
+    await expect(homeName(page)).toHaveText("Current location · Tajikistan");
+
+    await goHome(page);
+    await expect
+      .poll(() => todayTimes(page))
+      .toEqual({ Fajr: "05:29", Shuruq: "06:57", Duhr: "12:37", Asr: "16:35", Maghrib: "18:18", Isha: "19:41" });
+    await expect
+      .poll(() =>
+        page.evaluate(() => JSON.parse(localStorage.getItem("CapacitorStorage.settings") ?? "{}").location)
+      )
+      .toBe("tajikistan:38.56,68.79");
+  });
+});
+
 test.describe("in London", () => {
   test.use({ geolocation: { latitude: 51.52, longitude: -0.1 }, permissions: ["geolocation"] });
 
