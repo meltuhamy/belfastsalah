@@ -929,6 +929,66 @@ test.describe("in Nouakchott", () => {
   });
 });
 
+// France: no shared national timetable; the Muslim World League's 18°/17° at the phone's point.
+test.describe("in Paris", () => {
+  test.use({
+    geolocation: { latitude: 48.8566, longitude: 2.3522 },
+    permissions: ["geolocation"],
+    timezoneId: "Europe/Paris",
+  });
+
+  test("calculates the times at the phone's point, as Calculated", async ({ page }) => {
+    await completeSetup(page);
+    await openSettings(page);
+    await useCurrentLocation(page);
+    await expect(page.getByTestId("place-row-current")).toContainText(
+      "Current location · FranceMuslim World LeagueCalculated"
+    );
+    await backToSettings(page);
+    await expect(homeName(page)).toHaveText("Current location · France");
+
+    await goHome(page);
+    await expect
+      .poll(() => todayTimes(page))
+      .toEqual({ Fajr: "05:48", Shuruq: "07:33", Duhr: "13:03", Asr: "15:59", Maghrib: "18:34", Isha: "20:13" });
+    await expect
+      .poll(() =>
+        page.evaluate(() => JSON.parse(localStorage.getItem("CapacitorStorage.settings") ?? "{}").location)
+      )
+      .toBe("france:48.86,2.35");
+  });
+});
+
+// Lyon: a method fitted to the shared calendar of the Rhône imams' theological council (CTIR).
+test.describe("in Lyon", () => {
+  test.use({
+    geolocation: { latitude: 45.764, longitude: 4.8357 },
+    permissions: ["geolocation"],
+    timezoneId: "Europe/Paris",
+  });
+
+  test("calculates the times at the phone's point, as Calculated", async ({ page }) => {
+    await completeSetup(page);
+    await openSettings(page);
+    await useCurrentLocation(page);
+    await expect(page.getByTestId("place-row-current")).toContainText(
+      "Current location · LyonRhône imams' theological council (CTIR)Calculated"
+    );
+    await backToSettings(page);
+    await expect(homeName(page)).toHaveText("Current location · Lyon");
+
+    await goHome(page);
+    await expect
+      .poll(() => todayTimes(page))
+      .toEqual({ Fajr: "06:01", Shuruq: "07:19", Duhr: "12:58", Asr: "15:55", Maghrib: "18:30", Isha: "19:41" });
+    await expect
+      .poll(() =>
+        page.evaluate(() => JSON.parse(localStorage.getItem("CapacitorStorage.settings") ?? "{}").location)
+      )
+      .toBe("lyon:45.76,4.84");
+  });
+});
+
 test.describe("in London", () => {
   test.use({ geolocation: { latitude: 51.52, longitude: -0.1 }, permissions: ["geolocation"] });
 

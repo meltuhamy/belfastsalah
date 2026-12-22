@@ -1574,6 +1574,11 @@ Chad (`Africa/Ndjamena`), the Philippines (`Asia/Manila`), Sierra Leone (`Africa
 (`Africa/Nouakchott`), the Gambia (`Africa/Banjul`) and Turkmenistan (`Asia/Ashgabat`) publish no timetable that could
 be found: each gets `<country>:<latitude>,<longitude>` (`chad`, `philippines`, `sierraleone`, `mauritania`, `gambia`,
 `turkmenistan`) with the Muslim World League's 18°/17°, "Calculated"; Turkmenistan prints the later (Hanafi) Asr.
+
+France (`Europe/Paris`) has no shared national timetable: a phone there gets `france:<latitude>,<longitude>` with the
+Muslim World League's 18°/17° (a seventh of the night where twilight lasts all night). The Lyon area gets
+`lyon:<latitude>,<longitude>`, a method fitted to the shared calendar of the Rhône imams' theological council (CTIR).
+Both "Calculated".
 Yemen has six cities (`yemen:1` to `yemen:6`: Aden, Al Houta, Al Mukalla, Seiyun, Marib, Al Ghaydah), each with
 its own method fitted to the Ministry of Endowments and Guidance's 2026 table (within a minute every day; the
 tables themselves are all rights reserved, so none is shipped). Beyond 100 km of them, Sanaa included, a phone

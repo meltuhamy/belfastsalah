@@ -257,6 +257,8 @@ describe("nearestPlaceTo", () => {
       [18.09, -15.98, "Africa/Nouakchott", "mauritania:18.09,-15.98"],
       [13.45, -16.58, "Africa/Banjul", "gambia:13.45,-16.58"],
       [37.95, 58.38, "Asia/Ashgabat", "turkmenistan:37.95,58.38"],
+      [48.86, 2.35, "Europe/Paris", "france:48.86,2.35"],
+      [45.76, 4.84, "Europe/Paris", "lyon:45.76,4.84"],
     ] as const) {
       const found = nearestPlaceTo(lat, lon, tz);
       expect(found.kind === "found" && found.place.id).toBe(id);
