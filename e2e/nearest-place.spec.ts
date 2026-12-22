@@ -507,6 +507,35 @@ test.describe("in Kazan", () => {
   });
 });
 
+test.describe("in Makhachkala", () => {
+  test.use({
+    geolocation: { latitude: 42.9831, longitude: 47.5047 },
+    permissions: ["geolocation"],
+    timezoneId: "Europe/Moscow",
+  });
+
+  test("calculates the times at the phone's point, as Calculated", async ({ page }) => {
+    await completeSetup(page);
+    await openSettings(page);
+    await useCurrentLocation(page);
+    await expect(page.getByTestId("place-row-current")).toContainText(
+      "Current location · DagestanMuftiate of the Republic of DagestanCalculated"
+    );
+    await backToSettings(page);
+    await expect(homeName(page)).toHaveText("Current location · Dagestan");
+
+    await goHome(page);
+    await expect
+      .poll(() => todayTimes(page))
+      .toEqual({ Fajr: "04:55", Shuruq: "06:24", Duhr: "12:07", Asr: "15:09", Maghrib: "17:43", Isha: "18:57" });
+    await expect
+      .poll(() =>
+        page.evaluate(() => JSON.parse(localStorage.getItem("CapacitorStorage.settings") ?? "{}").location)
+      )
+      .toBe("dagestan:42.98,47.50");
+  });
+});
+
 test.describe("in Moscow", () => {
   test.use({
     geolocation: { latitude: 55.7558, longitude: 37.6173 },

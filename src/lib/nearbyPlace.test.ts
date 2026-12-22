@@ -224,6 +224,8 @@ describe("nearestPlaceTo", () => {
     const vladivostok = nearestPlaceTo(43.12, 131.89, "Asia/Vladivostok");
     expect(vladivostok.kind === "found" && vladivostok.place.authority).toBe("russia");
     expect(vladivostok.kind === "found" && vladivostok.place.timeZone).toBe("Asia/Vladivostok");
+    const makhachkala = nearestPlaceTo(42.98, 47.5, "Europe/Moscow");
+    expect(makhachkala.kind === "found" && makhachkala.place.id).toBe("dagestan:42.98,47.50");
   });
 
   it("finds nothing in the middle of the Atlantic", () => {

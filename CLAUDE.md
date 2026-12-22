@@ -1549,8 +1549,9 @@ Isha 60 minutes after Maghrib, Shafi'i Asr, every time 1.3 minutes later), also 
 Russia has two point authorities and no list of places. A phone on Moscow time inside Tatarstan gets
 `tatarstan:<latitude>,<longitude>`, named "Tatarstan", with DUM RT's method (Fajr 18°, Isha 15°, Hanafi Asr, so it is
 in `LATER_ASR_AUTHORITIES`; 2 hours before sunrise and 1 h 30 after sunset when there is no 18° dawn). Anywhere else on a
-Russian clock gets `russia:<latitude>,<longitude>`, named "Russia", with DUM RF's Moscow method (Shafi'i Asr). Both
-"Calculated".
+Russian clock gets `russia:<latitude>,<longitude>`, named "Russia", with DUM RF's Moscow method (Shafi'i Asr). A phone
+on Moscow time inside Dagestan gets `dagestan:<latitude>,<longitude>`, named "Dagestan", with the method that fits the
+Dagestan muftiate's tables (Fajr 17.5°, Isha 15°, Shafi'i Asr). All "Calculated".
 Yemen has six cities (`yemen:1` to `yemen:6`: Aden, Al Houta, Al Mukalla, Seiyun, Marib, Al Ghaydah), each with
 its own method fitted to the Ministry of Endowments and Guidance's 2026 table (within a minute every day; the
 tables themselves are all rights reserved, so none is shipped). Beyond 100 km of them, Sanaa included, a phone
