@@ -228,6 +228,22 @@ describe("nearestPlaceTo", () => {
     expect(makhachkala.kind === "found" && makhachkala.place.id).toBe("dagestan:42.98,47.50");
   });
 
+  it("calculates at the phone's own point in Somalia, Burkina Faso, Côte d'Ivoire and Guinea", () => {
+    for (const [lat, lon, tz, id, name] of [
+      [2.05, 45.32, "Africa/Mogadishu", "somalia:2.05,45.32", "Somalia"],
+      [12.37, -1.52, "Africa/Ouagadougou", "burkinafaso:12.37,-1.52", "Burkina Faso"],
+      [5.34, -4.03, "Africa/Abidjan", "cotedivoire:5.34,-4.03", "Côte d'Ivoire"],
+      [9.54, -13.68, "Africa/Conakry", "guinea:9.54,-13.68", "Guinea"],
+    ] as const) {
+      const found = nearestPlaceTo(lat, lon, tz);
+      expect(found.kind === "found" && found.place.id).toBe(id);
+      expect(found.kind === "found" && found.place.name).toBe(name);
+    }
+    // Accra keeps Ghana's own clock, so it is not Côte d'Ivoire's.
+    const accra = nearestPlaceTo(5.6, -0.19, "Africa/Accra");
+    expect(accra.kind === "found" && accra.place.authority).not.toBe("cotedivoire");
+  });
+
   it("finds nothing in the middle of the Atlantic", () => {
     expect(nearestPlaceTo(40, -40, null).kind).toBe("none");
   });

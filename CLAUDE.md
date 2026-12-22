@@ -1552,6 +1552,13 @@ in `LATER_ASR_AUTHORITIES`; 2 hours before sunrise and 1 h 30 after sunset when 
 Russian clock gets `russia:<latitude>,<longitude>`, named "Russia", with DUM RF's Moscow method (Shafi'i Asr). A phone
 on Moscow time inside Dagestan gets `dagestan:<latitude>,<longitude>`, named "Dagestan", with the method that fits the
 Dagestan muftiate's tables (Fajr 17.5°, Isha 15°, Shafi'i Asr). All "Calculated".
+
+Somalia, Burkina Faso and Côte d'Ivoire likewise have no list of places and no official timetable: a phone on each
+one's clock (`Africa/Mogadishu`, `Africa/Ouagadougou`, `Africa/Abidjan`) gets `somalia:`, `burkinafaso:` or
+`cotedivoire:<latitude>,<longitude>`, calculated with the Muslim World League's 18°/17° and Shafi'i Asr. Guinea
+(`Africa/Conakry`) gets `guinea:<latitude>,<longitude>` with a method fitted to its religious affairs office's 2026
+Conakry Ramadan table (Fajr, sunrise, Maghrib and Isha within a minute; its Dhuhr and Asr are congregation times, so
+start times are shown). All "Calculated".
 Yemen has six cities (`yemen:1` to `yemen:6`: Aden, Al Houta, Al Mukalla, Seiyun, Marib, Al Ghaydah), each with
 its own method fitted to the Ministry of Endowments and Guidance's 2026 table (within a minute every day; the
 tables themselves are all rights reserved, so none is shipped). Beyond 100 km of them, Sanaa included, a phone

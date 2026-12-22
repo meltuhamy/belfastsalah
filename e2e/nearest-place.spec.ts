@@ -565,6 +565,127 @@ test.describe("in Moscow", () => {
   });
 });
 
+// Somalia, Burkina Faso and Côte d'Ivoire have no official timetable: the Muslim World League's 18°/17° at the phone's point, on 1 March 2026.
+test.describe("in Mogadishu", () => {
+  test.use({
+    geolocation: { latitude: 2.0469, longitude: 45.3182 },
+    permissions: ["geolocation"],
+    timezoneId: "Africa/Mogadishu",
+  });
+
+  test("calculates the times at the phone's point, as Calculated", async ({ page }) => {
+    await completeSetup(page);
+    await openSettings(page);
+    await useCurrentLocation(page);
+    await expect(page.getByTestId("place-row-current")).toContainText(
+      "Current location · SomaliaMuslim World LeagueCalculated"
+    );
+    await backToSettings(page);
+    await expect(homeName(page)).toHaveText("Current location · Somalia");
+
+    await goHome(page);
+    await expect
+      .poll(() => todayTimes(page))
+      .toEqual({ Fajr: "05:00", Shuruq: "06:09", Duhr: "12:11", Asr: "15:26", Maghrib: "18:13", Isha: "19:19" });
+    await expect
+      .poll(() =>
+        page.evaluate(() => JSON.parse(localStorage.getItem("CapacitorStorage.settings") ?? "{}").location)
+      )
+      .toBe("somalia:2.05,45.32");
+  });
+});
+
+// Burkina Faso: the Muslim World League's 18°/17° at the phone's point, on 1 March 2026.
+test.describe("in Ouagadougou", () => {
+  test.use({
+    geolocation: { latitude: 12.3714, longitude: -1.5197 },
+    permissions: ["geolocation"],
+    timezoneId: "Africa/Ouagadougou",
+  });
+
+  test("calculates the times at the phone's point, as Calculated", async ({ page }) => {
+    await completeSetup(page);
+    await openSettings(page);
+    await useCurrentLocation(page);
+    await expect(page.getByTestId("place-row-current")).toContainText(
+      "Current location · Burkina FasoMuslim World LeagueCalculated"
+    );
+    await backToSettings(page);
+    await expect(homeName(page)).toHaveText("Current location · Burkina Faso");
+
+    await goHome(page);
+    await expect
+      .poll(() => todayTimes(page))
+      .toEqual({ Fajr: "05:11", Shuruq: "06:22", Duhr: "12:18", Asr: "15:39", Maghrib: "18:15", Isha: "19:22" });
+    await expect
+      .poll(() =>
+        page.evaluate(() => JSON.parse(localStorage.getItem("CapacitorStorage.settings") ?? "{}").location)
+      )
+      .toBe("burkinafaso:12.37,-1.52");
+  });
+});
+
+// Côte d'Ivoire: the Muslim World League's 18°/17° at the phone's point, on 1 March 2026.
+test.describe("in Abidjan", () => {
+  test.use({
+    geolocation: { latitude: 5.3364, longitude: -4.0267 },
+    permissions: ["geolocation"],
+    timezoneId: "Africa/Abidjan",
+  });
+
+  test("calculates the times at the phone's point, as Calculated", async ({ page }) => {
+    await completeSetup(page);
+    await openSettings(page);
+    await useCurrentLocation(page);
+    await expect(page.getByTestId("place-row-current")).toContainText(
+      "Current location · Côte d'IvoireMuslim World LeagueCalculated"
+    );
+    await backToSettings(page);
+    await expect(homeName(page)).toHaveText("Current location · Côte d'Ivoire");
+
+    await goHome(page);
+    await expect
+      .poll(() => todayTimes(page))
+      .toEqual({ Fajr: "05:18", Shuruq: "06:28", Duhr: "12:28", Asr: "15:46", Maghrib: "18:29", Isha: "19:34" });
+    await expect
+      .poll(() =>
+        page.evaluate(() => JSON.parse(localStorage.getItem("CapacitorStorage.settings") ?? "{}").location)
+      )
+      .toBe("cotedivoire:5.34,-4.03");
+  });
+});
+
+// Guinea: the method fitted to its religious affairs office's 2026 Conakry Ramadan table, which prints Fajr 06:00,
+// sunrise 07:09, iftar 19:09 and Isha 20:15 on 1 March 2026 (its Dhuhr and Asr are congregation times).
+test.describe("in Conakry", () => {
+  test.use({
+    geolocation: { latitude: 9.537, longitude: -13.6773 },
+    permissions: ["geolocation"],
+    timezoneId: "Africa/Conakry",
+  });
+
+  test("calculates the times at the phone's point, as Calculated", async ({ page }) => {
+    await completeSetup(page);
+    await openSettings(page);
+    await useCurrentLocation(page);
+    await expect(page.getByTestId("place-row-current")).toContainText(
+      "Current location · GuineaSecretariat General for Religious Affairs (SGAR)Calculated"
+    );
+    await backToSettings(page);
+    await expect(homeName(page)).toHaveText("Current location · Guinea");
+
+    await goHome(page);
+    await expect
+      .poll(() => todayTimes(page))
+      .toEqual({ Fajr: "06:00", Shuruq: "07:09", Duhr: "13:08", Asr: "16:27", Maghrib: "19:09", Isha: "20:15" });
+    await expect
+      .poll(() =>
+        page.evaluate(() => JSON.parse(localStorage.getItem("CapacitorStorage.settings") ?? "{}").location)
+      )
+      .toBe("guinea:9.54,-13.68");
+  });
+});
+
 test.describe("in London", () => {
   test.use({ geolocation: { latitude: 51.52, longitude: -0.1 }, permissions: ["geolocation"] });
 
