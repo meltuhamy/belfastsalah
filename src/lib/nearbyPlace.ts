@@ -1,6 +1,7 @@
 import { Capacitor } from "@capacitor/core";
 import { Geolocation } from "@capacitor/geolocation";
 import {
+  BORDER_KM,
   countriesIn,
   distanceKm as kmBetween,
   findNearest,
@@ -100,9 +101,13 @@ export function nearestPlaceTo(
     nearest = { ...nearest, id: SAME_AS_TIMETABLE[nearest.id] };
   }
   const here = pointPlaceAt(point, timeZone ?? undefined);
+  // A place on a clock the phone's country doesn't keep (Jerusalem's, on Jordan's in the Jordanian ministry's
+  // table) only stands for its own town: beyond BORDER_KM of it, Hebron and Gaza are calculated at the phone's point.
+  const otherClock =
+    !!here && !!nearest && "timeZone" in nearest && pointPlaceAt(nearest, nearest.timeZone)?.country !== here.country;
   if (
     nearest &&
-    nearest.distanceKm <= NEARBY_KM &&
+    nearest.distanceKm <= (otherClock ? BORDER_KM : NEARBY_KM) &&
     (!here || nearest.country === here.country)
   ) {
     const { distanceKm, ...place } = nearest;

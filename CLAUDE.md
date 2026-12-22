@@ -1580,6 +1580,12 @@ Muslim World League's 18°/17° (a seventh of the night where twilight lasts all
 `lyon:<latitude>,<longitude>`, a method fitted to the shared calendar of the Rhône imams' theological council (CTIR).
 Both "Calculated".
 
+Palestine publishes no timetable that could be found: a phone on the West Bank's or Gaza's clock (`Asia/Hebron`,
+`Asia/Gaza`) gets `palestine:<latitude>,<longitude>` with the Jordanian ministry's method, its horizon set by height
+(hills, Jordan Valley, Gaza's coast), "Calculated". Within 20 km of Jerusalem it gets Jerusalem's own place
+(`jordan:33`, the ministry's published table): a place on a clock the phone's country doesn't keep only stands for
+its own town (`nearestPlaceTo`, BORDER_KM).
+
 Germany has 150 cities (`germany:<Diyanet's city id>`, Berlin `germany:11002`) on the shared calendar of its mosque
 associations (DITIB, IGMG and others), as published per city on namazvakitleri.diyanet.gov.tr: "Official" from
 22 Dec 2026 to the end of 2027, the fitted method alone after that. Asr is the earlier one.

@@ -1020,6 +1020,36 @@ test.describe("in Berlin", () => {
   });
 });
 
+// Palestine: no published timetable; the Jordanian ministry's method at the phone's point, Gaza's horizon at sea level.
+test.describe("in Gaza", () => {
+  test.use({
+    geolocation: { latitude: 31.5017, longitude: 34.4668 },
+    permissions: ["geolocation"],
+    timezoneId: "Asia/Gaza",
+  });
+
+  test("calculates the times at the phone's point, as Calculated", async ({ page }) => {
+    await completeSetup(page);
+    await openSettings(page);
+    await useCurrentLocation(page);
+    await expect(page.getByTestId("place-row-current")).toContainText(
+      "Current location · PalestineMinistry of Awqaf and Islamic Affairs (Jordan)Calculated"
+    );
+    await backToSettings(page);
+    await expect(homeName(page)).toHaveText("Current location · Palestine");
+
+    await goHome(page);
+    await expect
+      .poll(() => todayTimes(page))
+      .toEqual({ Fajr: "04:49", Shuruq: "06:07", Duhr: "11:54", Asr: "15:12", Maghrib: "17:44", Isha: "19:01" });
+    await expect
+      .poll(() =>
+        page.evaluate(() => JSON.parse(localStorage.getItem("CapacitorStorage.settings") ?? "{}").location)
+      )
+      .toBe("palestine:31.50,34.47");
+  });
+});
+
 test.describe("in London", () => {
   test.use({ geolocation: { latitude: 51.52, longitude: -0.1 }, permissions: ["geolocation"] });
 

@@ -268,6 +268,20 @@ describe("nearestPlaceTo", () => {
     expect(tabriz.kind === "found" && tabriz.place.authority).not.toBe("azerbaijan");
   });
 
+  it("keeps Jerusalem's own table near it, and calculates the rest of Palestine at the phone's point", () => {
+    for (const [lat, lon, tz, id] of [
+      [31.78, 35.23, "Asia/Hebron", "jordan:33"], // Jerusalem
+      [31.9, 35.2, "Asia/Hebron", "jordan:33"], // Ramallah, 14 km away
+      [31.53, 35.1, "Asia/Hebron", "palestine:31.53,35.10"], // Hebron
+      [32.22, 35.26, "Asia/Hebron", "palestine:32.22,35.26"], // Nablus
+      [31.86, 35.46, "Asia/Hebron", "palestine:31.86,35.46"], // Jericho
+      [31.5, 34.47, "Asia/Gaza", "palestine:31.50,34.47"], // Gaza
+    ] as const) {
+      const found = nearestPlaceTo(lat, lon, tz);
+      expect(found.kind === "found" && found.place.id).toBe(id);
+    }
+  });
+
   it("finds nothing in the middle of the Atlantic", () => {
     expect(nearestPlaceTo(40, -40, null).kind).toBe("none");
   });
