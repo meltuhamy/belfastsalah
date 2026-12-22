@@ -215,6 +215,17 @@ describe("nearestPlaceTo", () => {
     expect(banjul.kind === "found" && banjul.place.authority).not.toBe("senegal");
   });
 
+  it("calculates at the phone's own point in Russia, with Tatarstan's own method in Tatarstan", () => {
+    const kazan = nearestPlaceTo(55.79, 49.12, "Europe/Moscow");
+    expect(kazan.kind === "found" && kazan.place.id).toBe("tatarstan:55.79,49.12");
+    expect(kazan.kind === "found" && kazan.place.name).toBe("Tatarstan");
+    const moscow = nearestPlaceTo(55.76, 37.62, "Europe/Moscow");
+    expect(moscow.kind === "found" && moscow.place.id).toBe("russia:55.76,37.62");
+    const vladivostok = nearestPlaceTo(43.12, 131.89, "Asia/Vladivostok");
+    expect(vladivostok.kind === "found" && vladivostok.place.authority).toBe("russia");
+    expect(vladivostok.kind === "found" && vladivostok.place.timeZone).toBe("Asia/Vladivostok");
+  });
+
   it("finds nothing in the middle of the Atlantic", () => {
     expect(nearestPlaceTo(40, -40, null).kind).toBe("none");
   });

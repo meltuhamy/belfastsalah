@@ -21,10 +21,10 @@ export function authoritySourceNote(location: string | null): string | null {
 /**
  * Places whose times are always a calculation method's, with no published table shipped: the UK's cities,
  * Pakistan's towns beyond Jamia Banuri's places, mainland India's towns, Nigeria, Ethiopia, Sudan, Iraq,
- * Niger, Afghanistan, China, Syria, Tanzania, Mali, Senegal and Yemen (whose six cities each have a method fitted to the ministry's table, not the table itself).
+ * Niger, Afghanistan, China, Syria, Tanzania, Mali, Senegal, Russia, Tatarstan and Yemen (whose six cities each have a method fitted to the ministry's table, not the table itself).
  */
 export function isMethodOnly(authority: string): boolean {
-  return authority === "uk" || authority === "pakistan" || authority === "india" || authority === "nigeria" || authority === "ethiopia" || authority === "sudan" || authority === "iraq" || authority === "yemen" || authority === "niger" || authority === "afghanistan" || authority === "china" || authority === "syria" || authority === "tanzania" || authority === "mali" || authority === "senegal";
+  return authority === "uk" || authority === "pakistan" || authority === "india" || authority === "nigeria" || authority === "ethiopia" || authority === "sudan" || authority === "iraq" || authority === "yemen" || authority === "niger" || authority === "afghanistan" || authority === "china" || authority === "syria" || authority === "tanzania" || authority === "mali" || authority === "senegal" || authority === "russia" || authority === "tatarstan";
 }
 
 /**

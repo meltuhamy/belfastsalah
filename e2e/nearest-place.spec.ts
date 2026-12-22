@@ -476,6 +476,66 @@ test.describe("in Dakar", () => {
   });
 });
 
+// Russia has no list of places: Tatarstan's times use DUM RT's method and the rest of Russia DUM RF's, both at the
+// phone's own point, on 1 March 2026.
+test.describe("in Kazan", () => {
+  test.use({
+    geolocation: { latitude: 55.7887, longitude: 49.1221 },
+    permissions: ["geolocation"],
+    timezoneId: "Europe/Moscow",
+  });
+
+  test("calculates the times at the phone's point, as Calculated", async ({ page }) => {
+    await completeSetup(page);
+    await openSettings(page);
+    await useCurrentLocation(page);
+    await expect(page.getByTestId("place-row-current")).toContainText(
+      "Current location · TatarstanSpiritual Administration of Muslims of the Republic of Tatarstan (DUM RT)Calculated"
+    );
+    await backToSettings(page);
+    await expect(homeName(page)).toHaveText("Current location · Tatarstan");
+
+    await goHome(page);
+    await expect
+      .poll(() => todayTimes(page))
+      .toEqual({ Fajr: "04:33", Shuruq: "06:36", Duhr: "11:56", Asr: "15:21", Maghrib: "17:18", Isha: "19:00" });
+    await expect
+      .poll(() =>
+        page.evaluate(() => JSON.parse(localStorage.getItem("CapacitorStorage.settings") ?? "{}").location)
+      )
+      .toBe("tatarstan:55.79,49.12");
+  });
+});
+
+test.describe("in Moscow", () => {
+  test.use({
+    geolocation: { latitude: 55.7558, longitude: 37.6173 },
+    permissions: ["geolocation"],
+    timezoneId: "Europe/Moscow",
+  });
+
+  test("calculates the times at the phone's point, as Calculated", async ({ page }) => {
+    await completeSetup(page);
+    await openSettings(page);
+    await useCurrentLocation(page);
+    await expect(page.getByTestId("place-row-current")).toContainText(
+      "Current location · RussiaSpiritual Administration of Muslims of the Russian Federation (DUM RF)Calculated"
+    );
+    await backToSettings(page);
+    await expect(homeName(page)).toHaveText("Current location · Russia");
+
+    await goHome(page);
+    await expect
+      .poll(() => todayTimes(page))
+      .toEqual({ Fajr: "05:18", Shuruq: "07:16", Duhr: "12:47", Asr: "15:23", Maghrib: "18:09", Isha: "19:45" });
+    await expect
+      .poll(() =>
+        page.evaluate(() => JSON.parse(localStorage.getItem("CapacitorStorage.settings") ?? "{}").location)
+      )
+      .toBe("russia:55.76,37.62");
+  });
+});
+
 test.describe("in London", () => {
   test.use({ geolocation: { latitude: 51.52, longitude: -0.1 }, permissions: ["geolocation"] });
 
