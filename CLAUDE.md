@@ -1541,6 +1541,10 @@ League's 18°/17° and Shafi'i Asr, also "Calculated". Kenya and Uganda share it
 Mali likewise has no list of places and no official timetable: a phone on Mali's clock (`Africa/Bamako`) gets
 `mali:<latitude>,<longitude>`, named "Mali", calculated with the Muslim World League's 18°/17° and Shafi'i Asr, also
 "Calculated". Two mosques' calendars use 15°/15°; the earlier 18° Fajr was chosen on purpose.
+
+Senegal likewise has no list of places: a phone on Senegal's clock (`Africa/Dakar`) gets `senegal:<latitude>,<longitude>`,
+named "Senegal", calculated with the method that fits CERFI's tables for 152 cities (Fajr 77 minutes before sunrise,
+Isha 60 minutes after Maghrib, Shafi'i Asr, every time 1.3 minutes later), also "Calculated".
 Yemen has six cities (`yemen:1` to `yemen:6`: Aden, Al Houta, Al Mukalla, Seiyun, Marib, Al Ghaydah), each with
 its own method fitted to the Ministry of Endowments and Guidance's 2026 table (within a minute every day; the
 tables themselves are all rights reserved, so none is shipped). Beyond 100 km of them, Sanaa included, a phone

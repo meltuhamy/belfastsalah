@@ -445,6 +445,37 @@ test.describe("in Bamako", () => {
   });
 });
 
+// Senegal has no list of places: its times are calculated at the phone's own point with the method that fits CERFI's
+// tables (Fajr 77 minutes before sunrise, Isha 60 after Maghrib, Shafi'i Asr, all 1.3 minutes later), on 1 March 2026.
+test.describe("in Dakar", () => {
+  test.use({
+    geolocation: { latitude: 14.6928, longitude: -17.4467 },
+    permissions: ["geolocation"],
+    timezoneId: "Africa/Dakar",
+  });
+
+  test("calculates the times at the phone's point, as Calculated", async ({ page }) => {
+    await completeSetup(page);
+    await openSettings(page);
+    await useCurrentLocation(page);
+    await expect(page.getByTestId("place-row-current")).toContainText(
+      "Current location · SenegalCentre for Islamic Studies, Research and Training (CERFI)Calculated"
+    );
+    await backToSettings(page);
+    await expect(homeName(page)).toHaveText("Current location · Senegal");
+
+    await goHome(page);
+    await expect
+      .poll(() => todayTimes(page))
+      .toEqual({ Fajr: "06:11", Shuruq: "07:27", Duhr: "13:23", Asr: "16:45", Maghrib: "19:19", Isha: "20:19" });
+    await expect
+      .poll(() =>
+        page.evaluate(() => JSON.parse(localStorage.getItem("CapacitorStorage.settings") ?? "{}").location)
+      )
+      .toBe("senegal:14.69,-17.45");
+  });
+});
+
 test.describe("in London", () => {
   test.use({ geolocation: { latitude: 51.52, longitude: -0.1 }, permissions: ["geolocation"] });
 

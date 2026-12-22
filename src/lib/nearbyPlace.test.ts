@@ -205,6 +205,16 @@ describe("nearestPlaceTo", () => {
     expect(ayorou.kind === "found" && ayorou.place.authority).toBe("niger");
   });
 
+  it("calculates at the phone's own point in Senegal, and leaves the Gambia to its own clock", () => {
+    const dakar = nearestPlaceTo(14.69, -17.45, "Africa/Dakar");
+    expect(dakar.kind === "found" && dakar.place.id).toBe("senegal:14.69,-17.45");
+    expect(dakar.kind === "found" && dakar.place.name).toBe("Senegal");
+    const ziguinchor = nearestPlaceTo(12.58, -16.27, "Africa/Dakar");
+    expect(ziguinchor.kind === "found" && ziguinchor.place.authority).toBe("senegal");
+    const banjul = nearestPlaceTo(13.45, -16.58, "Africa/Banjul");
+    expect(banjul.kind === "found" && banjul.place.authority).not.toBe("senegal");
+  });
+
   it("finds nothing in the middle of the Atlantic", () => {
     expect(nearestPlaceTo(40, -40, null).kind).toBe("none");
   });
