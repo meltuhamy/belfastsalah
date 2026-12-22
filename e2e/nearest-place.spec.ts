@@ -989,6 +989,37 @@ test.describe("in Lyon", () => {
   });
 });
 
+// Germany: the mosque associations' shared calendar, published per city; Berlin's table from 22 Dec 2026.
+test.describe("in Berlin", () => {
+  test.use({
+    geolocation: { latitude: 52.52, longitude: 13.405 },
+    permissions: ["geolocation"],
+    timezoneId: "Europe/Berlin",
+  });
+
+  test("shows the shared calendar's published times, as Official", async ({ page }) => {
+    await pinDate(page, "2027-01-15T11:00:00Z");
+    await completeSetup(page);
+    await openSettings(page);
+    await useCurrentLocation(page);
+    await expect(page.getByTestId("place-row-current")).toContainText(
+      "Current location · BerlinGerman mosque associations’ shared calendar (DITIB, IGMG and others)Official"
+    );
+    await backToSettings(page);
+    await expect(homeName(page)).toHaveText("Current location · Berlin");
+
+    await goHome(page);
+    await expect
+      .poll(() => todayTimes(page))
+      .toEqual({ Fajr: "06:07", Shuruq: "08:03", Duhr: "12:21", Asr: "14:06", Maghrib: "16:28", Isha: "18:11" });
+    await expect
+      .poll(() =>
+        page.evaluate(() => JSON.parse(localStorage.getItem("CapacitorStorage.settings") ?? "{}").location)
+      )
+      .toBe("germany:11002");
+  });
+});
+
 test.describe("in London", () => {
   test.use({ geolocation: { latitude: 51.52, longitude: -0.1 }, permissions: ["geolocation"] });
 

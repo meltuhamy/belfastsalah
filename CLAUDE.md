@@ -1579,6 +1579,11 @@ France (`Europe/Paris`) has no shared national timetable: a phone there gets `fr
 Muslim World League's 18°/17° (a seventh of the night where twilight lasts all night). The Lyon area gets
 `lyon:<latitude>,<longitude>`, a method fitted to the shared calendar of the Rhône imams' theological council (CTIR).
 Both "Calculated".
+
+Germany has 150 cities (`germany:<Diyanet's city id>`, Berlin `germany:11002`) on the shared calendar of its mosque
+associations (DITIB, IGMG and others), as published per city on namazvakitleri.diyanet.gov.tr: "Official" from
+22 Dec 2026 to the end of 2027, the fitted method alone after that. Asr is the earlier one.
+
 Yemen has six cities (`yemen:1` to `yemen:6`: Aden, Al Houta, Al Mukalla, Seiyun, Marib, Al Ghaydah), each with
 its own method fitted to the Ministry of Endowments and Guidance's 2026 table (within a minute every day; the
 tables themselves are all rights reserved, so none is shipped). Beyond 100 km of them, Sanaa included, a phone

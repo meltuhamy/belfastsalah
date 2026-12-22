@@ -97,6 +97,16 @@ describe("an authority's place", () => {
     expect(officialBadge("uzbekistan:1512569")).toBe("Official");
   });
 
+  it("shows Berlin's published times from Germany's shared calendar", async () => {
+    expect(printedAsr("germany:11002")).toBe(AsrMethod.Earlier);
+    const day = await createPrayerTimes("germany:11002", AsrMethod.Earlier).getDay(new Date("2027-01-15T12:00:00Z"));
+    expect(day.map(t => utc(t.time))).toEqual(["05:07", "07:03", "11:21", "13:06", "15:28", "17:11"]);
+    expect(authoritySourceNote("germany:11002")).toBe(
+      "Times as the German mosque associations’ shared calendar (DITIB, IGMG and others) gives them for Berlin."
+    );
+    expect(officialBadge("germany:11002")).toBe("Official");
+  });
+
   it("calculates New Delhi with the Karachi method and Hanafi Asr", async () => {
     expect(printedAsr("india:1261481")).toBe(AsrMethod.Later);
     const day = await createPrayerTimes("india:1261481", AsrMethod.Later).getDay(new Date("2026-03-01T12:00:00Z"));
