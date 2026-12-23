@@ -9,6 +9,11 @@
   z-index: 100;
   overflow: hidden;
   outline: none;
+  /* Read out here: ion-card sets its own --ion-safe-area-left and -right to 0. */
+  --inset-top: var(--ion-safe-area-top, 0px);
+  --inset-bottom: var(--ion-safe-area-bottom, 0px);
+  --inset-left: var(--ion-safe-area-left, 0px);
+  --inset-right: var(--ion-safe-area-right, 0px);
 }
 
 /* It opens out of the card that was tapped, whose box is --from-*. */
@@ -163,17 +168,17 @@
 /* ------------------------------------------------------------------------
    The card, full screen. Sizes are the design's, at 393 x 852 and 852 x 393.
 
-   Everything is placed from the edges the phone leaves free (--ion-safe-area-*):
+   Everything is placed from the edges the phone leaves free (--inset-*):
    the head down from the top, and the times, the horizon with them, up from
    the bottom. The sky between them takes what is left.
    ------------------------------------------------------------------------ */
 .PrayerDayCard.PrayerDayCard--full {
   /* Text follows the system size, but less far: it starts far bigger. */
   --full-scale: min(var(--text-scale, 1), 1.6);
-  --pad-top: max(24px, calc(var(--ion-safe-area-top, 0px) + 3px));
-  --pad-bottom: max(24px, var(--ion-safe-area-bottom, 0px));
-  --pad-left: max(24px, calc(var(--ion-safe-area-left, 0px) + 5px));
-  --pad-right: max(24px, calc(var(--ion-safe-area-right, 0px) + 5px));
+  --pad-top: max(24px, calc(var(--inset-top) + 3px));
+  --pad-bottom: max(24px, var(--inset-bottom));
+  --pad-left: max(24px, calc(var(--inset-left) + 5px));
+  --pad-right: max(24px, calc(var(--inset-right) + 5px));
   /* The strip reaches nearer the sides than the words do. */
   --strip-left: calc(var(--pad-left) - 12px);
   --strip-right: calc(var(--pad-right) - 12px);
@@ -335,14 +340,21 @@
   }
 }
 
+/* And a short one, where large text would run into the times. */
+@media (orientation: portrait) and (max-height: 640px) {
+  .PrayerDayCard.PrayerDayCard--full {
+    --full-scale: min(var(--text-scale, 1), 1.25);
+  }
+}
+
 /* On its side: the place and dates beside the button, one larger row of times. */
 @media (orientation: landscape) {
   .PrayerDayCard.PrayerDayCard--full {
-    --full-scale: min(var(--text-scale, 1), 1.5);
-    --pad-top: max(26px, calc(var(--ion-safe-area-top, 0px) + 3px));
-    --pad-bottom: max(35px, calc(var(--ion-safe-area-bottom, 0px) + 14px));
-    --pad-left: max(64px, calc(var(--ion-safe-area-left, 0px) + 5px));
-    --pad-right: max(64px, calc(var(--ion-safe-area-right, 0px) + 5px));
+    --full-scale: min(var(--text-scale, 1), 1.35);
+    --pad-top: max(26px, calc(var(--inset-top) + 3px));
+    --pad-bottom: max(24px, calc(var(--inset-bottom) + 14px));
+    --pad-left: max(32px, calc(var(--inset-left) + 5px));
+    --pad-right: max(32px, calc(var(--inset-right) + 5px));
     --strip-left: var(--pad-left);
     --strip-right: var(--pad-right);
     --line-gap: 2px;
@@ -350,6 +362,31 @@
     --since-size: 17px;
     --name-size: 16px;
     --time-size: 28px;
+  }
+
+  /*
+    Always one row, since two would leave no sky: past the size the design
+    has, the text grows only as wide as its column. A time is under 2.9em
+    wide, a name under 4em.
+  */
+  .PrayerDayCard--full .PrayerDayCard__strip {
+    --column-room: calc(
+      (100vw - var(--strip-left) - var(--strip-right) - 34px) / 6
+    );
+  }
+
+  .PrayerDayCard--full .PrayerDayCard__cell-name {
+    font-size: min(
+      calc(var(--name-size) * var(--full-scale)),
+      calc(var(--column-room) / 4)
+    );
+  }
+
+  .PrayerDayCard--full .PrayerDayCard__cell-time {
+    font-size: min(
+      calc(var(--time-size) * var(--full-scale)),
+      calc(var(--column-room) / 2.9)
+    );
   }
 
   .PrayerDayCard__full-head {

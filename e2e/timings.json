@@ -3,6 +3,7 @@
   "e2e/clock-change.spec.ts": 2.3,
   "e2e/debug-day-preview.spec.ts": 6.3,
   "e2e/debug-mode.spec.ts": 17.3,
+  "e2e/full-screen.spec.ts": 27,
   "e2e/hijri-month.spec.ts": 24.5,
   "e2e/hijri.spec.ts": 16,
   "e2e/home-page.spec.ts": 38.5,

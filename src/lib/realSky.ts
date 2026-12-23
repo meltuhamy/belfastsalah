@@ -598,14 +598,14 @@ export type Pixels = {
 /**
  * How far the full screen card's glass darkens what is behind it under pale
  * text, before its white is mixed in: over the sun's reflection the plain
- * pane was too pale to read on. The same number is in PrayerDayCard.css.
+ * pane was too pale to read on. The same number is in FullScreenCard.css.
  */
 export const GLASS_BRIGHTNESS = 0.68;
 
 /**
  * The luminances under a box (in the pixels' own coordinates), every second
  * pixel each way, sorted, with the pane mixed in when there is one, over
- * pixels first dimmed to `brightness`.
+ * pixels first dimmed to `brightness` (without a pane, neither applies).
  */
 export function luminancesUnder(
   pixels: Pixels,
