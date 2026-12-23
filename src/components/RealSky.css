@@ -35,6 +35,14 @@
   display: block;
 }
 
+/* Full screen: navy over the sea by day (seaTint, realSky.ts). */
+.RealSky__sea-tint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+
 .RealSky__over {
   position: absolute;
   inset: 0;

@@ -1,0 +1,423 @@
+/*
+  The today card over the whole screen (MEL-444), and its round glass buttons.
+  The card's own full screen layout is at the foot of this file.
+*/
+.FullScreenCard {
+  position: fixed;
+  inset: 0;
+  /* Over the pages and the preview marker, under Ionic's alerts and toasts. */
+  z-index: 100;
+  overflow: hidden;
+  outline: none;
+}
+
+/* It opens out of the card that was tapped, whose box is --from-*. */
+.FullScreenCard--opening {
+  animation: FullScreenCard-open 420ms cubic-bezier(0.32, 0.72, 0.3, 1) both;
+}
+
+.FullScreenCard--closing {
+  pointer-events: none;
+  animation: FullScreenCard-close 220ms ease-out both;
+}
+
+@keyframes FullScreenCard-open {
+  from {
+    clip-path: inset(
+      var(--from-top) var(--from-right) var(--from-bottom) var(--from-left)
+        round 24px
+    );
+  }
+  to {
+    clip-path: inset(0 0 0 0 round 0);
+  }
+}
+
+@keyframes FullScreenCard-close {
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .FullScreenCard--opening {
+    animation: none;
+  }
+}
+
+/*
+  The glass: on the card's button and full screen's. It darkens what is behind
+  it, or its icon was lost over the sun's light - but not behind dark words,
+  which take the card's own pale pane instead. 0.68 is GLASS_BRIGHTNESS in
+  realSky.ts, which judges the words on it.
+*/
+.CardGlass {
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.16);
+  -webkit-backdrop-filter: blur(9px) brightness(0.68);
+  backdrop-filter: blur(9px) brightness(0.68);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.CardGlass:active {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.CardGlass:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.CardGlass svg {
+  flex: none;
+}
+
+/* Beside the line about the last prayer, taking no height from the sky. */
+.CardGlass--expand {
+  width: 40px;
+  height: 40px;
+  margin: 8px 8px -23px auto;
+  border-radius: 20px;
+}
+
+/* 44px to tap. */
+.CardGlass--expand::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+}
+
+.PrayerDayCard__since-row {
+  display: flex;
+  align-items: flex-start;
+}
+
+.CardGlass--rotate {
+  width: auto;
+  min-width: 44px;
+  padding: 0 10px;
+}
+
+/* Its words fold away to nothing, to the width they were laid out at. */
+.CardGlass__words {
+  display: grid;
+  grid-template-columns: 1fr;
+  overflow: hidden;
+  font-size: calc(15px * var(--full-scale, 1));
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    grid-template-columns 420ms cubic-bezier(0.32, 0.72, 0.3, 1),
+    opacity 240ms ease;
+}
+
+.CardGlass__words > span {
+  min-width: 0;
+  overflow: hidden;
+  padding: 0;
+  text-indent: 10px;
+  margin-right: 8px;
+}
+
+.CardGlass--folded .CardGlass__words {
+  grid-template-columns: 0fr;
+  opacity: 0;
+}
+
+.CardGlass--folded .CardGlass__words > span {
+  margin-right: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .CardGlass__words {
+    transition: none;
+  }
+}
+
+/* Words judged dark on Sea: pale glass, not dark. */
+.PrayerDayCard[data-real-sky-tone="black"] .CardGlass--expand,
+.PrayerDayCard[data-real-sky-tone="black"] .CardGlass--close,
+.PrayerDayCard[data-real-sky-strip-tone="black"] .CardGlass--rotate {
+  border-color: rgba(255, 255, 255, 0.65);
+  background: rgba(255, 255, 255, 0.38);
+  -webkit-backdrop-filter: blur(9px);
+  backdrop-filter: blur(9px);
+}
+
+/* ------------------------------------------------------------------------
+   The card, full screen. Sizes are the design's, at 393 x 852 and 852 x 393.
+
+   Everything is placed from the edges the phone leaves free (--ion-safe-area-*):
+   the head down from the top, and the times, the horizon with them, up from
+   the bottom. The sky between them takes what is left.
+   ------------------------------------------------------------------------ */
+.PrayerDayCard.PrayerDayCard--full {
+  /* Text follows the system size, but less far: it starts far bigger. */
+  --full-scale: min(var(--text-scale, 1), 1.6);
+  --pad-top: max(24px, calc(var(--ion-safe-area-top, 0px) + 3px));
+  --pad-bottom: max(24px, var(--ion-safe-area-bottom, 0px));
+  --pad-left: max(24px, calc(var(--ion-safe-area-left, 0px) + 5px));
+  --pad-right: max(24px, calc(var(--ion-safe-area-right, 0px) + 5px));
+  /* The strip reaches nearer the sides than the words do. */
+  --strip-left: calc(var(--pad-left) - 12px);
+  --strip-right: calc(var(--pad-right) - 12px);
+  --label-size: 24px;
+  --countdown-size: 96px;
+  --since-size: 18px;
+  --place-size: 17px;
+  --date-size: 14px;
+  --name-size: 13px;
+  --time-size: 18px;
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  max-width: none;
+  margin: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.PrayerDayCard.PrayerDayCard--full .PrayerDayCard__content {
+  height: 100%;
+  min-height: 0;
+  gap: 0;
+  padding: 0 0 var(--pad-bottom);
+}
+
+.PrayerDayCard__full-head {
+  /* Never pushes the times down: the countdown shrinks instead. */
+  flex: 1 1 0;
+  min-height: 0;
+  box-sizing: border-box;
+  display: grid;
+  grid-template: "meta close" auto "headline headline" auto / 1fr auto;
+  align-content: start;
+  row-gap: clamp(16px, 3.9vh, 34px);
+  padding: var(--pad-top) var(--pad-right) 0 var(--pad-left);
+}
+
+.PrayerDayCard--full .CardGlass--close {
+  grid-area: close;
+}
+
+.PrayerDayCard.PrayerDayCard--full .PrayerDayCard__meta {
+  grid-area: meta;
+  align-items: flex-start;
+  gap: 3px;
+  text-align: left;
+  font-size: calc(var(--date-size) * var(--full-scale));
+}
+
+.PrayerDayCard.PrayerDayCard--full .PrayerDayCard__meta p:first-child {
+  font-size: calc(var(--place-size) * var(--full-scale));
+  font-weight: 600;
+}
+
+.PrayerDayCard__full-headline {
+  grid-area: headline;
+  position: relative;
+  min-width: 0;
+}
+
+.PrayerDayCard.PrayerDayCard--full .PrayerDayCard__label {
+  font-size: calc(var(--label-size) * var(--full-scale));
+}
+
+.PrayerDayCard.PrayerDayCard--full .PrayerDayCard__remaining {
+  /* The thin figures' own left bearing, taken back so they line up. */
+  margin: 4px 0 0 -0.05em;
+  font-size: calc(
+    var(--countdown-size) * min(var(--text-scale, 1), 1.5) *
+      var(--countdown-fit, 1)
+  );
+  white-space: nowrap;
+}
+
+.PrayerDayCard.PrayerDayCard--full .PrayerDayCard__countdown-probe {
+  --countdown-fit: 1;
+  display: inline-block;
+}
+
+.PrayerDayCard.PrayerDayCard--full .PrayerDayCard__since {
+  margin-top: 14px;
+  padding: 0;
+  font-size: calc(var(--since-size) * var(--full-scale));
+}
+
+.PrayerDayCard--full .PrayerDayCard__day {
+  flex: none;
+  padding: 0 var(--strip-right) 0 var(--strip-left);
+}
+
+/* The line runs out to the screen's own edges. */
+.PrayerDayCard--full .PrayerDayCard__timeline {
+  margin: -14px calc(-1 * var(--strip-right)) var(--line-gap, 5.5px)
+    calc(-1 * var(--strip-left));
+  padding: 14px var(--strip-right) 14px var(--strip-left);
+}
+
+/*
+  The strip stops short of the screen's sides, so at night the evening's dots
+  would show beside it with no time under them. They fade as they slide out.
+*/
+.PrayerDayCard--full .PrayerDayCard__dot[data-shown="false"][data-passed] {
+  opacity: 0;
+}
+
+.PrayerDayCard--full .PrayerDayCard__dot {
+  transition:
+    background-color 320ms ease,
+    border-color 320ms ease,
+    box-shadow 320ms ease,
+    opacity 320ms ease;
+}
+
+.PrayerDayCard--full .PrayerDayCard__cell {
+  gap: 5px;
+  padding: 12px 0;
+  border-radius: 16px;
+}
+
+.PrayerDayCard--full .PrayerDayCard__pane {
+  border-radius: 16px;
+}
+
+.PrayerDayCard--full .PrayerDayCard__cell-name {
+  font-size: calc(var(--name-size) * var(--full-scale));
+  line-height: 1.3;
+}
+
+.PrayerDayCard--full .PrayerDayCard__cell-time {
+  font-size: calc(var(--time-size) * var(--full-scale));
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+}
+
+/* The rotate button's place, kept where there is no button too. */
+.PrayerDayCard__full-foot {
+  flex: none;
+  display: flex;
+  justify-content: center;
+  height: 44px;
+  margin-top: 41px;
+  color: var(--real-sky-strip-text, inherit);
+}
+
+/* The pane darkens the sea behind pale words, as they were judged. */
+.PrayerDayCard--full.PrayerDayCard--real-sky[data-real-sky-strip-tone="white"]
+  .PrayerDayCard__pane {
+  -webkit-backdrop-filter: blur(9px) brightness(0.68);
+  backdrop-filter: blur(9px) brightness(0.68);
+}
+
+/* A small phone. */
+@media (max-width: 359px) {
+  .PrayerDayCard.PrayerDayCard--full {
+    --name-size: 11px;
+    --time-size: 15px;
+  }
+}
+
+/* On its side: the place and dates beside the button, one larger row of times. */
+@media (orientation: landscape) {
+  .PrayerDayCard.PrayerDayCard--full {
+    --full-scale: min(var(--text-scale, 1), 1.5);
+    --pad-top: max(26px, calc(var(--ion-safe-area-top, 0px) + 3px));
+    --pad-bottom: max(35px, calc(var(--ion-safe-area-bottom, 0px) + 14px));
+    --pad-left: max(64px, calc(var(--ion-safe-area-left, 0px) + 5px));
+    --pad-right: max(64px, calc(var(--ion-safe-area-right, 0px) + 5px));
+    --strip-left: var(--pad-left);
+    --strip-right: var(--pad-right);
+    --line-gap: 2px;
+    --label-size: 22px;
+    --since-size: 17px;
+    --name-size: 16px;
+    --time-size: 28px;
+  }
+
+  .PrayerDayCard__full-head {
+    grid-template: "headline meta close" auto / minmax(0, 1fr) auto auto;
+    column-gap: 12px;
+  }
+
+  .PrayerDayCard.PrayerDayCard--full .PrayerDayCard__meta {
+    align-items: flex-end;
+    text-align: right;
+  }
+
+  .PrayerDayCard__full-headline {
+    padding-top: 2px;
+  }
+
+  .PrayerDayCard.PrayerDayCard--full .PrayerDayCard__since {
+    margin-top: 10px;
+  }
+
+  .PrayerDayCard--full .PrayerDayCard__cell {
+    gap: 4px;
+    border-radius: 18px;
+  }
+
+  .PrayerDayCard--full .PrayerDayCard__pane {
+    border-radius: 18px;
+  }
+
+  .PrayerDayCard__full-foot {
+    display: none;
+  }
+}
+
+/* A tablet, either way up: there is room for more. */
+@media (min-width: 600px) and (min-height: 600px) {
+  .PrayerDayCard.PrayerDayCard--full {
+    --label-size: 32px;
+    --countdown-size: 144px;
+    --since-size: 22px;
+    --place-size: 20px;
+    --date-size: 17px;
+    --name-size: 18px;
+    --time-size: 32px;
+  }
+}
+
+/*
+  The Sky theme's painted sky, fitted to this shape: its sun rises from and
+  sets on the timeline (--sky-line, measured), as on the card, with an arc of
+  about a quarter of the screen upright and three eighths on its side.
+*/
+.sky-theme .PrayerDayCard--full .PrayerDayCard__sky {
+  --sun-top: calc(var(--sky-sun-y) * 0.42 + var(--sky-line, 75%) - 37.8%);
+}
+
+.PrayerDayCard--full .PrayerDayCard__dawn {
+  top: var(--sky-line, 75%);
+  height: 40%;
+}
+
+.PrayerDayCard--full .PrayerDayCard__fajr-haze,
+.PrayerDayCard--full .PrayerDayCard__fajr-line {
+  top: calc(var(--sky-line, 75%) - 24px);
+}
+
+@media (orientation: landscape) {
+  .sky-theme .PrayerDayCard--full .PrayerDayCard__sky {
+    --sun-top: calc(var(--sky-sun-y) * 0.62 + var(--sky-line, 64%) - 55.8%);
+  }
+}

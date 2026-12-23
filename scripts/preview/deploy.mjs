@@ -53,6 +53,9 @@ export function scenarioLinks(base) {
     ["Day card preview, Istanbul now", preview("location=istanbul&theme=skyV2")],
     ["Istanbul, a minute before Maghrib on 27 Nov 2026", preview("location=istanbul&theme=skyV2&at=2026-11-27T17:44&speed=1")],
     ["London, Fajr coming in on 15 Jan 2026", preview("location=london&theme=skyV2&at=2026-01-15T06:19:50&speed=1")],
+    ["Full screen, London, 8 minutes before Fajr", preview("location=london&theme=skyV2&at=2026-12-22T06:13&speed=1&fullscreen=true")],
+    ["Full screen, London, 8 minutes before Duhr", preview("location=london&theme=skyV2&at=2026-12-22T11:56&speed=1&fullscreen=true")],
+    ["Full screen, London, 3 minutes before Maghrib", preview("location=london&theme=skyV2&at=2026-12-22T15:54&speed=1&fullscreen=true")],
     ["Istanbul, the whole day in 40 seconds", preview("location=istanbul&theme=skyV2&at=2026-11-27T00:00&speed=2160")],
   ];
 }

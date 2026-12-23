@@ -38,9 +38,16 @@ import StarField from "./StarField";
 import AdhanIcon from "./AdhanIcon";
 import { ADHAN_WINDOW_MS, prayerNow, upcomingPrayer } from "../lib/adhanMoment";
 import LensFlare from "./LensFlare";
+import {
+  CloseButton,
+  ExpandButton,
+  FullScreenCard,
+  RotateButton,
+} from "./FullScreenCard";
 import RealSky from "./RealSky";
 import { SKY_PLACES } from "../lib/realSky";
 import { cardReady } from "../lib/firstPaint";
+import { fullScreenFromLink } from "../lib/fullScreenCard";
 import { useSkyTimes } from "../lib/useSkyTimes";
 import { RAY_LAYERS, rayStrength } from "../lib/sunRays";
 import { useMeasured } from "../lib/useMeasured";
@@ -247,6 +254,53 @@ type Props = {
   racing?: boolean;
 };
 
+type CardProps = Props & {
+  /** Laid out over the whole screen: what closes it. Else a card on a page. */
+  onClose?: () => void;
+  /** On a page: opens it full screen. */
+  onExpand?: () => void;
+  expandRef?: React.Ref<HTMLButtonElement>;
+  /** On a page, behind the full screen card: its sky stops drawing. */
+  covered?: boolean;
+};
+
+/** Below this share of its size the full screen countdown shrinks no further. */
+const SMALLEST_COUNTDOWN = 0.4;
+
+/**
+ * How far the full screen countdown has to shrink to fit (MEL-444): 1 at its
+ * designed size, less when "12h 39m" is wider than the screen, or the lines
+ * about it leave it too little height on a phone held on its side. Read off
+ * hidden words at full size, so the answer does not depend on the last one.
+ */
+function countdownFit(headline: HTMLElement): number {
+  const probe = headline.querySelector<HTMLElement>(
+    ".PrayerDayCard__countdown-probe"
+  );
+  const content = headline.closest<HTMLElement>(".PrayerDayCard__content");
+  const day = content?.querySelector<HTMLElement>(".PrayerDayCard__day");
+  const shown = headline.querySelector<HTMLElement>(
+    ".PrayerDayCard__entering .PrayerDayCard__remaining"
+  );
+  if (probe == null || content == null || day == null || shown == null)
+    return 1;
+  const full = probe.getBoundingClientRect();
+  if (full.width === 0) return 1;
+  const box = headline.getBoundingClientRect();
+  // The probe's own left offset is taken back by the words' margin.
+  const wide = box.width / full.width;
+  // Everything in the headline but the countdown keeps its height.
+  const others = box.height - shown.getBoundingClientRect().height;
+  const room = day.getBoundingClientRect().top - box.top - 12 - others;
+  return Math.max(
+    SMALLEST_COUNTDOWN,
+    Math.min(1, wide, room / full.height)
+  );
+}
+
+/** The countdown with its minutes at two digits, so they never resize it. */
+const widestMinutes = (text: string) => text.replace(/\d+m/, "59m");
+
 /**
  * The day on one card, laid out like the home screen widget: the countdown to
  * the next prayer and where and when across the top, the day's six times along
@@ -257,14 +311,19 @@ type Props = {
 /** The longest Sea's card hides its words while its sky is made. */
 const REAL_SKY_WAIT_MS = 1500;
 
-const PrayerDayCard: React.FC<Props> = ({
+const DayCard: React.FC<CardProps> = ({
   today,
   next,
   prev,
   now,
   clock,
   racing,
+  onClose,
+  onExpand,
+  expandRef,
+  covered,
 }) => {
+  const fullScreen = onClose != null;
   const timeZone = useDisplayTimeZone();
   const [settings] = useSettings();
   const uses24 = useUses24Hour(settings);
@@ -463,15 +522,257 @@ const PrayerDayCard: React.FC<Props> = ({
     "--offset": twoRows ? 0 : offset,
   } as React.CSSProperties;
 
+  // What the headline counts down, or the prayer whose adhan is being called.
+  const headlineText =
+    current != null
+      ? prayerToString(current.prayer)
+      : upcoming == null || prev == null
+      ? null
+      : timeDurationString(
+          // Rounded up, as a countdown is: "1s" until the prayer's second
+          // itself. Rounded down, the last part-second read "0s", which is
+          // no text at all, and the card said just "Fajr in" until the
+          // moment came (MEL-351).
+          Math.ceil((upcoming.time.getTime() - now.getTime()) / 1000),
+          "short"
+        );
+
+  const headline = (
+    <HeadlineSlot
+      id={
+        current != null
+          ? `now-${current.prayer}`
+          : upcoming == null || prev == null
+          ? "loading"
+          : `in-${upcoming.prayer}`
+      }
+    >
+      {current != null ? (
+        <div
+          className="PrayerDayCard__headline"
+          data-testid="adhan-now"
+        >
+          <p className="PrayerDayCard__label PrayerDayCard__label--calling">
+            <AdhanIcon
+              size={18}
+              calling
+              className="PrayerDayCard__adhan"
+            />
+            It's time for
+          </p>
+          <p
+            className="PrayerDayCard__remaining"
+            data-testid="countdown"
+          >
+            {headlineText}
+          </p>
+        </div>
+      ) : upcoming == null || prev == null ? (
+        <>
+          <IonSkeletonText animated style={{ width: "30%" }} />
+          <IonSkeletonText
+            animated
+            className="PrayerDayCard__skeleton"
+            style={{ width: "60%" }}
+          />
+        </>
+      ) : (
+        <div className="PrayerDayCard__headline">
+          <p className="PrayerDayCard__label">
+            {prayerToString(upcoming.prayer)} in
+          </p>
+          <p
+            className="PrayerDayCard__remaining"
+            data-testid="countdown"
+          >
+            {headlineText}
+          </p>
+        </div>
+      )}
+    </HeadlineSlot>
+  );
+
+  const since =
+    current != null
+      ? upcoming != null && (
+          <p className="PrayerDayCard__since">
+            {`${prayerToString(upcoming.prayer)} is in ${duration(
+              (upcoming.time.getTime() - now.getTime()) / 1000
+            )}`}
+          </p>
+        )
+      : upcoming != null &&
+        prev != null && (
+          <p className="PrayerDayCard__since">
+            {`${prayerToString(prev.prayer)} was ${duration(
+              (now.getTime() - prev.time.getTime()) / 1000
+            )} ago`}
+          </p>
+        );
+
+  const day =
+    strip == null ? (
+    <div className="PrayerDayCard__strip-loading">
+      <IonSkeletonText animated />
+    </div>
+  ) : (
+    <div className="PrayerDayCard__day">
+      {/*
+    A hairline through the day, a dot above each prayer: filled once
+    its time has passed, pulsing while its adhan is called, and a
+    faint line drawn as far as now. No line ahead of now. It runs out
+    to the card's edges, so overnight the evening's line runs off the
+    left one; at Fajr it slides away with the evening's dots.
+  */}
+      <div
+        className="PrayerDayCard__timeline"
+        aria-hidden="true"
+        data-testid="timeline"
+      >
+        <div
+          key={rowKey}
+          className="PrayerDayCard__row PrayerDayCard__timeline-row"
+          style={rowStyle}
+        >
+          {lines.map(
+            (line, d) =>
+              line != null && (
+                <span
+                  key={d}
+                  className="PrayerDayCard__timeline-fill"
+                  data-gone={line.gone ? "true" : "false"}
+                  style={
+                    {
+                      "--from": line.from,
+                      "--length": line.length,
+                      "--solid": line.solid,
+                    } as React.CSSProperties
+                  }
+                />
+              )
+          )}
+          {cells?.map((_, i) => (
+            <span
+              key={i}
+              className="PrayerDayCard__dot"
+              data-shown={
+                i >= offset && i < offset + 6 ? "true" : "false"
+              }
+              data-passed={passed[i] ? "true" : "false"}
+              data-recent={recent[i] ? "true" : "false"}
+              data-next={i === nextIndex ? "true" : "false"}
+            />
+          ))}
+        </div>
+      </div>
+      <div
+        className="PrayerDayCard__strip"
+        data-testid="prayer-strip"
+        ref={stripRef}
+      >
+        {/*
+        The highlight: one pane behind the cells that glides from
+        column to column, rather than each cell lighting up in turn.
+        When the row slides it glides with it, at the same pace, so
+        it stays on its prayer.
+      */}
+        {nextIndex >= 0 && (
+          <span
+            className="PrayerDayCard__pane"
+            aria-hidden="true"
+            data-testid="highlight-pane"
+            style={
+              {
+                // Two rows of three when the text is too big for
+                // one row of six.
+                "--column": twoRows ? nextColumn % 3 : nextColumn,
+                "--row": twoRows ? Math.floor(nextColumn / 3) : 0,
+              } as React.CSSProperties
+            }
+          />
+        )}
+        <div
+          key={rowKey}
+          className="PrayerDayCard__row"
+          style={rowStyle}
+        >
+          {shown.map((prayerTime, j) => {
+            const i = shownFrom + j;
+            // Only the six on show are the strip's cells; the rest
+            // are there to slide in or out.
+            const onShow = i >= offset && i < offset + 6;
+            return (
+              <div
+                key={i}
+                className="PrayerDayCard__cell"
+                data-testid={onShow ? "strip-cell" : undefined}
+                aria-hidden={onShow ? undefined : true}
+                data-next={i === nextIndex ? "true" : "false"}
+              >
+                <span className="PrayerDayCard__cell-name">
+                  {prayerToString(prayerTime.prayer)}
+                </span>
+                <span className="PrayerDayCard__cell-time">
+                  {formatClockTime(prayerTime.time, timeZone, uses24)}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+
+  // Full screen: the countdown's size, and where the horizon is for the Sky
+  // theme's sun and dawn, both measured once the words are laid out.
+  const cardRef = useRef<HTMLIonCardElement>(null);
+  const headlineRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const card = cardRef.current;
+    if (!fullScreen || card == null) return;
+    const fitted = () => {
+      if (headlineRef.current != null) {
+        card.style.setProperty(
+          "--countdown-fit",
+          countdownFit(headlineRef.current).toFixed(3)
+        );
+      }
+      const line =
+        card.querySelector(".PrayerDayCard__timeline-row")?.getClientRects()[0] ??
+        card.querySelector(".PrayerDayCard__strip")?.getClientRects()[0];
+      if (line != null) {
+        const y = line.top + Math.min(line.height, 9) / 2;
+        card.style.setProperty(
+          "--sky-line",
+          `${(y - card.getBoundingClientRect().top).toFixed(1)}px`
+        );
+      }
+    };
+    fitted();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(fitted);
+    observer.observe(card);
+    return () => observer.disconnect();
+  }, [
+    fullScreen,
+    headlineText == null ? null : widestMinutes(headlineText),
+    twoRows,
+    strip == null,
+    settings?.theme,
+    locationName,
+    otherDate == null,
+  ]);
+
   return (
     <>
       <IonCard
+        ref={cardRef}
         color="primary"
         className={`PrayerDayCard${twoRows ? " PrayerDayCard--rows" : ""}${
           phase?.kind === "fajr" ? " PrayerDayCard--fajr" : ""
         }${realSky ? " PrayerDayCard--real-sky" : ""}${
           waiting ? " PrayerDayCard--real-sky-waiting" : ""
-        }`}
+        }${fullScreen ? " PrayerDayCard--full" : ""}`}
       >
         {/*
         The Sky theme's sun, dawn, Fajr's thread, stars and daytime lens
@@ -552,6 +853,8 @@ const PrayerDayCard: React.FC<Props> = ({
             now={now}
             clock={clock}
             racing={racing}
+            fullScreen={fullScreen}
+            covered={covered}
             rays={rays}
             sunSize={settings.sunSize}
             sunSink={settings.sunSink}
@@ -560,6 +863,28 @@ const PrayerDayCard: React.FC<Props> = ({
             onFail={() => setRealSkyState("failed")}
           />
         )}
+        {fullScreen ? (
+          <IonCardContent className="PrayerDayCard__content">
+            <div className="PrayerDayCard__full-head">
+              <div className="PrayerDayCard__meta">{metaContent}</div>
+              <CloseButton onClick={onClose} />
+              <div className="PrayerDayCard__full-headline" ref={headlineRef}>
+                {headline}
+                {since}
+                {/* The countdown at its designed size: countdownFit. */}
+                <span className="PrayerDayCard__fit-probe" aria-hidden="true">
+                  <span className="PrayerDayCard__remaining PrayerDayCard__countdown-probe">
+                    {widestMinutes(headlineText ?? "")}
+                  </span>
+                </span>
+              </div>
+            </div>
+            {day}
+            <div className="PrayerDayCard__full-foot">
+              <RotateButton />
+            </div>
+          </IonCardContent>
+        ) : (
         <IonCardContent className="PrayerDayCard__content">
           {/*
           The line about the last prayer sits under the whole top row rather
@@ -569,69 +894,7 @@ const PrayerDayCard: React.FC<Props> = ({
           <div className="PrayerDayCard__head">
             <div className="PrayerDayCard__top" ref={topRef}>
               <div className="PrayerDayCard__countdown">
-                <HeadlineSlot
-                  id={
-                    current != null
-                      ? `now-${current.prayer}`
-                      : upcoming == null || prev == null
-                      ? "loading"
-                      : `in-${upcoming.prayer}`
-                  }
-                >
-                  {current != null ? (
-                    <div
-                      className="PrayerDayCard__headline"
-                      data-testid="adhan-now"
-                    >
-                      <p className="PrayerDayCard__label PrayerDayCard__label--calling">
-                        <AdhanIcon
-                          size={18}
-                          calling
-                          className="PrayerDayCard__adhan"
-                        />
-                        It's time for
-                      </p>
-                      <p
-                        className="PrayerDayCard__remaining"
-                        data-testid="countdown"
-                      >
-                        {prayerToString(current.prayer)}
-                      </p>
-                    </div>
-                  ) : upcoming == null || prev == null ? (
-                    <>
-                      <IonSkeletonText animated style={{ width: "30%" }} />
-                      <IonSkeletonText
-                        animated
-                        className="PrayerDayCard__skeleton"
-                        style={{ width: "60%" }}
-                      />
-                    </>
-                  ) : (
-                    <div className="PrayerDayCard__headline">
-                      <p className="PrayerDayCard__label">
-                        {prayerToString(upcoming.prayer)} in
-                      </p>
-                      <p
-                        className="PrayerDayCard__remaining"
-                        data-testid="countdown"
-                      >
-                        {/*
-                      Rounded up, as a countdown is: "1s" until the prayer's
-                      second itself. Rounded down, the last part-second read
-                      "0s", which is no text at all, and the card said just
-                      "Fajr in" until the moment came (MEL-351).
-                    */}
-                        {timeDurationString(
-                          Math.ceil(
-                            (upcoming.time.getTime() - now.getTime()) / 1000
-                          ),
-                          "short"
-                        )}
-                      </p>
-                    </div>
-                  )}
-                </HeadlineSlot>
+                {headline}
               </div>
 
               {!metaOutside && (
@@ -690,141 +953,67 @@ const PrayerDayCard: React.FC<Props> = ({
                 </div>
               </div>
             </div>
-            {current != null
-              ? upcoming != null && (
-                  <p className="PrayerDayCard__since">
-                    {`${prayerToString(upcoming.prayer)} is in ${duration(
-                      (upcoming.time.getTime() - now.getTime()) / 1000
-                    )}`}
-                  </p>
-                )
-              : upcoming != null &&
-                prev != null && (
-                  <p className="PrayerDayCard__since">
-                    {`${prayerToString(prev.prayer)} was ${duration(
-                      (now.getTime() - prev.time.getTime()) / 1000
-                    )} ago`}
-                  </p>
-                )}
+            {/* Its button sits in the open sky, under the place and date. */}
+            <div className="PrayerDayCard__since-row">
+              {since}
+              {onExpand != null && (
+                <ExpandButton onClick={onExpand} buttonRef={expandRef ?? null} />
+              )}
+            </div>
           </div>
 
-          {strip == null ? (
-            <div className="PrayerDayCard__strip-loading">
-              <IonSkeletonText animated />
-            </div>
-          ) : (
-            <div className="PrayerDayCard__day">
-              {/*
-            A hairline through the day, a dot above each prayer: filled once
-            its time has passed, pulsing while its adhan is called, and a
-            faint line drawn as far as now. No line ahead of now. It runs out
-            to the card's edges, so overnight the evening's line runs off the
-            left one; at Fajr it slides away with the evening's dots.
-          */}
-              <div
-                className="PrayerDayCard__timeline"
-                aria-hidden="true"
-                data-testid="timeline"
-              >
-                <div
-                  key={rowKey}
-                  className="PrayerDayCard__row PrayerDayCard__timeline-row"
-                  style={rowStyle}
-                >
-                  {lines.map(
-                    (line, d) =>
-                      line != null && (
-                        <span
-                          key={d}
-                          className="PrayerDayCard__timeline-fill"
-                          data-gone={line.gone ? "true" : "false"}
-                          style={
-                            {
-                              "--from": line.from,
-                              "--length": line.length,
-                              "--solid": line.solid,
-                            } as React.CSSProperties
-                          }
-                        />
-                      )
-                  )}
-                  {cells?.map((_, i) => (
-                    <span
-                      key={i}
-                      className="PrayerDayCard__dot"
-                      data-shown={
-                        i >= offset && i < offset + 6 ? "true" : "false"
-                      }
-                      data-passed={passed[i] ? "true" : "false"}
-                      data-recent={recent[i] ? "true" : "false"}
-                      data-next={i === nextIndex ? "true" : "false"}
-                    />
-                  ))}
-                </div>
-              </div>
-              <div
-                className="PrayerDayCard__strip"
-                data-testid="prayer-strip"
-                ref={stripRef}
-              >
-                {/*
-                The highlight: one pane behind the cells that glides from
-                column to column, rather than each cell lighting up in turn.
-                When the row slides it glides with it, at the same pace, so
-                it stays on its prayer.
-              */}
-                {nextIndex >= 0 && (
-                  <span
-                    className="PrayerDayCard__pane"
-                    aria-hidden="true"
-                    data-testid="highlight-pane"
-                    style={
-                      {
-                        // Two rows of three when the text is too big for
-                        // one row of six.
-                        "--column": twoRows ? nextColumn % 3 : nextColumn,
-                        "--row": twoRows ? Math.floor(nextColumn / 3) : 0,
-                      } as React.CSSProperties
-                    }
-                  />
-                )}
-                <div
-                  key={rowKey}
-                  className="PrayerDayCard__row"
-                  style={rowStyle}
-                >
-                  {shown.map((prayerTime, j) => {
-                    const i = shownFrom + j;
-                    // Only the six on show are the strip's cells; the rest
-                    // are there to slide in or out.
-                    const onShow = i >= offset && i < offset + 6;
-                    return (
-                      <div
-                        key={i}
-                        className="PrayerDayCard__cell"
-                        data-testid={onShow ? "strip-cell" : undefined}
-                        aria-hidden={onShow ? undefined : true}
-                        data-next={i === nextIndex ? "true" : "false"}
-                      >
-                        <span className="PrayerDayCard__cell-name">
-                          {prayerToString(prayerTime.prayer)}
-                        </span>
-                        <span className="PrayerDayCard__cell-time">
-                          {formatClockTime(prayerTime.time, timeZone, uses24)}
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-          )}
+          {day}
         </IonCardContent>
+        )}
       </IonCard>
-      {metaOutside && (
+      {metaOutside && !fullScreen && (
         <div className="PrayerDayCard__outside" data-testid="day-meta-outside">
           {metaContent}
         </div>
+      )}
+    </>
+  );
+};
+
+/**
+ * The today card on its page, and the same card over the whole screen while
+ * that is open (MEL-444). The one full screen is a second card, not this one
+ * moved, so the page keeps its place and its layout behind it.
+ */
+const PrayerDayCard: React.FC<Props> = (props) => {
+  const [open, setOpen] = useState<"open" | "closing" | null>(() =>
+    fullScreenFromLink(window.location.search) ? "open" : null
+  );
+  const from = useRef<DOMRect | null>(null);
+  const expand = useRef<HTMLButtonElement>(null);
+  return (
+    <>
+      <DayCard
+        {...props}
+        covered={open === "open"}
+        expandRef={expand}
+        onExpand={() => {
+          from.current =
+            expand.current
+              ?.closest(".PrayerDayCard")
+              ?.getBoundingClientRect() ?? null;
+          setOpen("open");
+        }}
+      />
+      {open != null && (
+        <FullScreenCard
+          from={from.current}
+          onClosing={() => setOpen("closing")}
+          onGone={() => {
+            setOpen(null);
+            // Back to where it was opened from, for a keyboard or a reader.
+            requestAnimationFrame(() =>
+              expand.current?.focus({ preventScroll: true })
+            );
+          }}
+        >
+          {(close) => <DayCard {...props} onClose={close} />}
+        </FullScreenCard>
       )}
     </>
   );

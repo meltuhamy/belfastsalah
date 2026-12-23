@@ -6,6 +6,7 @@ import React, {
   useState,
 } from "react";
 import {
+  GLASS_BRIGHTNESS,
   JudgedWord,
   PANE,
   Place,
@@ -29,12 +30,17 @@ import {
   ceilingFor,
   ceilingShareFromParams,
   discShowing,
+  fullScreenField,
+  fullScreenSea,
   giveWayMask,
   haloFor,
   haloShadow,
   luminancesUnder,
   nextWaterPace,
   onCard,
+  seaTint,
+  seaTintBackground,
+  tintSea,
   shownSun,
   skyClock,
   skyMoment,
@@ -197,6 +203,13 @@ type Props = {
   sunSize?: SunSize;
   /** How the sun sets before Maghrib (sunSink.ts); the default when absent. */
   sunSink?: SunSink;
+  /**
+   * The full screen card (MEL-444): the field of view and the sea fitted to
+   * a box of any shape, a tint over the sea by day, and darker glass.
+   */
+  fullScreen?: boolean;
+  /** Behind the full screen card: nothing is drawn until it is uncovered. */
+  covered?: boolean;
   /** Called once the sky has faded in: until then the card shows the Sky theme's. */
   onReady: () => void;
   /** Called once if the sky cannot be drawn here: no WebGL 2, or the shader will not build. */
@@ -214,6 +227,8 @@ type Inputs = {
   ceiling: number;
   /** Whether the disc is squeezed under its ceiling at all: `?squeeze=off` on a link, to compare. */
   squeeze: boolean;
+  /** Degrees across the card. */
+  field: number;
   box: { width: number; height: number; horizon: number };
 };
 
@@ -251,6 +266,8 @@ const RealSky: React.FC<Props> = ({
   rays,
   sunSize,
   sunSink,
+  fullScreen = false,
+  covered = false,
   onReady,
   onFail,
 }) => {
@@ -258,6 +275,9 @@ const RealSky: React.FC<Props> = ({
   const layer = useRef<HTMLSpanElement>(null);
   const renderer = useRef<RealSkyRenderer | null>(null);
   const inputs = useRef<Inputs | null>(null);
+  const hidden = useRef(covered);
+  hidden.current = covered;
+  const tint = useRef<HTMLSpanElement>(null);
   const kick = useRef<() => void>(() => {});
   const waterFrames = useRef(0);
   const waterTime = useRef(0);
@@ -341,7 +361,7 @@ const RealSky: React.FC<Props> = ({
     const tick = (t: number) => {
       frame = 0;
       const r = renderer.current;
-      if (!visible || document.hidden || r == null) return;
+      if (!visible || hidden.current || document.hidden || r == null) return;
       if (flowing() && previous !== 0) pace = nextWaterPace(pace, t - previous);
       waterCap.current = pace.fps;
       previous = t;
@@ -366,7 +386,7 @@ const RealSky: React.FC<Props> = ({
       if (water || r.settling()) frame = requestAnimationFrame(tick);
     };
     const start = () => {
-      if (frame !== 0 || !visible || document.hidden) return;
+      if (frame !== 0 || !visible || hidden.current || document.hidden) return;
       last = 0;
       previous = 0;
       frame = requestAnimationFrame(tick);
@@ -399,10 +419,13 @@ const RealSky: React.FC<Props> = ({
     const r = renderer.current;
     const el = canvas.current;
     const card = el?.closest<HTMLElement>(".PrayerDayCard");
-    if (r == null || el == null || card == null) return;
+    if (covered || r == null || el == null || card == null) return;
     const box = measure(card);
     if (box == null) return;
-    const perPx = SKY_LOOK.fieldOfView / box.width;
+    const field = fullScreen
+      ? fullScreenField(box.width, box.height - box.horizon)
+      : SKY_LOOK.fieldOfView;
+    const perPx = field / box.width;
     const params = new URLSearchParams(window.location.search);
     inputs.current = {
       times,
@@ -412,6 +435,7 @@ const RealSky: React.FC<Props> = ({
       sunSize,
       sunSink: sanitizeSunSink(sunSink),
       box,
+      field,
       squeeze: params.get("squeeze") !== "off",
       ceiling: ceilingFor(
         (box.height - box.horizon) * perPx,
@@ -419,7 +443,7 @@ const RealSky: React.FC<Props> = ({
       ),
     };
     r.setQuality(racing ? 0.25 : 0.5, racing ? 0 : 2000);
-    const moment = skyMoment(lit, times, place, box.columns);
+    const moment = skyMoment(lit, times, place, box.columns, field);
     // The sun's glow moved as far as the disc was squeezed, at the sky's own
     // minute, so it stays about the disc - and stays put between the
     // minute's redraws. Only the glow: lit from the lower sun, the whole sky
@@ -433,7 +457,16 @@ const RealSky: React.FC<Props> = ({
       fajrAge: moment.fajrAge,
       dusk: moment.dusk,
       horizon: box.horizon,
+      field,
+      seaPerPx: fullScreen ? fullScreenSea(perPx, box.horizon) : undefined,
     });
+    const navy = fullScreen
+      ? seaTint(moment.sun.el, box.width > box.height)
+      : 0;
+    if (tint.current != null) {
+      tint.current.style.height = `${box.horizon.toFixed(1)}px`;
+      tint.current.style.background = seaTintBackground(navy);
+    }
     const view = viewAt(inputs.current);
     r.setView(view);
 
@@ -446,7 +479,7 @@ const RealSky: React.FC<Props> = ({
     if (key !== judged.current.key && due) {
       judged.current.key = key;
       judged.current.at = performance.now();
-      void judge(r, card, box);
+      void judge(r, card, box, navy);
     }
     // The frame loop draws what changed, and stops again when nothing moves.
     r.draw(waterTime.current, SKY_LOOK.give);
@@ -457,7 +490,7 @@ const RealSky: React.FC<Props> = ({
     // lens flare and rays centred on the disc as drawn.
     const style = layer.current?.style;
     if (style != null) {
-      const at = onCard(view.discEl, view.az, view.bearing, box);
+      const at = onCard(view.discEl, view.az, view.bearing, box, field);
       style.setProperty("--sun-left", `${at.x.toFixed(1)}px`);
       style.setProperty("--sun-top", `${at.y.toFixed(1)}px`);
       style.setProperty("--sky-sun-on", discShowing(view.discEl, view.sunR).toFixed(3));
@@ -498,16 +531,24 @@ const RealSky: React.FC<Props> = ({
   async function judge(
     r: RealSkyRenderer,
     card: HTMLElement,
-    box: { width: number; height: number }
+    box: { width: number; height: number; horizon: number },
+    /** The tint over the sea, which is painted over the canvas, not in it. */
+    navy: number
   ) {
     const run = ++judged.current.run;
     const words = wordsOn(card);
     const raw = await r.judgeFrame(waterTime.current, 0);
     if (raw == null || run !== judged.current.run) return;
+    tintSea(raw, box.horizon, navy);
     const under = (pixels: typeof raw, word: Word, tone: Tone | null) => {
       const pane = (t: Tone) => (word.onPane ? PANE[tone ?? t] : 0);
-      const forBlack = luminancesUnder(pixels, word.box, pane("black"));
-      const forWhite = word.onPane ? luminancesUnder(pixels, word.box, pane("white")) : forBlack;
+      // Under pale text the full screen card's glass darkens the sea.
+      const dimmed = (t: Tone) =>
+        fullScreen && (tone ?? t) === "white" ? GLASS_BRIGHTNESS : 1;
+      const forBlack = luminancesUnder(pixels, word.box, pane("black"), dimmed("black"));
+      const forWhite = word.onPane
+        ? luminancesUnder(pixels, word.box, pane("white"), dimmed("white"))
+        : forBlack;
       return { forBlack, forWhite };
     };
     // Where the sky will give way: behind each word on the sky, and in one
@@ -611,6 +652,7 @@ const RealSky: React.FC<Props> = ({
 
     const shown = await r.judgeFrame(waterTime.current, SKY_LOOK.give, true);
     if (shown == null || run !== judged.current.run) return;
+    tintSea(shown, box.horizon, navy);
     const halos = new Map<string, string>();
     let lowest = Infinity;
     let weakest = "";
@@ -650,6 +692,7 @@ const RealSky: React.FC<Props> = ({
         className="RealSky__canvas"
         data-testid="real-sky-canvas"
       />
+      {fullScreen && <span ref={tint} className="RealSky__sea-tint" />}
       {ready && (
         <span ref={layer} className="RealSky__over">
           <span className="RealSky__stars">
@@ -679,12 +722,12 @@ const RealSky: React.FC<Props> = ({
 };
 
 /** Where the disc is and the card faces, at the clock's time to the millisecond. */
-function viewAt({ times, place, columns, clock, sunSize, sunSink, ceiling, squeeze }: Inputs) {
+function viewAt({ times, place, columns, clock, sunSize, sunSink, ceiling, squeeze, field }: Inputs) {
   const t = clock();
   const sun = shownSun(t, times, place);
   // The sun size prototype (MEL-405), eased between the day's prayers.
   const sunR = sunRadiusFor(sunScaleAt(t, times, sunSize));
-  const bearing = viewBearing(t, times, place, columns);
+  const bearing = viewBearing(t, times, place, columns, field);
   // Lifted at Shuruq as shownSun's own disc is, and placed for its size:
   // breaking the horizon at Shuruq, gone under it at Maghrib.
   // Kept above the sea until the sink before Maghrib (sunSink.ts).

@@ -80,6 +80,7 @@ import {
   removeSaveListener,
 } from "./lib/settings";
 import { refreshWidgets } from "./lib/widgets";
+import { useFullScreenOpen } from "./lib/fullScreenCard";
 import { useThemePreview } from "./lib/themePreview";
 import { setupFromLink } from "./lib/scenarioLink";
 import DayCardPreviewPage from "./pages/DayCardPreviewPage";
@@ -155,7 +156,9 @@ const App: React.FC = () => {
   );
 
   // Every screen, not just home: the setting is about the app being open.
-  useKeepAwake(settings?.keepAwake ?? false);
+  // And always while the today card is full screen, whatever the setting.
+  const fullScreen = useFullScreenOpen();
+  useKeepAwake((settings?.keepAwake ?? false) || fullScreen);
 
   const location = settings == null ? null : settings.location;
   const showTimesInDeviceZone =
