@@ -163,6 +163,21 @@ export function savePlaceSettings(
   return setPlaceSettings(settings, location, chosen);
 }
 
+/**
+ * Setup's answers as they are saved. Found by "Nearest to me", home is
+ * Current location, and an Asr or method chosen there for the place found is
+ * that place's, kept as its screen would keep it: otherwise the next change
+ * to home or the places reads the place's own settings, and puts it back on
+ * the Asr its official times print.
+ */
+export function finishSetup(settings: AppSettings): AppSettings {
+  if (settings.home !== "current" || settings.location == null) return settings;
+  return savePlaceSettings(settings, settings.location, {
+    method: settings.method ?? "official",
+    asrMethod: settings.asrMethod,
+  });
+}
+
 /** A place removed. Home cannot be: choose another first. */
 export function removePlace(settings: AppSettings, location: PrayerLocation): AppSettings {
   if (homeOf(settings) === location) return settings;

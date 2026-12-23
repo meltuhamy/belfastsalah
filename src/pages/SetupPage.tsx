@@ -11,6 +11,7 @@ import { getDefaultSettings, AppSettings } from "../lib/settings";
 import { PrayerLocation } from "../lib/PrayerTimes";
 import { Theme } from "../lib/theme";
 import SettingsList from "../components/SettingsList";
+import { finishSetup } from "../lib/places";
 import CenteredMaxWidthContainer from "../components/CenteredMaxWidthContainer";
 import { SplashScreen } from "@capacitor/splash-screen";
 import PageTitle from "../components/PageTitle";
@@ -78,7 +79,7 @@ const SetupPage: React.FC<Props> = ({ onThemePreview }) => {
           <IonButton
             className="ion-margin-top"
             expand="block"
-            onClick={() => setAppSettings(inputSettings)}
+            onClick={() => setAppSettings(finishSetup(inputSettings))}
           >
             Done
           </IonButton>

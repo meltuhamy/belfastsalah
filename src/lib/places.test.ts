@@ -3,6 +3,7 @@ import { getDefaultSettings, migrateSettings, AppSettings } from "./settings";
 import { AsrMethod, PrayerLocation } from "./PrayerTimes";
 import {
   addPlace,
+  finishSetup,
   chooseHome,
   currentIsSaved,
   foundAt,
@@ -122,5 +123,30 @@ describe("savePlaceSettings", () => {
     expect(savePlaceSettings(atJeddah, JEDDAH, { method: "official", asrMethod: AsrMethod.Earlier })).toBe(atJeddah);
     const added = savePlaceSettings(atJeddah, JEDDAH, { method: "mwl", asrMethod: AsrMethod.Earlier });
     expect(savedPlaces(added).map((p) => p.location)).toContain(JEDDAH);
+  });
+});
+
+describe("finishSetup", () => {
+  // Setup after "Nearest to me" found Jeddah, with the later Asr chosen there.
+  const setUp: AppSettings = {
+    ...getDefaultSettings(),
+    location: JEDDAH,
+    asrMethod: AsrMethod.Later,
+    home: "current",
+    currentPlace: JEDDAH,
+  };
+
+  it("keeps an Asr chosen for the place found, through later changes to the places", () => {
+    const done = finishSetup(setUp);
+    expect(done.asrMethod).toBe(AsrMethod.Later);
+    expect(addPlace(done, PrayerLocation.London)).toMatchObject({ location: JEDDAH, asrMethod: AsrMethod.Later });
+    expect(foundAt(done, JEDDAH).asrMethod).toBe(AsrMethod.Later);
+  });
+
+  it("adds nothing for the place's own Asr, or for a place chosen from the list", () => {
+    const own = { ...setUp, asrMethod: AsrMethod.Earlier };
+    expect(finishSetup(own)).toBe(own);
+    const fixed = { ...getDefaultSettings(), location: PrayerLocation.Belfast, asrMethod: AsrMethod.Later };
+    expect(finishSetup(fixed)).toBe(fixed);
   });
 });

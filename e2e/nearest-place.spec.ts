@@ -2,8 +2,11 @@ import { test, expect } from "@playwright/test";
 import { type Page } from "@playwright/test";
 import {
   LOCATION_ROW,
+  LOCATION_SELECT,
+  chooseFromSelect,
   completeSetup,
   goHome,
+  openPlaceSettings,
   openPlaces,
   openSettings,
   pinDate,
@@ -63,6 +66,24 @@ test.describe("in Jeddah", () => {
 
     await goHome(page);
     await expect.poll(() => todayTimes(page)).toEqual(JEDDAH);
+  });
+
+  test("keeps the later Asr chosen on setup for the place it found", async ({ page }) => {
+    await page.goto("/");
+    await chooseFromSelect(page, LOCATION_SELECT, "Nearest to me…");
+    await expect(page.locator(LOCATION_SELECT)).toHaveJSProperty("value", "saudi:74");
+    await page.getByTestId("asr-later").click();
+    await page.getByRole("button", { name: "Done" }).click();
+
+    // Jeddah's own screen, and a change to the places after it, keep it.
+    await openSettings(page);
+    await openPlaces(page);
+    await page.getByTestId("add-place").click();
+    await page.getByTestId("place-search").locator("input").fill("London");
+    await page.getByTestId("place-result-london").click();
+    await expect(page.getByTestId("place-row-london")).toBeVisible();
+    await openPlaceSettings(page, "saudi:74");
+    await expect(page.getByTestId("asr-switch")).toHaveAttribute("data-value", "later");
   });
 
   test("keeps Jeddah after a reload", async ({ page }) => {
