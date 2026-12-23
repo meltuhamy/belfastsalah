@@ -541,6 +541,45 @@ test.describe("following the phone to Prishtina", () => {
   });
 });
 
+test.describe("following the phone to Sarajevo", () => {
+  test.use({
+    geolocation: { latitude: 43.8563, longitude: 18.4131 },
+    permissions: ["geolocation"],
+    timezoneId: "Europe/Sarajevo",
+  });
+
+  test("takes the Islamic Community of Bosnia and Herzegovina's vaktija", async ({
+    page,
+  }) => {
+    await completeSetup(page, { settings: { timeZoneNoticeSeen: "true" } });
+    await storeSettings(page, {
+      home: "current",
+      currentPlace: "london",
+      location: "london",
+    });
+
+    await expect(page.getByText("Now using Sarajevo's times")).toBeVisible();
+    // The Islamic Community's vaktija (vaktija.ba), 1 March 2026.
+    await expect
+      .poll(() => todayTimes(page))
+      .toEqual({
+        Fajr: "04:48",
+        Shuruq: "06:18",
+        Duhr: "12:00",
+        Asr: "15:03",
+        Maghrib: "17:40",
+        Isha: "18:59",
+      });
+    await openSettings(page);
+    await openPlaces(page);
+    await openPlaceSettings(page, "current");
+    await expect(page.getByTestId("method-official")).toContainText(
+      "Islamic Community of Bosnia and Herzegovina"
+    );
+    await expect(page.getByTestId("method-official")).toContainText("Official");
+  });
+});
+
 test.describe("following the phone to Dhaka", () => {
   test.use({
     geolocation: { latitude: 23.7104, longitude: 90.4074 },

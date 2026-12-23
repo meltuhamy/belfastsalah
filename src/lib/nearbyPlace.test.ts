@@ -114,9 +114,9 @@ describe("nearestPlaceTo", () => {
     expect(belgrade.kind === "found" && belgrade.place.authority).toBe(
       "world-rs"
     );
-    // Over the border in Montenegro, on its own clock: Montenegro's fallback, not Kosovo's Pejë.
+    // Rozaje, over the border in Montenegro, is the Islamic Community of Bosnia and Herzegovina's.
     const rozaje = nearestPlaceTo(42.84, 20.17, "Europe/Podgorica");
-    expect(rozaje.kind === "found" && rozaje.place.authority).toBe("world-me");
+    expect(rozaje.kind === "found" && rozaje.place.authority).toBe("bosnia");
   });
 
   it("calculates at the phone's own point in Sudan, including near Egypt's border", () => {

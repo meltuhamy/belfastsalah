@@ -1488,7 +1488,9 @@ authorities: Turkey's Diyanet districts, Saudi Arabia's Umm al-Qura calendar,
 Egypt, Morocco, Algeria, Tunisia, Indonesia, Pakistan (Banuri), Iran, the
 Gulf states, Jordan and Palestine, Kazakhstan, the Maldives, Brunei, and
 Albania. It also has 31 Kosovo towns (`kosovo:<GeoNames id>`) sharing the Islamic Community of
-Kosovo's one yearly Takvim (a few towns a minute or two apart), 292 Malaysian towns (`malaysia:<GeoNames
+Kosovo's one yearly Takvim (a few towns a minute or two apart), 118 Bosnia and Herzegovina towns
+(`bosnia:<GeoNames id>`) on the Islamic Community of Bosnia and Herzegovina's yearly vaktija (Sarajevo's table
+plus whole minutes that change by month; 11 of the towns are in the Sandzak, in Serbia and Montenegro), 292 Malaysian towns (`malaysia:<GeoNames
 id>`), each in its JAKIM zone, every town of a zone sharing the zone's
 published table (e-solat.gov.my), 10 Singapore towns
 (`singapore:<GeoNames id>`) sharing MUIS's one table (data.gov.sg), 9 Bahrain towns
@@ -1584,7 +1586,7 @@ Both "Calculated".
 Italy (`Europe/Rome`) has no shared timetable either: a phone there gets `italy:<latitude>,<longitude>`, the Muslim
 World League's 18°/17° that the Union of Islamic Communities of Italy (UCOII) gives, "Calculated".
 
-Every other country and territory (202 of them, from Kenya to Canada) has a fallback until it is looked at: a phone
+Every other country and territory (201 of them, from Kenya to Canada) has a fallback until it is looked at: a phone
 on one of its clocks gets `world-<cc>:<latitude>,<longitude>` (`world-ke` for Kenya), named for the country, with the
 Muslim World League's 18°/17°, "Calculated" (`isMethodOnly`). That includes countries whose authority has places
 but no point row (Serbia, Montenegro, Egypt, Turkey): their places win within 100 km, the fallback beyond.
