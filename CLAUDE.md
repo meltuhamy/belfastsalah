@@ -1508,10 +1508,11 @@ location with no files.
 - **Times are Istanbul's**, `Europe/Istanbul`, UTC+3 with no clock changes;
   every place that reads the timetable's calendar uses `timetableZoneFor`,
   never `UK_TIME_ZONE`.
-- **One Asr.** Diyanet publishes a single Asr, the first (shadow as long as
-  the object), so `supportsHanafiAsr` is false and settings has no asr switch,
-  as for Belfast. Turkey is Hanafi; settings deliberately says nothing about
-  madhab rather than label Diyanet's Asr "Shafi'i".
+- **One Asr.** Diyanet publishes a single Asr, the earlier (shadow as long as
+  the object), so `printedAsr` is the earlier, as for Belfast; the later is
+  worked out from it and labelled adjusted (`createPrayerTimes`, MEL-429).
+  Turkey is Hanafi; settings deliberately says nothing about madhab rather
+  than label Diyanet's Asr "Shafi'i".
 
 ### Authority places: "Nearest to me"
 
@@ -1674,13 +1675,21 @@ not Johor Bahru's.
 - **Times are instants, not rows.** `AuthorityPrayerTimes` asks the library
   for the day in the place's own zone; there are no `src/prayer_data` files
   and no `PrayerDataRow`s, because east of UTC+5 Fajr falls on the UTC day
-  before and a row of UTC clock strings cannot say so.
+  before and a row of UTC clock strings cannot say so. A day is asked for at
+  its midday in the place's own zone (`middayOn`, `shiftZonedDay` take the
+  zone): UTC's midday is already the next day in New Zealand, Fiji or
+  Kamchatka.
 - **Exact where checked.** Each authority's method is in the library, and
   each year's corrections are in its pack, so the times are its printed table
   to the minute on the days the tables were read for (the library's
   `tools/verify.ts`); other days are the method alone. Egypt has no
   corrections: its survey authority does not allow its tables to be copied.
-- **One Asr** everywhere but London, so `supportsHanafiAsr` is false.
+- **One printed Asr** everywhere but London (`printedAsr`: the later for
+  `LATER_ASR_AUTHORITIES`, the earlier elsewhere). The other is that one moved
+  by the day's gap between the two shadows (`createPrayerTimes`), shown as
+  adjusted. Stored and linked Asrs are `earlier` and `later`; the `shafi` and
+  `hanafi` of settings saved before MEL-429 are read as those
+  (`asrMethodFrom`).
 - **Turkey's districts behave like Istanbul** (`isTurkish`): Diyanet's Hijri
   calendar by default, and calculated month starts, no questions.
 - `PrayerLocation` is the three timetable names plus `` `${string}:${string}` ``.
