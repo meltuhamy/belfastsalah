@@ -47,7 +47,7 @@ import {
 import RealSky from "./RealSky";
 import { SKY_PLACES } from "../lib/realSky";
 import { cardReady } from "../lib/firstPaint";
-import { fullScreenFromLink } from "../lib/fullScreenCard";
+import { fullScreenFromLink, fullScreenLinkUsed } from "../lib/fullScreenCard";
 import { useSkyTimes } from "../lib/useSkyTimes";
 import { RAY_LAYERS, rayStrength } from "../lib/sunRays";
 import { useMeasured } from "../lib/useMeasured";
@@ -753,8 +753,14 @@ const DayCard: React.FC<CardProps> = ({
     const observer = new ResizeObserver(fitted);
     observer.observe(card);
     // The words at full size, which change with the phone's text size and
-    // when the font arrives, but never with the answer; and the times' height.
-    for (const at of [".PrayerDayCard__countdown-probe", ".PrayerDayCard__day"]) {
+    // when the font arrives, but never with the answer; the times' height;
+    // and the room above them, which the safe areas change on their own:
+    // Android's arrive after the screen has turned.
+    for (const at of [
+      ".PrayerDayCard__countdown-probe",
+      ".PrayerDayCard__day",
+      ".PrayerDayCard__full-head",
+    ]) {
       const el = card.querySelector(at);
       if (el != null) observer.observe(el);
     }
@@ -990,6 +996,8 @@ const PrayerDayCard: React.FC<Props> = (props) => {
   const [open, setOpen] = useState<"open" | "closing" | null>(() =>
     fullScreenFromLink(window.location.search) ? "open" : null
   );
+  // The link opens it once, not again on the preview's card for another place.
+  useEffect(fullScreenLinkUsed, []);
   const from = useRef<DOMRect | null>(null);
   const expand = useRef<HTMLButtonElement>(null);
   return (

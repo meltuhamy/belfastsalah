@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { PRAYER_STRIP, completeSetup, pinDate } from "./support/app";
+import { PRAYER_STRIP, completeSetup, openDebugLink, pinDate } from "./support/app";
 
 // The today card over the whole screen (MEL-444). A headless browser has no
 // screen to keep on or to turn, so both are stood in for, and the specs read
@@ -127,6 +127,41 @@ test.describe("where the screen can be turned", () => {
     await expect(card(page)).toHaveCount(0);
     expect((await asked(page)).unlocks).toBeGreaterThan(before);
     expect(await page.evaluate(() => document.fullscreenElement)).toBeNull();
+  });
+
+  test("tapping the rotate button twice asks once", async ({ page }) => {
+    await open(page);
+    await rotate(page).evaluate((button: HTMLElement) => {
+      button.click();
+      button.click();
+    });
+    await expect.poll(async () => (await asked(page)).locks).toEqual([
+      "landscape",
+    ]);
+    // Nor does the second undo the first, a moment later.
+    await page.waitForTimeout(300);
+    await expect(rotate(page)).toBeVisible();
+    expect(await page.evaluate(() => document.fullscreenElement != null)).toBe(
+      true
+    );
+  });
+
+  // The system can end the app, or reload its page, while it is turned.
+  test("a turn left from before the app started is given back", async ({
+    page,
+  }) => {
+    await expect
+      .poll(async () => (await asked(page)).unlocks)
+      .toBeGreaterThan(0);
+  });
+
+  test("a widget notice's tap closes it, to show the card on Home", async ({
+    page,
+  }) => {
+    await open(page);
+    await openDebugLink(page, "belfastsalah://home");
+    await expect(card(page)).toHaveCount(0);
+    await expect(page.locator(PRAYER_STRIP)).toBeVisible();
   });
 
   test("on its side there is no rotate button, and one row of times", async ({
@@ -305,4 +340,44 @@ test("the countdown fits again when the text size changes while it is open", asy
       })
     )
     .toBe(true);
+});
+
+test("it fits again when the safe areas change on their own", async ({
+  page,
+}) => {
+  await pinDate(page, "2026-12-22T17:50:00Z");
+  await stubScreen(page, { canLock: false });
+  await page.setViewportSize({ width: 568, height: 320 });
+  await completeSetup(page);
+  await open(page);
+  // As Android's do: a moment after the screen has turned.
+  await page.addStyleTag({
+    content: `html { --ion-safe-area-top: 36px !important;
+      --ion-safe-area-bottom: 30px !important; }`,
+  });
+  await expect
+    .poll(() =>
+      card(page).evaluate(
+        (full) =>
+          full.querySelector(".PrayerDayCard__timeline-row")!
+            .getBoundingClientRect().top -
+          full.querySelector(".PrayerDayCard__since")!.getBoundingClientRect()
+            .bottom
+      )
+    )
+    .toBeGreaterThanOrEqual(0);
+});
+
+test("a link opens it once, not again for another place", async ({ page }) => {
+  await page.goto(
+    "/settings/debug/day-card?location=london&theme=dark&at=2026-12-22T11:56&speed=0&fullscreen=true"
+  );
+  await expect(card(page)).toBeVisible();
+  await page.getByTestId("full-screen-close").click();
+  await expect(card(page)).toHaveCount(0);
+  await page.getByRole("button", { name: "Belfast", exact: true }).click();
+  await expect(
+    page.getByTestId("day-card-preview-card").getByTestId("strip-cell")
+  ).toHaveCount(6);
+  await expect(card(page)).toHaveCount(0);
 });

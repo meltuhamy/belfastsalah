@@ -84,6 +84,7 @@ export const RotateButton: React.FC = () => {
   const can = useCanRotate();
   const [folded, setFolded] = useState(false);
   const [refused, setRefused] = useState(false);
+  const turning = useRef(false);
   useEffect(() => {
     if (!can) return;
     const timer = window.setTimeout(() => setFolded(true), ROTATE_SAY_MS);
@@ -99,9 +100,15 @@ export const RotateButton: React.FC = () => {
       aria-label="Rotate to landscape"
       data-testid="full-screen-rotate"
       data-folded={folded ? "true" : "false"}
-      onClick={() =>
-        void rotateToLandscape().then((turned) => setRefused(!turned))
-      }
+      onClick={() => {
+        // A second tap's lock would cancel the first's, and so both.
+        if (turning.current) return;
+        turning.current = true;
+        void rotateToLandscape().then((turned) => {
+          turning.current = false;
+          setRefused(!turned);
+        });
+      }}
     >
       <Icon size={22}>
         <rect
@@ -142,13 +149,12 @@ export const FullScreenCard: React.FC<{
   const dialog = useRef<HTMLDivElement>(null);
   const callbacks = useRef({ onClosing, onGone });
   callbacks.current = { onClosing, onGone };
-  usePublishFullScreen(closing);
-
   const close = useCallback(() => {
     setClosing(true);
     void releaseRotation();
     void setStatusBarHidden(false);
   }, []);
+  usePublishFullScreen(closing, close);
 
   useEffect(() => {
     if (!closing) return;

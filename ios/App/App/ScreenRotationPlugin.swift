@@ -58,7 +58,13 @@ public class ScreenRotationPlugin: CAPPlugin, CAPBridgedPlugin {
                 controller.supportedOrientations = usual
                 self.usual = nil
                 // Back to upright, unless the phone itself is on its side.
-                self.turn(controller, to: UIDevice.current.orientation.isLandscape ? .all : .portrait)
+                // Before iOS 16 the device's orientation says only what
+                // `turn` set it to, so there it is always back to upright.
+                var onItsSide = false
+                if #available(iOS 16.0, *) {
+                    onItsSide = UIDevice.current.orientation.isLandscape
+                }
+                self.turn(controller, to: onItsSide ? .all : .portrait)
             }
             call.resolve()
         }

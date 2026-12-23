@@ -722,7 +722,12 @@ The round glass button on the today card opens it over the whole screen
   `fullScreenSea` in `realSky.ts`, with a navy tint over the daytime sea
   that the words are judged through (`tintSea`). The shader is the same, so
   the widgets are not affected.
-- **`&fullscreen=true`** on a day card preview link opens it there.
+- **A turned screen outlives the page**: Android and the Swift plugin keep it
+  when the system ends the app or reloads the web view, so `App` gives it,
+  and the status bar, back when it starts.
+- **A widget notice's tap closes it** (`closeFullScreen`, from `HomeLink`):
+  the question it opens is on Home, behind.
+- **`&fullscreen=true`** on a day card preview link opens it there, once.
 - `e2e/full-screen.spec.ts` stands in for the wake lock and
   `screen.orientation.lock`. That a real phone turns with its rotation lock
   on can only be checked on one.

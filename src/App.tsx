@@ -80,7 +80,12 @@ import {
   removeSaveListener,
 } from "./lib/settings";
 import { refreshWidgets } from "./lib/widgets";
-import { useFullScreenOpen } from "./lib/fullScreenCard";
+import {
+  closeFullScreen,
+  setStatusBarHidden,
+  useFullScreenOpen,
+} from "./lib/fullScreenCard";
+import { releaseRotation } from "./lib/screenRotation";
 import { useThemePreview } from "./lib/themePreview";
 import { setupFromLink } from "./lib/scenarioLink";
 import DayCardPreviewPage from "./pages/DayCardPreviewPage";
@@ -98,6 +103,8 @@ const HomeLink: React.FC = () => {
   useEffect(() => {
     const open = (url: string) => {
       if (!url.startsWith("belfastsalah://home")) return;
+      // The full screen card would hide what was tapped for.
+      closeFullScreen();
       // Not a second Home on top of the one already open, for Back to undo.
       if (history.location.pathname !== "/") history.push("/");
     };
@@ -159,6 +166,14 @@ const App: React.FC = () => {
   // And always while the today card is full screen, whatever the setting.
   const fullScreen = useFullScreenOpen();
   useKeepAwake((settings?.keepAwake ?? false) || fullScreen);
+
+  // The phone holds a turned screen, and iOS a hidden status bar, for longer
+  // than the page lives: the system can end the app, or reload its page, with
+  // the today card full screen. Nothing is full screen yet, so give them back.
+  useEffect(() => {
+    void releaseRotation();
+    void setStatusBarHidden(false);
+  }, []);
 
   const location = settings == null ? null : settings.location;
   const showTimesInDeviceZone =

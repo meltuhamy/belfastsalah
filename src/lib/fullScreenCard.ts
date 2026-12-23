@@ -36,17 +36,37 @@ export function useFullScreenOpen(): boolean {
   );
 }
 
+let closeCard: (() => void) | null = null;
+
+/** Closes it, if it is open: for a link to something on the page behind. */
+export function closeFullScreen(): void {
+  closeCard?.();
+}
+
 /** Says so for as long as the full screen card is mounted. */
-export function usePublishFullScreen(closing: boolean): void {
+export function usePublishFullScreen(closing: boolean, close: () => void): void {
+  useEffect(() => {
+    closeCard = close;
+    return () => {
+      closeCard = null;
+    };
+  }, [close]);
   useEffect(() => {
     set(closing ? "closing" : "open");
   }, [closing]);
   useEffect(() => () => set("gone"), []);
 }
 
+let linkUsed = false;
+
+/** A card has been drawn as the link asked: the next one is not opened by it. */
+export function fullScreenLinkUsed(): void {
+  linkUsed = true;
+}
+
 /** `?fullscreen=true` on a link opens the card full screen, for a web preview. */
 export function fullScreenFromLink(search: string): boolean {
-  return new URLSearchParams(search).get("fullscreen") === "true";
+  return !linkUsed && new URLSearchParams(search).get("fullscreen") === "true";
 }
 
 /**
