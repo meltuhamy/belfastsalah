@@ -1112,6 +1112,37 @@ test.describe("in Berlin", () => {
   });
 });
 
+// Cyprus: Diyanet's district tables, published from 23 Dec 2026; Lefkoşa's (Nicosia's) here.
+test.describe("in Nicosia", () => {
+  test.use({
+    geolocation: { latitude: 35.1728, longitude: 33.354 },
+    permissions: ["geolocation"],
+    timezoneId: "Asia/Nicosia",
+  });
+
+  test("shows Diyanet's published times, as Official", async ({ page }) => {
+    await pinDate(page, "2027-01-15T10:00:00Z");
+    await completeSetup(page);
+    await openSettings(page);
+    await useCurrentLocation(page);
+    await expect(page.getByTestId("place-row-current")).toContainText(
+      "Current location · Lefkoşa (Nicosia)Diyanet İşleri Başkanlığı (Turkey)Official"
+    );
+    await backToSettings(page);
+    await expect(homeName(page)).toHaveText("Current location · Lefkoşa (Nicosia)");
+
+    await goHome(page);
+    await expect
+      .poll(() => todayTimes(page))
+      .toEqual({ Fajr: "05:25", Shuruq: "06:47", Duhr: "12:00", Asr: "14:41", Maghrib: "17:03", Isha: "18:21" });
+    await expect
+      .poll(() =>
+        page.evaluate(() => JSON.parse(localStorage.getItem("CapacitorStorage.settings") ?? "{}").location)
+      )
+      .toBe("cyprus:146268");
+  });
+});
+
 // Palestine: no published timetable; the Jordanian ministry's method at the phone's point, Gaza's horizon at sea level.
 test.describe("in Gaza", () => {
   test.use({

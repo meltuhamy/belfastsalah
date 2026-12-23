@@ -1490,7 +1490,7 @@ Gulf states, Jordan and Palestine, Kazakhstan, the Maldives, Brunei, and
 Albania. It also has 31 Kosovo towns (`kosovo:<GeoNames id>`) sharing the Islamic Community of
 Kosovo's one yearly Takvim (a few towns a minute or two apart), 118 Bosnia and Herzegovina towns
 (`bosnia:<GeoNames id>`) on the Islamic Community of Bosnia and Herzegovina's yearly vaktija (Sarajevo's table
-plus whole minutes that change by month; 11 of the towns are in the Sandzak, in Serbia and Montenegro), 48 Bulgarian towns (`bulgaria:<GeoNames id>`) on the Chief Mufti's Office of Bulgaria's monthly times (Sofia's table moved by whole minutes all year), 292 Malaysian towns (`malaysia:<GeoNames
+plus whole minutes that change by month; 11 of the towns are in the Sandzak, in Serbia and Montenegro), 48 Bulgarian towns (`bulgaria:<GeoNames id>`) on the Chief Mufti's Office of Bulgaria's monthly times (Sofia's table moved by whole minutes all year), 20 Cypriot districts (`cyprus:<GeoNames id>`) on Diyanet's own tables (namazvakitleri.diyanet.gov.tr, from 23 Dec 2026), 292 Malaysian towns (`malaysia:<GeoNames
 id>`), each in its JAKIM zone, every town of a zone sharing the zone's
 published table (e-solat.gov.my), 55 Sri Lankan towns (`srilanka:<GeoNames id>`), each in its ACJU zone, every town of a zone sharing the zone's published table (acju.lk/prayer-times), 10 Singapore towns
 (`singapore:<GeoNames id>`) sharing MUIS's one table (data.gov.sg), 9 Bahrain towns
