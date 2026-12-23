@@ -959,6 +959,36 @@ test.describe("in Paris", () => {
   });
 });
 
+// Italy: no shared timetable; the Muslim World League's 18°/17°, as UCOII gives it, at the phone's point.
+test.describe("in Rome", () => {
+  test.use({
+    geolocation: { latitude: 41.9028, longitude: 12.4964 },
+    permissions: ["geolocation"],
+    timezoneId: "Europe/Rome",
+  });
+
+  test("calculates the times at the phone's point, as Calculated", async ({ page }) => {
+    await completeSetup(page);
+    await openSettings(page);
+    await useCurrentLocation(page);
+    await expect(page.getByTestId("place-row-current")).toContainText(
+      "Current location · ItalyMuslim World LeagueCalculated"
+    );
+    await backToSettings(page);
+    await expect(homeName(page)).toHaveText("Current location · Italy");
+
+    await goHome(page);
+    await expect
+      .poll(() => todayTimes(page))
+      .toEqual({ Fajr: "05:13", Shuruq: "06:45", Duhr: "12:22", Asr: "15:29", Maghrib: "18:00", Isha: "19:27" });
+    await expect
+      .poll(() =>
+        page.evaluate(() => JSON.parse(localStorage.getItem("CapacitorStorage.settings") ?? "{}").location)
+      )
+      .toBe("italy:41.90,12.50");
+  });
+});
+
 // Lyon: a method fitted to the shared calendar of the Rhône imams' theological council (CTIR).
 test.describe("in Lyon", () => {
   test.use({
