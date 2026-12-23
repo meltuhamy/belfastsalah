@@ -752,6 +752,12 @@ const DayCard: React.FC<CardProps> = ({
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(fitted);
     observer.observe(card);
+    // The words at full size, which change with the phone's text size and
+    // when the font arrives, but never with the answer; and the times' height.
+    for (const at of [".PrayerDayCard__countdown-probe", ".PrayerDayCard__day"]) {
+      const el = card.querySelector(at);
+      if (el != null) observer.observe(el);
+    }
     return () => observer.disconnect();
   }, [
     fullScreen,

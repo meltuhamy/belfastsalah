@@ -271,3 +271,38 @@ for (const { name, size, font } of [
       .toEqual({ clearOfTimes: true, onScreen: true, clearOfClose: true });
   });
 }
+
+test("the countdown fits again when the text size changes while it is open", async ({
+  page,
+}) => {
+  await pinDate(page, "2026-12-22T17:50:00Z");
+  await stubScreen(page, { canLock: false });
+  await completeSetup(page);
+  await open(page);
+  const session = await page.context().newCDPSession(page);
+  await session.send("Page.setFontSizes", {
+    fontSizes: { standard: 32, fixed: 32 },
+  });
+  // As the phone does on coming back from its settings.
+  await page.evaluate(() =>
+    document.dispatchEvent(new Event("visibilitychange"))
+  );
+  const label = card(page).locator(
+    ".PrayerDayCard__entering .PrayerDayCard__label"
+  );
+  await expect
+    .poll(() => label.evaluate((el) => parseFloat(getComputedStyle(el).fontSize)))
+    .toBeGreaterThan(30);
+  const remaining = card(page).locator(
+    ".PrayerDayCard__entering .PrayerDayCard__remaining"
+  );
+  await expect
+    .poll(() =>
+      remaining.evaluate((el) => {
+        const words = document.createRange();
+        words.selectNodeContents(el);
+        return words.getBoundingClientRect().right <= innerWidth;
+      })
+    )
+    .toBe(true);
+});
