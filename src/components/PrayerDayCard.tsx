@@ -790,7 +790,7 @@ const DayCard: React.FC<CardProps> = ({
     twoRows,
     strip == null,
     settings?.theme,
-    locationName,
+    placeName,
     otherDate == null,
   ]);
 
