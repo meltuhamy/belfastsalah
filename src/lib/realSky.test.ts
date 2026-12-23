@@ -12,7 +12,7 @@ import {
   ISHA_ANGLE,
   MASK_SCALE,
   SKY_LOOK,
-  SKY_PLACES,
+  skyPlaceFor,
   SkyTimes,
   chooseTone,
   contrastOn,
@@ -53,7 +53,7 @@ const R = SKY_LOOK.sunRadius;
 const COLUMNS = [0, 1, 2, 3, 4, 5].map((i) => (i + 0.5) / 6 * 0.92 + 0.04);
 
 async function timesFor(location: PrayerLocation, iso: string): Promise<SkyTimes> {
-  const times = createPrayerTimes(location, AsrMethod.Shafi);
+  const times = createPrayerTimes(location, AsrMethod.Earlier);
   const zone = timetableZoneFor(location);
   const midday = new Date(`${iso}T12:00:00Z`);
   const [y, t, n] = await Promise.all([
@@ -75,13 +75,13 @@ describe("sunPosition", () => {
     // Solar noon at Charing Cross on 21 June 2026 is about 12:01:30 UTC.
     let highest = -90;
     for (let m = 0; m < 30; m++) {
-      highest = Math.max(highest, sunPosition(Date.UTC(2026, 5, 21, 11, 50 + m), SKY_PLACES.london).el);
+      highest = Math.max(highest, sunPosition(Date.UTC(2026, 5, 21, 11, 50 + m), skyPlaceFor("london")).el);
     }
     expect(highest).toBeCloseTo(90 - 51.5073 + 23.434, 1);
   });
 
   it("has the sun due south at noon, east in the morning and west in the evening", () => {
-    const place = SKY_PLACES.istanbul;
+    const place = skyPlaceFor("istanbul");
     expect(sunPosition(Date.UTC(2026, 10, 27, 4, 0), place).az).toBeGreaterThan(90);
     expect(sunPosition(Date.UTC(2026, 10, 27, 4, 0), place).az).toBeLessThan(150);
     // Solar noon is 09:51 UTC: mean noon at 28.97 E is 10:04, and the
@@ -93,14 +93,14 @@ describe("sunPosition", () => {
   it("agrees with Diyanet's Fajr angle at Istanbul's Fajr", async () => {
     // Diyanet calls Fajr at 18 degrees, then takes a little margin.
     const t = await timesFor(PrayerLocation.Istanbul, "2026-11-27");
-    expect(sunPosition(t.fajr, SKY_PLACES.istanbul).el).toBeCloseTo(-18, 0);
+    expect(sunPosition(t.fajr, skyPlaceFor("istanbul")).el).toBeCloseTo(-18, 0);
   });
 });
 
 describe("shownSun", () => {
   for (const location of LOCATIONS) {
     describe(location, () => {
-      const place = SKY_PLACES[location];
+      const place = skyPlaceFor(location);
       let all: SkyTimes[];
       beforeAll(async () => {
         all = await Promise.all(DAYS.map((d) => timesFor(location, d)));
@@ -169,7 +169,7 @@ describe("shuruqLift", () => {
   it("never moves the disc backwards in the hour after Shuruq", async () => {
     for (const location of LOCATIONS) {
       const t = await timesFor(location, "2026-03-15");
-      const place = SKY_PLACES[location];
+      const place = skyPlaceFor(location);
       let last = -Infinity;
       for (let s = 0; s <= 70 * 60; s += 5) {
         const disc = shownSun(t.shuruq + s * 1000, t, place).discEl;
@@ -183,7 +183,7 @@ describe("shuruqLift", () => {
 describe("viewBearing", () => {
   for (const location of LOCATIONS) {
     it(`puts ${location}'s sun over each prayer's dot at its time`, async () => {
-      const place = SKY_PLACES[location];
+      const place = skyPlaceFor(location);
       for (const day of ["2026-01-15", "2026-06-15", "2026-11-27"]) {
         const t = await timesFor(location, day);
         prayerInstants(t).forEach((at, i) => {
@@ -196,7 +196,7 @@ describe("viewBearing", () => {
     });
 
     it(`turns ${location}'s view smoothly through the night, without a jump`, async () => {
-      const place = SKY_PLACES[location];
+      const place = skyPlaceFor(location);
       const t = await timesFor(location, "2026-02-15");
       let last = viewBearing(t.prevIsha, t, place, COLUMNS);
       for (let now = t.prevIsha + MINUTE; now <= t.nextFajr; now += MINUTE) {
@@ -348,7 +348,7 @@ describe("giveWayMask", () => {
 describe("skyTimesFor", () => {
   it("takes the night's ends from the neighbouring days", async () => {
     const t = await timesFor(PrayerLocation.London, "2026-02-15");
-    const london = createPrayerTimes(PrayerLocation.London, AsrMethod.Shafi);
+    const london = createPrayerTimes(PrayerLocation.London, AsrMethod.Earlier);
     const [feb14, feb16] = await Promise.all([
       london.getDay(new Date("2026-02-14T12:00:00Z")),
       london.getDay(new Date("2026-02-16T12:00:00Z")),

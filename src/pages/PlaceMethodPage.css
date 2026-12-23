@@ -1,0 +1,42 @@
+.PlaceMethodPage__choice {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 56px;
+  padding: 10px 16px;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.PlaceMethodPage__choice-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+}
+
+.PlaceMethodPage__remove {
+  display: block;
+  margin: 24px 16px 32px;
+  width: calc(100% - 32px);
+  min-height: 48px;
+  border-radius: 24px;
+  border: 1px solid var(--pl-danger-line);
+  background: var(--pl-bg);
+  color: var(--pl-danger) !important;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* Asr, a row under the methods. */
+.PlaceMethodPage .AsrSwitch {
+  margin-top: 12px;
+  border-top: 1px solid var(--pl-line);
+}
+
+.PlaceMethodPage__save {
+  text-transform: none;
+  font-size: 16px;
+}

@@ -6,6 +6,7 @@ import { Capacitor } from "@capacitor/core";
 import { UNLOCK_HOLD_MS, UnlockGesture } from "../lib/debugUnlock";
 import { setDebugMode, useDebugMode } from "../lib/debugMode";
 import { DayPreviewMenuRow } from "../pages/DayPreviewPage";
+import { PlacesDebugMenuRow } from "../pages/PlacesDebugPage";
 
 /**
  * The app's version, as the store has it, and the commit it was built from.
@@ -110,6 +111,7 @@ export const DebugSection: React.FC = () => {
         </IonLabel>
       </IonItem>
       <DayPreviewMenuRow />
+      <PlacesDebugMenuRow />
       <IonItem button detail={false} onClick={() => void setDebugMode(false)} data-testid="debug-off">
         <IonIcon icon={bugOutline} slot="start" />
         <IonLabel>

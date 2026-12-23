@@ -33,7 +33,7 @@ describe("SetupPage location picker", () => {
     expect(select.value).toEqual("london");
   });
 
-  it("Should offer every location as an option", async () => {
+  it("Should offer every timetable, and the nearest place to the reader", async () => {
     const { container } = renderSetup();
     const select = await getSelect(container);
     // Scoped to this select: the screen grows a second one when the device's
@@ -41,7 +41,8 @@ describe("SetupPage location picker", () => {
     const values = Array.from(select.querySelectorAll("ion-select-option")).map(
       (o) => o.getAttribute("value")
     );
-    expect(values).toEqual(["london", "belfast", "istanbul"]);
+    // "nearby" finds the nearest place with its own authority's times.
+    expect(values).toEqual(["london", "belfast", "istanbul", "nearby"]);
   });
 
   it("Should keep Belfast selected once it is chosen", async () => {

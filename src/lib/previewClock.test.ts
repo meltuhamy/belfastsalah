@@ -28,7 +28,7 @@ describe("previewClock", () => {
   });
 
   it("offers a minute before, the moment, and a minute after each adhan", async () => {
-    const day = await createPrayerTimes(PrayerLocation.Istanbul, AsrMethod.Shafi).getDay(
+    const day = await createPrayerTimes(PrayerLocation.Istanbul, AsrMethod.Earlier).getDay(
       new Date("2026-11-27T12:00:00Z")
     );
     const jumps = prayerJumps(day);

@@ -10,8 +10,13 @@ import {
   uses24Hour as resolveUses24Hour,
 } from "./lib/timeFormat";
 import { useDeviceUses24Hour } from "./lib/useTimeFormat";
-import { locationTimeZones, timetableZoneFor } from "./lib/PrayerTimeData";
+import { locationTimeZone, timetableZoneFor } from "./lib/PrayerTimeData";
 import HomePage from "./pages/HomePage";
+import FollowLocation from "./components/FollowLocation";
+import { takeFollowMove } from "./lib/followMove";
+import PlacesPage from "./pages/PlacesPage";
+import AddPlacePage from "./pages/AddPlacePage";
+import PlaceMethodPage from "./pages/PlaceMethodPage";
 import MonthPage from "./pages/MonthPage";
 import SettingsPage from "./pages/SettingsPage";
 import HijriDatePage from "./pages/HijriDatePage";
@@ -90,6 +95,7 @@ import { useThemePreview } from "./lib/themePreview";
 import { setupFromLink } from "./lib/scenarioLink";
 import DayCardPreviewPage from "./pages/DayCardPreviewPage";
 import DayPreviewPage from "./pages/DayPreviewPage";
+import PlacesDebugPage from "./pages/PlacesDebugPage";
 import FullPageSpinner from "./components/FullPageSpinner";
 import { DebugDayPreviewHost } from "./components/DebugDayPreviewHost";
 import SetupPage from "./pages/SetupPage";
@@ -179,6 +185,7 @@ const App: React.FC = () => {
   const showTimesInDeviceZone =
     settings == null ? null : settings.showTimesInDeviceZone;
   const asrMethod = settings == null ? null : settings.asrMethod;
+  const method = settings?.method ?? "official";
   const notificationsEnabled = settings == null ? null : settings.notify;
   const reminders = settings == null ? null : settings.reminders;
   // The effect below re-runs on a change of value, not of object identity.
@@ -198,6 +205,7 @@ const App: React.FC = () => {
     location,
     showTimesInDeviceZone,
     asrMethod,
+    method,
     notificationsEnabled,
     reminders,
     timeFormat,
@@ -207,6 +215,7 @@ const App: React.FC = () => {
     location,
     showTimesInDeviceZone,
     asrMethod,
+    method,
     notificationsEnabled,
     reminders,
     timeFormat,
@@ -229,11 +238,11 @@ const App: React.FC = () => {
       return;
     }
     const prayerReminders = inputs.reminders;
-    const prayerTimes = createPrayerTimes(inputs.location, inputs.asrMethod);
+    const prayerTimes = createPrayerTimes(inputs.location, inputs.asrMethod, inputs.method);
 
     const notificationZone = inputs.showTimesInDeviceZone
       ? getDeviceTimeZone()
-      : locationTimeZones[inputs.location];
+      : locationTimeZone(inputs.location);
 
     // The real clock, not the debug day preview: pinning a moment must not
     // schedule reminders for it.
@@ -248,6 +257,7 @@ const App: React.FC = () => {
           reminders: prayerReminders,
           location: inputs.location,
           asrMethod: inputs.asrMethod,
+          method: inputs.method,
           showTimesInDeviceZone: inputs.showTimesInDeviceZone === true,
           timeFormat: inputs.timeFormat ?? "system",
         },
@@ -354,7 +364,8 @@ const App: React.FC = () => {
       return;
     }
 
-    scheduleReminders(false);
+    // A move made by following the phone reschedules silently.
+    scheduleReminders(takeFollowMove());
 
     // `resume` fires for the same transition, so listening for both would
     // schedule twice. HomePage only handles the Android back button.
@@ -376,6 +387,7 @@ const App: React.FC = () => {
   }, [
     location,
     asrMethod,
+    method,
     notificationsEnabled,
     remindersKey,
     showTimesInDeviceZone,
@@ -414,6 +426,7 @@ const App: React.FC = () => {
   }, [
     location,
     asrMethod,
+    method,
     showTimesInDeviceZone,
     timeFormat,
     uses24Hour,
@@ -458,6 +471,7 @@ const App: React.FC = () => {
     contents = (
       <IonReactRouter>
         <HomeLink />
+        <FollowLocation />
         <IonRouterOutlet>
           <Route path="/" component={HomePage} exact={true} />
           <Route path="/month" component={MonthPage} exact={true} />
@@ -477,6 +491,14 @@ const App: React.FC = () => {
             component={DayPreviewPage}
             exact={true}
           />
+          <Route
+            path="/settings/debug/places"
+            component={PlacesDebugPage}
+            exact={true}
+          />
+          <Route path="/settings/places" component={PlacesPage} exact={true} />
+          <Route path="/settings/places/add" component={AddPlacePage} exact={true} />
+          <Route path="/settings/place/:id" component={PlaceMethodPage} exact={true} />
           <Route
             path="/settings/notifications"
             component={NotificationSettingsPage}

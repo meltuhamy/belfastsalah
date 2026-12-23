@@ -26,7 +26,7 @@ End state that proves it works, for the London month the card is showing:
 - Row count equals the number of days in that month (28, 29, 30, or 31). Read the count from `Date` in `Europe/London`, not from the length of the JSON file.
 - The selected row's day number equals today's London day-of-month, and it is the only selected row.
 - That row's six times equal the home strip (`[data-testid=strip-cell]`) for the same day.
-- After changing month, the subtitle updates, the row count matches the new month, and the first row's times equal that month's day 1 in `src/prayer_data/london-<year>.json`, formatted in `Europe/London` the same way as [today.md](today.md). Shafi asr.
+- After changing month, the subtitle updates, the row count matches the new month, and the first row's times equal that month's day 1 in `src/prayer_data/london-<year>.json`, formatted in `Europe/London` the same way as [today.md](today.md). Earlier asr.
 
 Read rows with the page, the same way `monthRows` does in `e2e/support/app.ts`: every `td` text in `.MonthPrayerTable tbody tr`.
 

@@ -16,6 +16,7 @@
 
 import { SunSink, sinkEase } from "./sunSink";
 import { Prayer, PrayerDayTimes, PrayerLocation } from "./PrayerTimes";
+import { authorityPlace, isTimetableLocation, type TimetableLocation } from "./PrayerTimeData";
 import { fromOklab, toOklab } from "./sky";
 
 const RAD = Math.PI / 180;
@@ -26,13 +27,20 @@ export type Place = { lat: number; lon: number };
 /**
  * Where each timetable's sky is seen from: the timetables' own reference
  * points (londonCalculation.ts, istanbulCalculation.ts), and Belfast's city
- * hall.
+ * hall. An authority's place is seen from the point its authority computes
+ * it at.
  */
-export const SKY_PLACES: Record<PrayerLocation, Place> = {
+const TIMETABLE_SKY_PLACES: Record<TimetableLocation, Place> = {
   [PrayerLocation.London]: { lat: 51.5073, lon: -0.12755 },
   [PrayerLocation.Belfast]: { lat: 54.5965, lon: -5.9301 },
   [PrayerLocation.Istanbul]: { lat: 41.014, lon: 28.972 },
 };
+
+export function skyPlaceFor(location: PrayerLocation): Place {
+  if (isTimetableLocation(location)) return TIMETABLE_SKY_PLACES[location];
+  const place = authorityPlace(location);
+  return place ? { lat: place.latitude, lon: place.longitude } : TIMETABLE_SKY_PLACES[PrayerLocation.London];
+}
 
 /**
  * The look of the sky, as tuned in the prototype. Shared by the card and,

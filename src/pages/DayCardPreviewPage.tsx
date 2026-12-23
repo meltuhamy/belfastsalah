@@ -10,12 +10,12 @@ import {
 import PageTitle from "../components/PageTitle";
 import PrayerDayCard from "../components/PrayerDayCard";
 import CenteredMaxWidthContainer from "../components/CenteredMaxWidthContainer";
-import supportsHanafiAsr, {
-  AsrMethod,
+import {
   PrayerLocation,
   prayerToString,
+  defaultAsr
 } from "../lib/PrayerTimes";
-import { locationNames, timetableZoneFor } from "../lib/PrayerTimeData";
+import { locationName, timetableZoneFor } from "../lib/PrayerTimeData";
 import { SettingsOverride, useSettings } from "../lib/useSettings";
 import { getDefaultSettings } from "../lib/settings";
 import { THEMES, Theme, themeLabels } from "../lib/theme";
@@ -274,9 +274,7 @@ const DayCardPreviewPage: React.FC = () => {
   const readClock = useMemo(() => () => clockNow(clockRef.current, performance.now()), []);
   const nowMs = clockNow(clock, performance.now());
   const now = new Date(Math.floor(nowMs));
-  const asr = supportsHanafiAsr(location)
-    ? settings?.asrMethod ?? AsrMethod.Shafi
-    : AsrMethod.Shafi;
+  const asr = settings?.asrMethod ?? defaultAsr(location);
   const times = usePreviewTimes(location, asr, nowMs);
 
   const override = useMemo(
@@ -354,7 +352,7 @@ const DayCardPreviewPage: React.FC = () => {
               </span>
               <span className="DayCardPreview__date">
                 {part("weekday")} {part("day")} {part("month")} {part("year")} ·{" "}
-                {locationNames[location]}
+                {locationName(location)}
               </span>
             </div>
 
@@ -441,7 +439,7 @@ const DayCardPreviewPage: React.FC = () => {
                     remember("location", l);
                   }}
                 >
-                  {locationNames[l]}
+                  {locationName(l)}
                 </button>
               ))}
             </fieldset>

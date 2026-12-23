@@ -1,0 +1,125 @@
+/*
+ * The Places screens' look (MEL-429), from the design board "Settings: places
+ * and method": plain rows, 22px radios, a green pill for Official, a pill
+ * switch for Asr. Colours are the board's, with dark equivalents.
+ */
+.places-ui {
+  --pl-text: var(--ion-text-color, #1a1c1e);
+  --pl-sub: #50555c;
+  --pl-line: #eef0f2;
+  --pl-ring: #8a9099;
+  --pl-grey: #9aa0a8;
+  --pl-blue: #1f5fd1;
+  --pl-bg: var(--ion-background-color, #fff);
+  --pl-field: #eff1f4;
+  --pl-badge-fg: #155e2f;
+  --pl-badge-bg: #e3f4e8;
+  --pl-danger: #a4321b;
+  --pl-danger-line: #e0b4a8;
+}
+
+.ion-palette-dark .places-ui,
+.ion-palette-dark.places-ui {
+  --pl-sub: #a7adb5;
+  --pl-line: #2a2d31;
+  --pl-ring: #7d838c;
+  --pl-blue: #6f9cf0;
+  --pl-field: #24272b;
+  --pl-badge-fg: #8fe0a9;
+  --pl-badge-bg: #1d3826;
+  --pl-danger: #f08a73;
+  --pl-danger-line: #6b3a2f;
+}
+
+.places-ui button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pl-header {
+  padding: 16px 16px 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pl-sub);
+}
+
+.pl-radio {
+  width: 22px;
+  height: 22px;
+  border-radius: 11px;
+  border: 2px solid var(--pl-ring);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.pl-radio::after {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 5px;
+}
+
+.pl-radio--on {
+  border-color: var(--pl-blue);
+}
+
+.pl-radio--on::after {
+  background: var(--pl-blue);
+}
+
+/* Home is Current location, and the phone is in this place. */
+.pl-radio--here {
+  border-color: var(--pl-grey);
+}
+
+.pl-radio--here::after {
+  background: var(--pl-grey);
+}
+
+.pl-badge {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--pl-badge-fg);
+  background: var(--pl-badge-bg);
+  border-radius: 10px;
+  padding: 3px 8px;
+  white-space: nowrap;
+}
+
+.pl-title {
+  font-size: 16px;
+  line-height: 1.35;
+  color: var(--pl-text);
+}
+
+.pl-sub {
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--pl-sub);
+}
+
+/* Method, then Official and Asr on the line under it. */
+.MethodLine {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.MethodLine__asr {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* A quieter pill than Official: Default, for the place's own Asr. */
+.pl-badge--plain {
+  color: var(--pl-sub);
+  background: var(--pl-field);
+}

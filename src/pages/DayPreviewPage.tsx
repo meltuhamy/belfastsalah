@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { moveHomeTo } from "../lib/places";
 import {
   IonBackButton,
   IonButtons,
@@ -121,7 +122,7 @@ const DayPreviewPage: React.FC = () => {
                       settings.location !== preset.location
                     ) {
                       await setSettings(
-                        { ...settings, location: preset.location },
+                        moveHomeTo(settings, preset.location),
                         { quiet: true }
                       );
                     }

@@ -6,7 +6,7 @@ function legacyStored(overrides: Record<string, unknown> = {}) {
   return {
     notify: true,
     notifyMinutes: 10,
-    asrMethod: AsrMethod.Hanafi,
+    asrMethod: AsrMethod.Later,
     nightMode: false,
     nightModeMaghrib: false,
     location: PrayerLocation.Belfast,
@@ -19,7 +19,7 @@ describe("migrateSettings", () => {
     const migrated = migrateSettings(legacyStored());
     expect(migrated.notify).toBe(true);
     expect(migrated.reminders.fajr.offset).toEqual(-10);
-    expect(migrated.asrMethod).toEqual(AsrMethod.Hanafi);
+    expect(migrated.asrMethod).toEqual(AsrMethod.Later);
     expect(migrated.location).toEqual(PrayerLocation.Belfast);
   });
 

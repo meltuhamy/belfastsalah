@@ -1,5 +1,5 @@
 import { AppSettings } from "./settings";
-import { PrayerLocation } from "./PrayerTimes";
+import { isTurkish } from "./PrayerTimeData";
 import { ZonedDateParts, formatDateInZone, getZonedDateParts, zonedTime } from "./timeZone";
 import {
   HijriCalendar,
@@ -43,7 +43,8 @@ export function announcementPolicy(
   location: string | null
 ): AnnouncementPolicy | null {
   if (location == null) return null;
-  return location === PrayerLocation.Istanbul ? "calculated" : "sighting";
+  // Turkey's months begin by Diyanet's calculation; elsewhere by sighting.
+  return isTurkish(location) ? "calculated" : "sighting";
 }
 
 export type LocationAnnouncements = {

@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import {
-  LOCATION_SELECT,
+  LOCATION_ROW,
   chooseFromSelect,
   completeSetup,
   goHome,
@@ -314,6 +314,6 @@ test("shows nothing Hijri on an engine without Umm al-Qura", async ({
 
   // An old link, or the browser's back button.
   await page.goto("/settings/hijri");
-  await expect(page.locator(LOCATION_SELECT)).toBeVisible();
+  await expect(page.locator(LOCATION_ROW)).toBeVisible();
   await expect(page.getByTestId("hijri-date")).toHaveCount(0);
 });

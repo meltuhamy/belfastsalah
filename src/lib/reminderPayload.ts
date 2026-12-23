@@ -13,7 +13,7 @@
 
 import { getDaysInMonth } from "date-fns";
 import { AppSettings } from "./settings";
-import { locationTimeZones } from "./PrayerTimeData";
+import { locationTimeZone } from "./PrayerTimeData";
 import {
   createPrayerTimes,
   prayerToString,
@@ -93,10 +93,10 @@ export async function buildReminderPayload(
   if (settings.location === null) {
     return null;
   }
-  const prayerTimes = createPrayerTimes(settings.location, settings.asrMethod);
+  const prayerTimes = createPrayerTimes(settings.location, settings.asrMethod, settings.method);
   const displayZone = resolveDisplayTimeZone(settings, deviceTimeZone);
   const twentyFourHour = uses24Hour(settings.timeFormat, deviceUses24Hour);
-  const timetableZone = locationTimeZones[settings.location];
+  const timetableZone = locationTimeZone(settings.location);
   const horizonEnd = now.getTime() + horizonDays * 24 * 60 * 60 * 1000;
 
   const reminders: Array<ReminderEntry> = [];

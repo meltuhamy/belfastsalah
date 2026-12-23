@@ -1,11 +1,13 @@
 import { Preferences } from "@capacitor/preferences";
 import { AsrMethod, PrayerLocation } from "./PrayerTimes";
+import { isKnownLocation } from "./PrayerTimeData";
 import { Theme } from "./theme";
 import { TimeFormat } from "./timeFormat";
 import { HijriCalendar, HijriDates, HijriDayStart } from "./hijri";
 import { migrateReminders, PrayerReminders, defaultReminders } from "./prayerReminders";
 import { DEFAULT_SUN_SIZE, SunSize, sanitizeSunSize } from "./sunSize";
 import { SunSink } from "./sunSink";
+import { MethodId, isMethodId } from "./calculationMethods";
 
 import debounce from "./debounce";
 
@@ -68,6 +70,29 @@ export type AppSettings = {
   // `seconds` before Maghrib (sunSink.ts, MEL-405). A prototype; missing
   // reads as DEFAULT_SUN_SINK.
   sunSink?: SunSink;
+  // How `location`'s times are worked out: its own authority's ("official",
+  // or missing) or a calculation method the reader chose (MEL-429). Like
+  // `location` and `asrMethod`, it is home's, which reminders and widgets use.
+  method?: MethodId;
+  // The reader's places (MEL-429), in the Places screen's order: each keeps
+  // its own method and Asr. The month view offers them as chips. Missing in
+  // older settings, which reads as none.
+  places?: Array<SavedPlace>;
+  // What home is: "current", which follows the phone's location, or one of
+  // `places`. Missing in older settings, which reads as `location`, fixed, as
+  // it always was. `location`, `asrMethod` and `method` are always home's,
+  // resolved (places.ts resolveHome), so nothing else needs to know.
+  home?: "current" | PrayerLocation;
+  // The place the phone was last found in, for Current location.
+  currentPlace?: PrayerLocation | null;
+};
+
+/** A place the reader added, with the method and Asr they chose for it. */
+export type SavedPlace = {
+  location: PrayerLocation;
+  asrMethod: AsrMethod;
+  // Missing reads as "official".
+  method?: MethodId;
 };
 
 export function getDefaultSettings(): AppSettings {
@@ -76,7 +101,7 @@ export function getDefaultSettings(): AppSettings {
     // Five minutes before every prayer with the phone's own sound, as
     // reminders always were. An adhan is opt-in.
     reminders: defaultReminders(),
-    asrMethod: AsrMethod.Shafi,
+    asrMethod: AsrMethod.Earlier,
     // Sea (skyV2) is the default for a new install: the real sky on the day
     // card, and dark or light by the day's prayer times rather than the
     // device. Settings saved before it keep whatever theme they had, Sky
@@ -94,6 +119,8 @@ export function getDefaultSettings(): AppSettings {
     hijriDayStart: "maghrib",
     hijriAdjustment: 0,
     sunSize: DEFAULT_SUN_SIZE,
+    method: "official",
+    places: [],
   };
 }
 
@@ -106,6 +133,7 @@ type LegacySettings = {
   notifyMinutes?: unknown;
   notifySound?: unknown;
   fajrSound?: unknown;
+  keptOver?: unknown;
 };
 
 function themeFromLegacy(legacy: LegacySettings): Theme | null {
@@ -136,6 +164,10 @@ export function migrateSettings(stored: unknown): AppSettings {
     notifySound,
     fajrSound,
     reminders,
+    home,
+    currentPlace,
+    // The launch prompt's "Keep", gone with the prompt.
+    keptOver: _keptOver,
     ...rest
   } = (stored ?? {}) as LegacySettings & Partial<AppSettings>;
   const legacyTheme = themeFromLegacy({ nightMode, nightModeMaghrib });
@@ -154,6 +186,22 @@ export function migrateSettings(stored: unknown): AppSettings {
   return {
     ...defaults,
     ...rest,
+    // A place a later version knew and this one does not is no place at all:
+    // setup asks again rather than failing to find its times.
+    location: isKnownLocation(rest.location) ? rest.location : null,
+    // Likewise a saved place: dropped, rather than a chip with no times.
+    places: Array.isArray(rest.places)
+      ? rest.places
+          .filter((place) => isKnownLocation(place?.location))
+          .map((place) => ({
+            ...place,
+            method: isMethodId(place.method) ? place.method : "official",
+          }))
+      : [],
+    method: isMethodId(rest.method) ? rest.method : "official",
+    // Missing, or one this version does not know, reads as `location`, fixed.
+    ...(home === "current" || isKnownLocation(home) ? { home } : {}),
+    ...(isKnownLocation(currentPlace) ? { currentPlace } : {}),
     ...(theme === null ? {} : { theme }),
     sunSize: sanitizeSunSize(rest.sunSize),
     reminders: migrateReminders(reminders, { notifyMinutes, notifySound, fajrSound }),

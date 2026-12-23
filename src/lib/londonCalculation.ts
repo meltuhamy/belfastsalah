@@ -13,14 +13,14 @@ import { calculateYear, hhmm } from "./calculatedYear.ts";
 // minute.
 const CHARING_CROSS = new Coordinates(51.5073, -0.12755);
 
-const shafi = CalculationMethod.LondonUnified();
-const hanafi = CalculationMethod.LondonUnified();
-hanafi.madhab = Madhab.Hanafi;
+const earlier = CalculationMethod.LondonUnified();
+const later = CalculationMethod.LondonUnified();
+later.madhab = Madhab.Hanafi;
 
 export function calculateLondonYear(year: number): Array<PrayerDataRow> {
   return calculateYear(year, date => {
-    const times = new PrayerTimes(CHARING_CROSS, date, shafi);
-    const asr2 = new PrayerTimes(CHARING_CROSS, date, hanafi).asr;
+    const times = new PrayerTimes(CHARING_CROSS, date, earlier);
+    const asr2 = new PrayerTimes(CHARING_CROSS, date, later).asr;
     return [
       hhmm(times.fajr),
       hhmm(times.sunrise),

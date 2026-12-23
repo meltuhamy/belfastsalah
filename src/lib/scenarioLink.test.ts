@@ -13,7 +13,7 @@ describe("setupFromLink", () => {
   it("takes any other setting the link names", () => {
     expect(
       setupFromLink(
-        "?location=london&theme=light&asrMethod=hanafi&timeFormat=12" +
+        "?location=london&theme=light&asrMethod=later&timeFormat=12" +
           "&hijriDates=hijri-first&hijriCalendar=diyanet&hijriDayStart=midnight" +
           "&hijriAdjustment=-1&notify=true&keepAwake=true" +
           "&showTimesInDeviceZone=true&timeZoneNoticeSeen=false"
@@ -22,7 +22,7 @@ describe("setupFromLink", () => {
       ...getDefaultSettings(),
       location: "london",
       theme: "light",
-      asrMethod: "hanafi",
+      asrMethod: "later",
       timeFormat: "12",
       hijriDates: "hijri-first",
       hijriCalendar: "diyanet",
@@ -43,9 +43,9 @@ describe("setupFromLink", () => {
     ).toEqual({ ...getDefaultSettings(), location: "london", timeZoneNoticeSeen: true });
   });
 
-  it("drops a Hanafi Asr where the timetable has one Asr", () => {
-    expect(setupFromLink("?location=istanbul&asrMethod=hanafi")?.asrMethod).toBe("shafi");
-    expect(setupFromLink("?location=belfast&asrMethod=hanafi")?.asrMethod).toBe("shafi");
+  it("keeps a later Asr anywhere: one printed Asr is moved for it (MEL-429)", () => {
+    expect(setupFromLink("?location=istanbul&asrMethod=later")?.asrMethod).toBe("later");
+    expect(setupFromLink("?location=belfast&asrMethod=later")?.asrMethod).toBe("later");
   });
 
   it("leaves any other link to setup", () => {

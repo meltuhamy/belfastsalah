@@ -1,0 +1,71 @@
+.AddPlacePage__search {
+  padding: 16px;
+}
+
+.AddPlacePage__field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  height: 48px;
+  border-radius: 24px;
+  background: var(--pl-field);
+  color: var(--pl-sub);
+}
+
+.AddPlacePage__field input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 16px;
+  outline: none;
+  color: var(--pl-text);
+}
+
+.AddPlacePage__result {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 56px;
+  padding: 10px 16px;
+  border: 0;
+  border-bottom: 1px solid var(--pl-line);
+  background: none;
+  text-align: left;
+}
+
+.AddPlacePage__added {
+  color: var(--pl-blue);
+  font-size: 13px;
+}
+
+.AddPlacePage__hint {
+  margin: 0;
+  padding: 12px 16px;
+  font-size: 13px;
+  color: var(--pl-sub);
+}
+
+.AddPlacePage__countries {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 4px 16px 24px;
+}
+
+.AddPlacePage__country {
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 18px;
+  border: 1px solid #cfd3d8;
+  background: var(--pl-bg);
+  color: var(--pl-text) !important;
+  font-size: 14px;
+}
+
+.ion-palette-dark .AddPlacePage__country {
+  border-color: #3a3e44;
+}

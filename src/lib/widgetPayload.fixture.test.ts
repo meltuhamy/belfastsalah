@@ -32,9 +32,9 @@ const HORIZON_DAYS = 2;
 
 const FIXTURES: Record<string, Partial<AppSettings>> = {
   "london-2026-01-15.json": { location: PrayerLocation.London },
-  "london-hanafi-2026-01-15.json": {
+  "london-later-2026-01-15.json": {
     location: PrayerLocation.London,
-    asrMethod: AsrMethod.Hanafi,
+    asrMethod: AsrMethod.Later,
   },
   "belfast-2026-01-15.json": { location: PrayerLocation.Belfast },
   // 03:00 in Istanbul, which is three hours ahead of the UTC instant the
@@ -174,7 +174,7 @@ describe("sky samples fixture", () => {
     const payload = (await buildWidgetPayload(settings, NOW, HORIZON_DAYS))!;
     const times = (await import("./PrayerTimes")).createPrayerTimes(
       PrayerLocation.London,
-      AsrMethod.Shafi
+      AsrMethod.Earlier
     );
     const days = payload.days.map((d) => d.sky);
     for (const at of sampleTimes()) {

@@ -7,7 +7,7 @@ import {
   PrayerLocation,
   createPrayerTimes,
 } from "./PrayerTimes";
-import { timetableZoneFor } from "./PrayerTimeData";
+import { isKnownLocation, timetableZoneFor } from "./PrayerTimeData";
 import {
   formatDatePartsInZone,
   formatTimeInZone,
@@ -109,12 +109,10 @@ export function parseWallClock(text: string, timeZone: string): number | null {
 
 function locationParam(value: string | null): PrayerLocation | null {
   if (value == null) return null;
-  const needle = value.trim().toLowerCase();
-  return (
-    (Object.values(PrayerLocation) as Array<string>).find(
-      (item) => item === needle
-    ) as PrayerLocation | undefined
-  ) ?? null;
+  const needle = value.trim();
+  const lower = needle.toLowerCase();
+  if (isKnownLocation(lower)) return lower;
+  return isKnownLocation(needle) ? needle : null;
 }
 
 /**

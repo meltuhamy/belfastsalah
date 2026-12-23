@@ -35,6 +35,7 @@ export function usePrayerStrip(
 
   const location = settings?.location ?? null;
   const asrMethod = settings?.asrMethod ?? null;
+  const method = settings?.method ?? "official";
   // The Fajr whose night to fetch. Its instant rather than the object: the
   // object is new on every fetch of `next`, and this should only change when
   // the night does.
@@ -45,12 +46,12 @@ export function usePrayerStrip(
   // Which night, of which timetable, so a night fetched for one place or Asr
   // is never taken for another's. After a change overnight the strip keeps
   // what it was showing until the new night arrives, as it does by day.
-  const key = `${fajrTime}-${location}-${asrMethod}`;
+  const key = `${fajrTime}-${location}-${asrMethod}-${method}`;
 
   useEffect(() => {
     if (fajrTime === 0 || location === null || asrMethod === null) return;
     let cancelled = false;
-    const prayerTimes = createPrayerTimes(location, asrMethod);
+    const prayerTimes = createPrayerTimes(location, asrMethod, method);
     const fajr = new Date(fajrTime);
     const evening = shiftZonedDay(fajr, timetableZoneFor(location), -1);
     Promise.all([prayerTimes.getDay(evening), prayerTimes.getDay(fajr)]).then(
@@ -63,7 +64,7 @@ export function usePrayerStrip(
     };
     // `key` is made of the three.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fajrTime, location, asrMethod]);
+  }, [fajrTime, location, asrMethod, method]);
 
   const shown = useRef<PrayerStrip | null>(null);
   if (phase == null) {

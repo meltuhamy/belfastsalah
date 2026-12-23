@@ -7,7 +7,7 @@ import {
   GIVE_CAP,
   dimFor,
   SKY_LOOK,
-  SKY_PLACES,
+  skyPlaceFor,
   SUN_CEILING,
   apca,
   apcaLuminance,
@@ -51,7 +51,7 @@ const round = (x: number) => Math.round(x * 1e6) / 1e6;
 describe("real sky fixtures", () => {
   for (const [file, location, date] of FIXTURES) {
     it(`${file} is what realSky.ts says`, async () => {
-      const times = createPrayerTimes(location, AsrMethod.Shafi);
+      const times = createPrayerTimes(location, AsrMethod.Earlier);
       const zone = timetableZoneFor(location);
       const midday = new Date(`${date}T12:00:00Z`);
       const [y, t, n] = await Promise.all([
@@ -67,7 +67,7 @@ describe("real sky fixtures", () => {
       for (let x = sky.fajr - 60 * MINUTE; x <= sky.fajr + 10 * MINUTE; x += MINUTE) at.add(x);
       for (let x = sky.shuruq - 5 * MINUTE; x <= sky.shuruq + 65 * MINUTE; x += MINUTE) at.add(x);
       const samples = [...at].sort((a, b) => a - b).map((now) => {
-        const m = skyMoment(now, sky, SKY_PLACES[location], COLUMNS);
+        const m = skyMoment(now, sky, skyPlaceFor(location), COLUMNS);
         return {
           t: now,
           el: round(m.sun.el),
@@ -83,7 +83,7 @@ describe("real sky fixtures", () => {
       });
       const json =
         JSON.stringify(
-          { location, place: SKY_PLACES[location], look: SKY_LOOK, columns: COLUMNS.map(round), times: sky, samples },
+          { location, place: skyPlaceFor(location), look: SKY_LOOK, columns: COLUMNS.map(round), times: sky, samples },
           null,
           1
         ) + "\n";

@@ -1513,25 +1513,209 @@ location with no files.
   as for Belfast. Turkey is Hanafi; settings deliberately says nothing about
   madhab rather than label Diyanet's Asr "Shafi'i".
 
-### The vendored adhan-js: `adhanfork`
+### Authority places: "Nearest to me"
+
+Besides the three timetables, a location can be a place with its own local
+authority's times: `<authority>:<key>`, such as `saudi:74` (Jeddah) or
+`diyanet:9560` (Izmir). They come from `prayer-places`, vendored as
+`vendor/prayer-places-<version>.tgz` next to adhanfork and released with it,
+at the same version, by the same repo (`packages/prayer-places` in
+`meltuhamy/adhanfork`; MEL-429). Its peer dependency names that exact
+adhanfork, so update the two together. It has 2,368 places of 18
+authorities: Turkey's Diyanet districts, Saudi Arabia's Umm al-Qura calendar,
+Egypt, Morocco, Algeria, Tunisia, Indonesia, Pakistan (Banuri), Iran, the
+Gulf states, Jordan and Palestine, Kazakhstan, the Maldives, Brunei, and
+Albania. It also has 31 Kosovo towns (`kosovo:<GeoNames id>`) sharing the Islamic Community of
+Kosovo's one yearly Takvim (a few towns a minute or two apart), 118 Bosnia and Herzegovina towns
+(`bosnia:<GeoNames id>`) on the Islamic Community of Bosnia and Herzegovina's yearly vaktija (Sarajevo's table
+plus whole minutes that change by month; 11 of the towns are in the Sandzak, in Serbia and Montenegro), 48 Bulgarian towns (`bulgaria:<GeoNames id>`) on the Chief Mufti's Office of Bulgaria's monthly times (Sofia's table moved by whole minutes all year), 19 Belgian places (`belgium:<GeoNames id>`) on the Executive of the Muslims of Belgium's yearly booklet (one table for Brussels, Antwerp and Charleroi, moved by whole minutes all year for the rest; its summer Fajr and Isha, eased by hand, come from the corrections), 20 Cypriot districts (`cyprus:<GeoNames id>`) on Diyanet's own tables (namazvakitleri.diyanet.gov.tr, from 23 Dec 2026), 292 Malaysian towns (`malaysia:<GeoNames
+id>`), each in its JAKIM zone, every town of a zone sharing the zone's
+published table (e-solat.gov.my), 55 Sri Lankan towns (`srilanka:<GeoNames id>`), each in its ACJU zone, every town of a zone sharing the zone's published table (acju.lk/prayer-times), 10 Singapore towns
+(`singapore:<GeoNames id>`) sharing MUIS's one table (data.gov.sg), 9 Bahrain towns
+(`bahrain:<GeoNames id>`) sharing the Bahrain ministry's one table (from the MyGov app), 147
+Bangladeshi towns (`bangladesh:<GeoNames id>`) in the Islamic Foundation Bangladesh's 64 districts
+(Hanafi Asr; its timetable is permanent, so every year is Official), 126 Uzbek towns (`uzbekistan:<GeoNames id>`) in the Muslim Board of
+Uzbekistan's region tables (Hanafi Asr), and 344 Kerala towns (`kerala:<GeoNames id>`) in AzanTimes Kerala's
+140 constituency tables (CC0 1.0, Shafi'i Asr). It also has 465 UK cities (`uk:<GeoNames id>`), 184
+Pakistani towns beyond Jamia Banuri's places (`pakistan:<GeoNames id>`), and 3,105 mainland Indian
+towns (`india:<GeoNames id>`), which have no authority: the UK's are calculated with the
+Moonsighting Committee's method, and Pakistan's and mainland India's with the University of Islamic
+Sciences, Karachi's (Hanafi Asr), shown as "Calculated" rather than "Official" (`isMethodOnly`).
+Nigeria has no list of places: a phone on Nigeria's clock (`Africa/Lagos`) gets a place at its own point,
+`nigeria:<latitude>,<longitude>` to two decimals (prayer-places' `pointPlaceAt`), named "Nigeria" and
+calculated with the Muslim World League's method as Prayer Times Nigeria gives it (Shafi'i Asr, rounded
+down), also "Calculated". It is found only through Current location and "Nearest to me", not the search.
+Ethiopia likewise has no list of places: a phone on Ethiopia's clock (`Africa/Addis_Ababa`) gets
+`ethiopia:<latitude>,<longitude>`, named "Ethiopia", calculated with the Muslim World League's method as the
+Addis Ababa Majlis's own calculator sets it (Shafi'i Asr, nearest minute), also "Calculated".
+Sudan likewise has no list of places: a phone on Sudan's clock (`Africa/Khartoum`) gets
+`sudan:<latitude>,<longitude>`, named "Sudan", calculated with the Sudan Islamic Fiqh Academy's method
+(Fajr 18°, Isha 18°, Shafi'i Asr, rounded down, Dhuhr +3), also "Calculated".
+Iraq likewise has no list of places: a phone on Iraq's clock (`Asia/Baghdad`) gets
+`iraq:<latitude>,<longitude>`, named "Iraq", calculated with the Sunni Endowment Diwan's method
+(Fajr 18°, Isha 17°, Shafi'i Asr, nearest minute, Sunrise −1, Dhuhr +5, Asr +3, Maghrib +3), also "Calculated".
+Lebanon likewise has no list of places: a phone on Lebanon's clock (`Asia/Beirut`) gets
+`lebanon:<latitude>,<longitude>`, named "Lebanon", calculated with the method that fits the Beirut table Dar
+al-Fatwa's Quran radio shows (Fajr 19.5°, Isha 17.5°, Shafi'i Asr, the sun 15 hours early, Maghrib +5), also
+"Calculated".
+Niger likewise has no list of places: a phone on Niger's clock (`Africa/Niamey`) gets
+`niger:<latitude>,<longitude>`, named "Niger", calculated with the method of the Bureau of Islamic
+Translations' (BUTIN) Niamey calendar (Fajr 18°, Isha 75 minutes after sunset, Shafi'i Asr, nearest minute),
+also "Calculated".
+Afghanistan likewise has no list of places: a phone on Afghanistan's clock (`Asia/Kabul`) gets
+`afghanistan:<latitude>,<longitude>`, named "Afghanistan", calculated with the method nearest the Ministry of
+Guidance, Hajj and Endowments' permanent Kabul table (Fajr and Isha 18°, Hanafi Asr, nearest minute, Fajr +1,
+Dhuhr +1, Maghrib +4), also "Calculated". That table is uneven in itself (Asr stays 4:35 for 13 days), so
+86% of its times are within a minute, not all. A new no-pack country with Hanafi Asr goes in
+`LATER_ASR_AUTHORITIES`; `printedAsr.test.ts` checks it.
+
+China likewise has no list of places and no national timetable: a phone on China's clocks (`Asia/Shanghai` or
+`Asia/Urumqi`) gets `china:<latitude>,<longitude>`, named "China", calculated with the Muslim World League's 18°/17°,
+Hanafi Asr and Dhuhr +5 (what the large apps and norislam.com use there), also "Calculated" and in
+`LATER_ASR_AUTHORITIES`. Its extent meets Afghanistan's in the Wakhan corridor: the clock decides.
+
+Syria likewise has no list of places: a phone on Syria's clock (`Asia/Damascus`) gets `syria:<latitude>,<longitude>`,
+named "Syria", calculated with the method that fits the Ministry of Endowments' Masjidak region tables (18°/17°,
+Shafi'i Asr worked out a day and a half early, Dhuhr +1, Maghrib +2), also "Calculated". Near Jordan, Turkey and
+Lebanon a Syrian clock keeps Syria's point rather than a foreign place within 100 km.
+
+Tanzania likewise has no list of places and no official timetable: a phone on Tanzania's clock
+(`Africa/Dar_es_Salaam`) gets `tanzania:<latitude>,<longitude>`, named "Tanzania", calculated with the Muslim World
+League's 18°/17° and Shafi'i Asr, also "Calculated". Kenya and Uganda share its UTC+3 but not its clock name.
+
+Mali likewise has no list of places and no official timetable: a phone on Mali's clock (`Africa/Bamako`) gets
+`mali:<latitude>,<longitude>`, named "Mali", calculated with the Muslim World League's 18°/17° and Shafi'i Asr, also
+"Calculated". Two mosques' calendars use 15°/15°; the earlier 18° Fajr was chosen on purpose.
+
+Senegal likewise has no list of places: a phone on Senegal's clock (`Africa/Dakar`) gets `senegal:<latitude>,<longitude>`,
+named "Senegal", calculated with the method that fits CERFI's tables for 152 cities (Fajr 77 minutes before sunrise,
+Isha 60 minutes after Maghrib, Shafi'i Asr, every time 1.3 minutes later), also "Calculated".
+
+Russia has two point authorities and no list of places. A phone on Moscow time inside Tatarstan gets
+`tatarstan:<latitude>,<longitude>`, named "Tatarstan", with DUM RT's method (Fajr 18°, Isha 15°, Hanafi Asr, so it is
+in `LATER_ASR_AUTHORITIES`; 2 hours before sunrise and 1 h 30 after sunset when there is no 18° dawn). Anywhere else on a
+Russian clock gets `russia:<latitude>,<longitude>`, named "Russia", with DUM RF's Moscow method (Shafi'i Asr). A phone
+on Moscow time inside Dagestan gets `dagestan:<latitude>,<longitude>`, named "Dagestan", with the method that fits the
+Dagestan muftiate's tables (Fajr 17.5°, Isha 15°, Shafi'i Asr). All "Calculated".
+
+Somalia, Burkina Faso and Côte d'Ivoire likewise have no list of places and no official timetable: a phone on each
+one's clock (`Africa/Mogadishu`, `Africa/Ouagadougou`, `Africa/Abidjan`) gets `somalia:`, `burkinafaso:` or
+`cotedivoire:<latitude>,<longitude>`, calculated with the Muslim World League's 18°/17° and Shafi'i Asr. Guinea
+(`Africa/Conakry`) gets `guinea:<latitude>,<longitude>` with a method fitted to its religious affairs office's 2026
+Conakry Ramadan table (Fajr, sunrise, Maghrib and Isha within a minute; its Dhuhr and Asr are congregation times, so
+start times are shown). All "Calculated".
+
+Libya (`Africa/Tripoli`) gets `libya:<latitude>,<longitude>` with a method fitted to the Awqaf's 122 city tables:
+Fajr at 18° in most of the country, at the true dawn (15°) where the nearest city's table moved it (Benghazi, Sabha
+and most of the east and south). Azerbaijan (`Asia/Baku`) gets `azerbaijan:<latitude>,<longitude>` with the Caucasus
+Muslims Board's method fitted to Baku's tables (Fajr 16°, Maghrib 3.5°, Isha 15°, Hanafi Asr). Tajikistan
+(`Asia/Dushanbe`) gets `tajikistan:<latitude>,<longitude>` with the Muslim World League's 18°/17° and Hanafi Asr: its
+Islamic Centre's table is a congregation schedule. All "Calculated"; Azerbaijan and Tajikistan print the later Asr.
+
+Kyrgyzstan (`Asia/Bishkek`) gets `kyrgyzstan:<latitude>,<longitude>` with a method fitted to the muftiate's Bishkek
+table (Fajr 18°, Isha 16°, Hanafi Asr, Maghrib 7 minutes after sunset), "Calculated", printing the later Asr.
+
+Chad (`Africa/Ndjamena`), the Philippines (`Asia/Manila`), Sierra Leone (`Africa/Freetown`), Mauritania
+(`Africa/Nouakchott`), the Gambia (`Africa/Banjul`) and Turkmenistan (`Asia/Ashgabat`) publish no timetable that could
+be found: each gets `<country>:<latitude>,<longitude>` (`chad`, `philippines`, `sierraleone`, `mauritania`, `gambia`,
+`turkmenistan`) with the Muslim World League's 18°/17°, "Calculated"; Turkmenistan prints the later (Hanafi) Asr.
+
+France (`Europe/Paris`) has no shared national timetable: a phone there gets `france:<latitude>,<longitude>` with the
+Muslim World League's 18°/17° (a seventh of the night where twilight lasts all night). The Lyon area gets
+`lyon:<latitude>,<longitude>`, a method fitted to the shared calendar of the Rhône imams' theological council (CTIR).
+Both "Calculated".
+
+Italy (`Europe/Rome`) has no shared timetable either: a phone there gets `italy:<latitude>,<longitude>`, the Muslim
+World League's 18°/17° that the Union of Islamic Communities of Italy (UCOII) gives, "Calculated".
+
+Every other country and territory (201 of them, from Kenya to Canada) has a fallback until it is looked at: a phone
+on one of its clocks gets `world-<cc>:<latitude>,<longitude>` (`world-ke` for Kenya), named for the country, with the
+Muslim World League's 18°/17°, "Calculated" (`isMethodOnly`). That includes countries whose authority has places
+but no point row (Serbia, Montenegro, Egypt, Turkey): their places win within 100 km, the fallback beyond.
+
+The United States (`America/New_York`, `America/Chicago` and the country's other clocks) has no shared national or
+area timetable: a phone there gets `unitedstates:<latitude>,<longitude>` with ISNA's method (Fajr and Isha 15°,
+Shafi'i Asr, Dhuhr a minute after noon), "Calculated".
+
+Palestine publishes no timetable that could be found: a phone on the West Bank's or Gaza's clock (`Asia/Hebron`,
+`Asia/Gaza`) gets `palestine:<latitude>,<longitude>` with the Jordanian ministry's method, its horizon set by height
+(hills, Jordan Valley, Gaza's coast), "Calculated". Within 20 km of Jerusalem it gets Jerusalem's own place
+(`jordan:33`, the ministry's published table): a place on a clock the phone's country doesn't keep only stands for
+its own town (`nearestPlaceTo`, BORDER_KM). A phone on Israel's clock (`Asia/Jerusalem`) is treated the same, as
+`palestine:<latitude>,<longitude>`: the Islamic Council for Fatwa gives the Arab towns Jerusalem's times, which match
+that method.
+
+Germany has 150 cities (`germany:<Diyanet's city id>`, Berlin `germany:11002`) on the shared calendar of its mosque
+associations (DITIB, IGMG and others), as published per city on namazvakitleri.diyanet.gov.tr: "Official" from
+22 Dec 2026 to the end of 2027, the fitted method alone after that. Asr is the earlier one.
+
+Yemen has six cities (`yemen:1` to `yemen:6`: Aden, Al Houta, Al Mukalla, Seiyun, Marib, Al Ghaydah), each with
+its own method fitted to the Ministry of Endowments and Guidance's 2026 table (within a minute every day; the
+tables themselves are all rights reserved, so none is shipped). Beyond 100 km of them, Sanaa included, a phone
+on Yemen's clock (`Asia/Aden`) gets `yemen:<latitude>,<longitude>` with the nearest city's method. All of
+Yemen is "Calculated".
+Every covered country works the same way beyond 100 km of any of its places (Iran beyond its 31
+provincial capitals, Kazakhstan's steppe, Albania's south, Shetland): a point place
+`<authority>:<latitude>,<longitude>` (prayer-places' `pointPlaceAt`, `isPointPlace`) with the authority's
+method alone, shown as "Calculated" (`isCalculatedPlace`), named for the country.
+London's and Belfast's timetables cover their cities: inside the M25
+(prayer-places' `insideM25`, the area London Salah Times says its timetable is
+for) and within 10 km of Belfast's point, "Nearest to me" is the timetable
+even where a calculated town is nearer (`nearbyPlace.ts`). Near a border, a
+place in the phone's own country (by its time zone) within 20 km wins over a
+nearer one across it (prayer-places' `BORDER_KM`): Woodlands is Singapore's,
+not Johor Bahru's.
+
+- **Chosen by "Nearest to me"** in the location picker (`nearbyPlace.ts`):
+  the coarse location only, read when asked, and the nearest place within
+  100 km. Farther than that, the picker says how far the nearest is and keeps
+  what was chosen. The chosen place is listed in the picker while it is
+  chosen.
+- **Times are instants, not rows.** `AuthorityPrayerTimes` asks the library
+  for the day in the place's own zone; there are no `src/prayer_data` files
+  and no `PrayerDataRow`s, because east of UTC+5 Fajr falls on the UTC day
+  before and a row of UTC clock strings cannot say so.
+- **Exact where checked.** Each authority's method is in the library, and
+  each year's corrections are in its pack, so the times are its printed table
+  to the minute on the days the tables were read for (the library's
+  `tools/verify.ts`); other days are the method alone. Egypt has no
+  corrections: its survey authority does not allow its tables to be copied.
+- **One Asr** everywhere but London, so `supportsHanafiAsr` is false.
+- **Turkey's districts behave like Istanbul** (`isTurkish`): Diyanet's Hijri
+  calendar by default, and calculated month starts, no questions.
+- `PrayerLocation` is the three timetable names plus `` `${string}:${string}` ``.
+  Use `locationName`, `locationTimeZone` and `skyPlaceFor`, never a table
+  indexed by location. `isKnownLocation` checks a stored or linked one;
+  settings drop a place the installed library does not know.
+- Links can name one: `?location=saudi:74`.
+
+### The vendored adhan-js: `adhanfork`, and `prayer-places`
 
 The calculation library is `adhanfork`, not the npm `adhan` package. It is
 `vendor/adhanfork-<version>-fork.<n>.tgz`, built by the private repo
-`meltuhamy/adhanfork` (renamed from `adhan-london`): upstream adhan-js
+`meltuhamy/adhanfork` (renamed from `adhan-london`), a Turborepo workspace
+whose `packages/adhanfork` is upstream adhan-js
 `develop` plus the London Unified method (`SolarModel.Noon`, per-day
 `fajrInterval`/`ishaInterval`, `methodDailyAdjustments`,
 `CalculationMethod.LondonUnified()`), Diyanet's method for Istanbul
-(`solarPositionHour`, `SolarEphemeris`, `CalculationMethod.Diyanet()`), and
-that repo's own build plumbing.
+(`solarPositionHour`, `SolarEphemeris`, `CalculationMethod.Diyanet()`), the
+settings other authorities' programs need (`authority-methods`: the iterated
+and first-guess sun models, rounding down and per prayer, and others, all off
+by default; prayer-places uses them), and that repo's own build plumbing.
 
-- **Never edit or rebuild the tarball here.** Builds come only from that
+The same repo's `packages/prayer-places` is released with it as
+`vendor/prayer-places-<same version>.tgz` (see "Authority places" above).
+Everything below holds for both files.
+
+- **Never edit or rebuild the tarballs here.** Builds come only from that
   repo's Sync workflow (`london-sync.yml`), which rebases onto upstream, runs
-  the tests (including exact published-times fixtures for London and
-  Istanbul) and releases the tarball there. The lockfile's `integrity` is the
+  both packages' tests (including exact published-times fixtures for London
+  and Istanbul, and prayer-places' checks) and releases both tarballs there. The lockfile's `integrity` is the
   release's sha512, so `npm ci` refuses anything else.
 - **Dependabot does not see it** - `file:` dependencies are skipped. Updates
   are done by hand, now and then, as below.
-- There is only ever one tarball in `vendor/`; history keeps the old ones.
+- There is only ever one tarball of each in `vendor/`; history keeps the old
+  ones.
 - If upstream adhan-js ever ships both methods, go back to the npm package
   and archive `adhanfork`.
 
@@ -1540,27 +1724,32 @@ GitHub as meltuhamy - from a cloud session, attach the user's Mac, which has
 `gh` and a clone at `~/dev/adhan-london` (`LONDON.md` there explains it):
 
 1. `gh workflow run london-sync.yml -R meltuhamy/adhanfork`, then
-   `gh run watch` it. It does nothing if upstream `develop` has not moved
-   (`-f force=true` rebuilds anyway). If it fails it opens an issue there
+   `gh run watch` it. It does nothing if upstream `develop` has not moved and
+   the last release is the branch's head (`-f force=true` rebuilds anyway). If it fails it opens an issue there
    and releases nothing; a rebase conflict is resolved by hand in the clone,
    `london-unified` pushed, and the workflow run again.
 2. `gh release download v<version> -R meltuhamy/adhanfork` for the new
-   `adhanfork-<version>.tgz`, and get it into this checkout. A cloud session
-   cannot download it, but `npm pack` is reproducible: building the same
-   commit (`npm ci --ignore-scripts`, `npm run build`, `npm version
-   --no-git-tag-version <version>`, `npm pack`) gives the same bytes, so a
-   tarball made elsewhere is fine once its sha512 matches the release's
-   (`openssl dgst -sha512 -binary <file> | base64`).
-3. Here: `git rm vendor/adhanfork-*.tgz`, put the new file in `vendor/`, then
-   `npm install --ignore-scripts ./vendor/adhanfork-<version>.tgz`, and check
-   the lockfile's `integrity` for `node_modules/adhanfork` is that sha512.
+   `adhanfork-<version>.tgz` and `prayer-places-<version>.tgz`, and get them
+   into this checkout. A cloud session cannot download them, but `npm pack`
+   is reproducible: building the same commit (`npm ci --ignore-scripts`,
+   `npx turbo run build`, `npm version --no-git-tag-version --workspaces
+   <version>`, `npm pkg set --workspace prayer-places
+   peerDependencies.adhanfork=<version>`, `npm pack --workspaces`) gives the
+   same bytes, so tarballs made elsewhere are fine once their sha512s match
+   the release's (`openssl dgst -sha512 -binary <file> | base64`).
+3. Here: `git rm vendor/adhanfork-*.tgz vendor/prayer-places-*.tgz`, put the
+   new files in `vendor/`, point `package.json` at them, `npm install
+   --ignore-scripts`, and check the lockfile's `integrity` for
+   `node_modules/adhanfork` and `node_modules/prayer-places` are those
+   sha512s.
 4. `node scripts/timetables/compare-london.mjs` must say 0 for every time,
    then `npm run test:zones` and the e2e suite. `londonCalculation.test.ts`
    and `istanbulCalculation.test.ts` are the checks that matter: they fail on
    any London day from 2027 to 2076, or any Istanbul time of Diyanet's
    tables, that moves.
 5. Commit, push, and hand back the APK as usual. It is an app change for
-   releases: `vendor/` and the lockfile's `adhanfork` entry both count.
+   releases: `vendor/` and the lockfile's `adhanfork` and `prayer-places`
+   entries all count.
 
 The London files that remain are generated, so regenerate rather than
 editing them by hand:

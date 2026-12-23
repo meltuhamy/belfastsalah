@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import {
-  LOCATION_SELECT,
-  chooseFromSelect,
+  chooseHome,
+  setAsr,
   completeSetup,
   goHome,
   monthRows,
@@ -9,7 +9,6 @@ import {
   openSettings,
   pinDate,
   todayTimes,
-  toggle,
 } from "./support/app";
 
 // Istanbul is calculated with Diyanet's method, and shown on Istanbul's own
@@ -42,7 +41,7 @@ const ISTANBUL_ON_LONDON_CLOCK = {
 async function chooseIstanbul(page: Page) {
   await completeSetup(page);
   await openSettings(page);
-  await chooseFromSelect(page, LOCATION_SELECT, "Istanbul");
+  await chooseHome(page, "istanbul", "Istanbul");
 }
 
 test.beforeEach(async ({ page }) => {
@@ -87,16 +86,17 @@ test.describe("on a phone set to Istanbul time", () => {
   });
 });
 
-test("shows Diyanet's Asr, with no asr switch, for someone who chose Hanafi", async ({
+test("starts Istanbul on Diyanet's own Asr, whatever London's was", async ({
   page,
 }) => {
   await completeSetup(page);
   await openSettings(page);
-  await toggle(page, "Use Hanafi Asr");
-  await chooseFromSelect(page, LOCATION_SELECT, "Istanbul");
+  await setAsr(page, "london", "Later");
+  await chooseHome(page, "istanbul", "Istanbul");
 
-  // Diyanet publishes one Asr, so there is no switch, as for Belfast.
-  await expect(page.getByText("Use Hanafi Asr")).toHaveCount(0);
+  // A new place starts on the Asr its authority prints: Diyanet's earlier,
+  // so the row names no Asr (MEL-429).
+  await expect(page.getByTestId("home-method")).toHaveText("Diyanet (Turkey)Official");
 
   await goHome(page);
   await expect.poll(() => todayTimes(page)).toEqual(ISTANBUL);

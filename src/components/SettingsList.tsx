@@ -14,7 +14,6 @@ import {
   alarm,
   calendarOutline,
   map,
-  sunny,
   contrast,
   timeOutline,
   globeOutline,
@@ -23,8 +22,9 @@ import {
   openOutline,
   warningOutline,
 } from "ionicons/icons";
-import { PrayerLocation, locationNames } from "../lib/PrayerTimeData";
-import supportsHanafiAsr, { AsrMethod } from "../lib/PrayerTimes";
+import { PrayerLocation, locationName } from "../lib/PrayerTimeData";
+import { AsrMethod, defaultAsr } from "../lib/PrayerTimes";
+import AsrSwitch from "./AsrSwitch";
 import { AppSettings } from "../lib/settings";
 import SkyDayBar from "./SkyDayBar";
 import { THEMES, Theme, themeLabels } from "../lib/theme";
@@ -47,6 +47,8 @@ import {
 import { useTodayHijri } from "../lib/useHijri";
 import CrescentIcon from "./CrescentIcon";
 import LocationSelector from "./LocationSelector";
+import LocationMethodRow from "./LocationMethodRow";
+import { authoritySourceNote } from "../lib/authoritySource";
 import { Capacitor } from "@capacitor/core";
 import { App as CapacitorApp } from "@capacitor/app";
 import { LocalNotifications } from "@capacitor/local-notifications";
@@ -76,7 +78,13 @@ type Props = {
    * defaults there and are changed from settings.
    */
   notificationSettingsHref?: string;
-  onLocationChange: (newLocation: PrayerLocation, asrMethod: AsrMethod) => void;
+  onLocationChange: (newLocation: PrayerLocation, asrMethod: AsrMethod, nearby: boolean) => void;
+  /**
+   * Where the "Location and Method" row goes: the Places screen (MEL-429).
+   * Left out on the setup screen, which picks one place with the location
+   * select instead.
+   */
+  placesHref?: string;
   onAsrMethodChange: (newAsrMethod: AsrMethod) => void;
   onThemeChange: (newTheme: Theme) => void;
   onTimeFormatChange: (newTimeFormat: TimeFormat) => void;
@@ -95,6 +103,7 @@ const SettingsList: React.FC<Props> = ({
   onNotifyChange,
   notificationSettingsHref,
   onLocationChange,
+  placesHref,
   onAsrMethodChange,
   onThemeChange,
   onTimeFormatChange,
@@ -203,29 +212,36 @@ const SettingsList: React.FC<Props> = ({
       <IonListHeader>
         <IonLabel>Prayer time settings</IonLabel>
       </IonListHeader>
+      {placesHref !== undefined && settings.location !== null ? (
+        <LocationMethodRow settings={settings} href={placesHref} />
+      ) : (
+      <>
       <IonItem>
         <IonIcon icon={map} slot="start" />
         <LocationSelector
           location={settings.location}
-          asrMethod={settings.asrMethod}
           onChange={onLocationChange}
         />
       </IonItem>
-      {settings.location !== null && supportsHanafiAsr(settings.location) && (
-        <IonItem>
-          <IonIcon icon={sunny} slot="start" />
-          <IonToggle
-            checked={settings.asrMethod === AsrMethod.Hanafi}
-            onIonChange={(e) => {
-              const nowChecked = e.detail.checked;
-              onAsrMethodChange(
-                nowChecked ? AsrMethod.Hanafi : AsrMethod.Shafi
-              );
-            }}
-          >
-            Use Hanafi Asr
-          </IonToggle>
+      {authoritySourceNote(settings.location) !== null && (
+        <IonItem lines="none" className="settings-list__note-item">
+          <IonLabel className="ion-text-wrap">
+            <p className="settings-list__note" data-testid="location-source">
+              {authoritySourceNote(settings.location)}
+            </p>
+          </IonLabel>
         </IonItem>
+      )}
+      {settings.location !== null && (
+        <IonItem lines="none" className="settings-list__asr-item">
+          <AsrSwitch
+            asrMethod={settings.asrMethod}
+            defaultAsr={defaultAsr(settings.location)}
+            onChange={onAsrMethodChange}
+          />
+        </IonItem>
+      )}
+      </>
       )}
       {showZoneChoice && settings.location !== null && (
         <>
@@ -251,7 +267,7 @@ const SettingsList: React.FC<Props> = ({
               }
             >
               <IonSelectOption value={false}>
-                {locationNames[settings.location]} time
+                {locationName(settings.location)} time
               </IonSelectOption>
               <IonSelectOption value={true}>My clock</IonSelectOption>
             </IonSelect>

@@ -129,7 +129,7 @@ async function main() {
   const times = await page0.evaluate(
     async ({ location, date }) => {
       const m = await import("/src/lib/PrayerTimes.ts");
-      const day = await m.createPrayerTimes(location, "shafi").getDay(new Date(`${date}T12:00:00Z`));
+      const day = await m.createPrayerTimes(location, "earlier").getDay(new Date(`${date}T12:00:00Z`));
       return day.map((p) => p.time.getTime());
     },
     { location: opts.location, date: opts.date }

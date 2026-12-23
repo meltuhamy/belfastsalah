@@ -9,6 +9,7 @@ import {
 import { AppContext } from "../State";
 import { formatClockTime } from "../lib/timeFormat";
 import { useDisplayTimeZone } from "../lib/useDisplayTimeZone";
+import type { MethodId } from "../lib/calculationMethods";
 import { useUses24Hour } from "../lib/useTimeFormat";
 import { IonSkeletonText } from "@ionic/react";
 import { useMeasured } from "../lib/useMeasured";
@@ -76,9 +77,16 @@ type Row =
   | { kind: "divider"; key: string; label: string }
   | (MonthDay & { stripe: boolean });
 
-type Props = { view: MonthView };
+type Props = {
+  view: MonthView;
+  // Whose times: the month view passes the place on show (MEL-429).
+  location: PrayerLocation | null;
+  asrMethod: AsrMethod | null;
+  // The place's: its own times unless the reader chose a calculation method.
+  method?: MethodId;
+};
 
-const MonthPrayerTable: React.FC<Props> = ({ view }) => {
+const MonthPrayerTable: React.FC<Props> = ({ view, location, asrMethod, method = "official" }) => {
   const { state } = useContext(AppContext);
   const displayTimeZone = useDisplayTimeZone();
   const uses24 = useUses24Hour(state.settings.value);
@@ -108,22 +116,13 @@ const MonthPrayerTable: React.FC<Props> = ({ view }) => {
   }, [view]);
   const monthsKey = months.map((m) => `${m.year}-${m.month}`).join(",");
 
-  const settings = state.settings.value;
-  let location: PrayerLocation | null = null;
-  let asrMethod: AsrMethod | null = null;
-
-  if (settings) {
-    location = settings.location;
-    asrMethod = settings.asrMethod;
-  }
-
   // Kept with the months it is for, so a month still loading shows its
   // skeleton rather than the last month's rows under the new title.
   const [loaded, setLoaded] = useState<{
     key: string;
     times: Map<string, PrayerDayTimes>;
   } | null>(null);
-  const key = `${monthsKey}-${location}-${asrMethod}`;
+  const key = `${monthsKey}-${location}-${asrMethod}-${method}`;
   const times = loaded?.key === key ? loaded.times : null;
 
   useEffect(() => {
@@ -131,7 +130,7 @@ const MonthPrayerTable: React.FC<Props> = ({ view }) => {
     // Stepping quickly from month to month, an earlier month's lookup - a
     // year's file still being imported - can finish after a later one's.
     let cancelled = false;
-    const prayerTimes = createPrayerTimes(location, asrMethod);
+    const prayerTimes = createPrayerTimes(location, asrMethod, method);
     Promise.all(
       months.map((month) => prayerTimes.getMonth(month.month, month.year))
     ).then((all) => {

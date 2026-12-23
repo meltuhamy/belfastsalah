@@ -970,7 +970,7 @@ async function pass(session) {
       stripDate: when,
       rolledToTomorrow: londonStrip.rolled,
       expectedLondon: london.expected,
-      expectedHanafiAsr: london.hanafiAsr,
+      expectedLaterAsr: london.laterAsr,
       expectedBelfastFajr: belfast.expected.Fajr,
       belfastStripDate: belfastStrip.date,
       belfastFile: belfast.file,
@@ -1177,7 +1177,7 @@ ${stripAsserts(london.expected)}
       () => `
 ${androidLaunch()}- tapOn: "Settings"
 - extendedWaitUntil:
-    visible: "Use Hanafi Asr"
+    visible: "Use later Asr"
     timeout: 15000
 - assertVisible: "Location"
 - assertVisible: "Privacy policy"
@@ -1186,29 +1186,29 @@ ${androidLaunch()}- tapOn: "Settings"
     );
 
     runStep(
-      "hanafi",
+      "later",
       () => `
-${androidOpenSettings()}- tapOn: "Use Hanafi Asr"
+${androidOpenSettings()}- tapOn: "Use later Asr"
 - waitForAnimationToEnd:
     timeout: 2000
 - tapOn: "Home"
 - extendedWaitUntil:
     visible: "Fajr"
     timeout: 15000
-${below(london.hanafiAsr, "Asr")}
+${below(london.laterAsr, "Asr")}
 `,
-      "hanafi"
+      "later"
     );
 
     sleep(1000);
     runStep(
-      "hanafi-off",
+      "later-off",
       () => `
 ${androidLaunch()}- tapOn: "Settings"
 - extendedWaitUntil:
-    visible: "Use Hanafi Asr"
+    visible: "Use later Asr"
     timeout: 15000
-- tapOn: "Use Hanafi Asr"
+- tapOn: "Use later Asr"
 - waitForAnimationToEnd:
     timeout: 2000
 - tapOn: "Home"
@@ -1233,7 +1233,7 @@ ${androidLaunch()}- tapOn: "Settings"
 - extendedWaitUntil:
     visible: "${rowValue("Location", "Belfast")}"
     timeout: 15000
-- assertNotVisible: "Use Hanafi Asr"
+- assertNotVisible: "Use later Asr"
 - tapOn: "Home"
 - extendedWaitUntil:
     visible: "Belfast"
@@ -1253,7 +1253,7 @@ ${androidLaunch()}- tapOn: "Settings"
     text: "^London$"
 - tapOn: "Choose"
 - extendedWaitUntil:
-    visible: "Use Hanafi Asr"
+    visible: "Use later Asr"
     timeout: 15000
 - tapOn: "Home"
 - extendedWaitUntil:
