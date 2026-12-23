@@ -1487,7 +1487,8 @@ adhanfork, so update the two together. It has 2,368 places of 18
 authorities: Turkey's Diyanet districts, Saudi Arabia's Umm al-Qura calendar,
 Egypt, Morocco, Algeria, Tunisia, Indonesia, Pakistan (Banuri), Iran, the
 Gulf states, Jordan and Palestine, Kazakhstan, the Maldives, Brunei, and
-Albania with Kosovo. It also has 292 Malaysian towns (`malaysia:<GeoNames
+Albania. It also has 31 Kosovo towns (`kosovo:<GeoNames id>`) sharing the Islamic Community of
+Kosovo's one yearly Takvim (a few towns a minute or two apart), 292 Malaysian towns (`malaysia:<GeoNames
 id>`), each in its JAKIM zone, every town of a zone sharing the zone's
 published table (e-solat.gov.my), 10 Singapore towns
 (`singapore:<GeoNames id>`) sharing MUIS's one table (data.gov.sg), 9 Bahrain towns
@@ -1583,9 +1584,10 @@ Both "Calculated".
 Italy (`Europe/Rome`) has no shared timetable either: a phone there gets `italy:<latitude>,<longitude>`, the Muslim
 World League's 18°/17° that the Union of Islamic Communities of Italy (UCOII) gives, "Calculated".
 
-Every other country and territory (185 of them, from Kenya to Canada) has a fallback until it is looked at: a phone
+Every other country and territory (202 of them, from Kenya to Canada) has a fallback until it is looked at: a phone
 on one of its clocks gets `world-<cc>:<latitude>,<longitude>` (`world-ke` for Kenya), named for the country, with the
-Muslim World League's 18°/17°, "Calculated" (`isMethodOnly`).
+Muslim World League's 18°/17°, "Calculated" (`isMethodOnly`). That includes countries whose authority has places
+but no point row (Serbia, Montenegro, Egypt, Turkey): their places win within 100 km, the fallback beyond.
 
 The United States (`America/New_York`, `America/Chicago` and the country's other clocks) has no shared national or
 area timetable: a phone there gets `unitedstates:<latitude>,<longitude>` with ISNA's method (Fajr and Isha 15°,

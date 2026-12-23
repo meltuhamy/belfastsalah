@@ -506,6 +506,41 @@ test.describe("following the phone to Manama", () => {
   });
 });
 
+test.describe("following the phone to Prishtina", () => {
+  test.use({
+    geolocation: { latitude: 42.6727, longitude: 21.1669 },
+    permissions: ["geolocation"],
+    timezoneId: "Europe/Belgrade",
+  });
+
+  test("takes the Islamic Community of Kosovo's Takvim", async ({ page }) => {
+    await completeSetup(page, { settings: { timeZoneNoticeSeen: "true" } });
+    await storeSettings(page, {
+      home: "current",
+      currentPlace: "london",
+      location: "london",
+    });
+
+    await expect(page.getByText("Now using Prishtinë's times")).toBeVisible();
+    // The Takvim 2026 (dituriaislame.com), 1 March, Imsak as Fajr, a minute early for Prishtina (its page 6).
+    await expect
+      .poll(() => todayTimes(page))
+      .toEqual({
+        Fajr: "04:33",
+        Shuruq: "06:03",
+        Duhr: "11:50",
+        Asr: "14:58",
+        Maghrib: "17:32",
+        Isha: "19:02",
+      });
+    await openSettings(page);
+    await openPlaces(page);
+    await openPlaceSettings(page, "current");
+    await expect(page.getByTestId("method-official")).toContainText("Kosovo");
+    await expect(page.getByTestId("method-official")).toContainText("Official");
+  });
+});
+
 test.describe("following the phone to Dhaka", () => {
   test.use({
     geolocation: { latitude: 23.7104, longitude: 90.4074 },
@@ -536,7 +571,9 @@ test.describe("following the phone to Dhaka", () => {
     await openSettings(page);
     await openPlaces(page);
     await openPlaceSettings(page, "current");
-    await expect(page.getByTestId("method-official")).toContainText("Islamic Foundation Bangladesh");
+    await expect(page.getByTestId("method-official")).toContainText(
+      "Islamic Foundation Bangladesh"
+    );
     await expect(page.getByTestId("method-official")).toContainText("Official");
   });
 });
@@ -571,7 +608,9 @@ test.describe("following the phone to Tashkent", () => {
     await openSettings(page);
     await openPlaces(page);
     await openPlaceSettings(page, "current");
-    await expect(page.getByTestId("method-official")).toContainText("Muslim Board of Uzbekistan");
+    await expect(page.getByTestId("method-official")).toContainText(
+      "Muslim Board of Uzbekistan"
+    );
     await expect(page.getByTestId("method-official")).toContainText("Official");
   });
 });
@@ -584,7 +623,9 @@ test.describe("following the phone to Gilgit", () => {
     timezoneId: "Asia/Karachi",
   });
 
-  test("calculates with the Karachi method, Hanafi Asr, and says so", async ({ page }) => {
+  test("calculates with the Karachi method, Hanafi Asr, and says so", async ({
+    page,
+  }) => {
     await completeSetup(page, { settings: { timeZoneNoticeSeen: "true" } });
     await storeSettings(page, {
       home: "current",
@@ -606,8 +647,12 @@ test.describe("following the phone to Gilgit", () => {
     await openSettings(page);
     await openPlaces(page);
     await openPlaceSettings(page, "current");
-    await expect(page.getByTestId("method-official")).toContainText("University of Islamic Sciences, Karachi");
-    await expect(page.getByTestId("method-official")).toContainText("Calculated");
+    await expect(page.getByTestId("method-official")).toContainText(
+      "University of Islamic Sciences, Karachi"
+    );
+    await expect(page.getByTestId("method-official")).toContainText(
+      "Calculated"
+    );
   });
 });
 
@@ -618,7 +663,9 @@ test.describe("following the phone to New Delhi", () => {
     timezoneId: "Asia/Kolkata",
   });
 
-  test("calculates mainland India with the Karachi method, Hanafi Asr, and says so", async ({ page }) => {
+  test("calculates mainland India with the Karachi method, Hanafi Asr, and says so", async ({
+    page,
+  }) => {
     await completeSetup(page, { settings: { timeZoneNoticeSeen: "true" } });
     await storeSettings(page, {
       home: "current",
@@ -640,8 +687,12 @@ test.describe("following the phone to New Delhi", () => {
     await openSettings(page);
     await openPlaces(page);
     await openPlaceSettings(page, "current");
-    await expect(page.getByTestId("method-official")).toContainText("University of Islamic Sciences, Karachi");
-    await expect(page.getByTestId("method-official")).toContainText("Calculated");
+    await expect(page.getByTestId("method-official")).toContainText(
+      "University of Islamic Sciences, Karachi"
+    );
+    await expect(page.getByTestId("method-official")).toContainText(
+      "Calculated"
+    );
   });
 });
 
@@ -652,7 +703,9 @@ test.describe("following the phone to Kozhikode", () => {
     timezoneId: "Asia/Kolkata",
   });
 
-  test("uses AzanTimes Kerala's official times with Shafi'i Asr", async ({ page }) => {
+  test("uses AzanTimes Kerala's official times with Shafi'i Asr", async ({
+    page,
+  }) => {
     await completeSetup(page, { settings: { timeZoneNoticeSeen: "true" } });
     await storeSettings(page, {
       home: "current",
@@ -675,7 +728,9 @@ test.describe("following the phone to Kozhikode", () => {
     await openSettings(page);
     await openPlaces(page);
     await openPlaceSettings(page, "current");
-    await expect(page.getByTestId("method-official")).toContainText("AzanTimes Kerala");
+    await expect(page.getByTestId("method-official")).toContainText(
+      "AzanTimes Kerala"
+    );
     await expect(page.getByTestId("method-official")).toContainText("Official");
   });
 });

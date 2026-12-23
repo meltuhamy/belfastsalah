@@ -104,11 +104,22 @@ export function nearestPlaceTo(
   // A place on a clock the phone's country doesn't keep (Jerusalem's, on Jordan's in the Jordanian ministry's
   // table) only stands for its own town: beyond BORDER_KM of it, Hebron and Gaza are calculated at the phone's point.
   const otherClock =
-    !!here && !!nearest && "timeZone" in nearest && pointPlaceAt(nearest, nearest.timeZone)?.country !== here.country;
+    !!here &&
+    !!nearest &&
+    "timeZone" in nearest &&
+    pointPlaceAt(nearest, nearest.timeZone)?.country !== here.country;
+  // A country not looked at yet (a world- row) never beats a place on the phone's own clock: Serbia's row spans
+  // Kosovo, which shares its clock, and Prishtina keeps the Islamic Community of Kosovo's Takvim.
+  const onlyFallback =
+    !!here &&
+    !!nearest &&
+    here.authority.startsWith("world-") &&
+    "timeZone" in nearest &&
+    nearest.timeZone === timeZone;
   if (
     nearest &&
     nearest.distanceKm <= (otherClock ? BORDER_KM : NEARBY_KM) &&
-    (!here || nearest.country === here.country)
+    (!here || nearest.country === here.country || onlyFallback)
   ) {
     const { distanceKm, ...place } = nearest;
     return { kind: "found", place, distanceKm };
