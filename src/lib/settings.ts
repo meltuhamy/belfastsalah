@@ -1,5 +1,5 @@
 import { Preferences } from "@capacitor/preferences";
-import { AsrMethod, PrayerLocation } from "./PrayerTimes";
+import { AsrMethod, PrayerLocation, defaultAsr } from "./PrayerTimes";
 import { isKnownLocation } from "./PrayerTimeData";
 import { Theme } from "./theme";
 import { TimeFormat } from "./timeFormat";
@@ -148,6 +148,17 @@ function themeFromLegacy(legacy: LegacySettings): Theme | null {
 }
 
 /**
+ * An Asr as stored or linked. Before MEL-429 the two were named after the
+ * schools, "shafi" and "hanafi": settings saved then, and links made then,
+ * still say so. Anything else is the Asr the place's official times print.
+ */
+export function asrMethodFrom(value: unknown, location: PrayerLocation | null): AsrMethod {
+  if (value === AsrMethod.Earlier || value === "shafi") return AsrMethod.Earlier;
+  if (value === AsrMethod.Later || value === "hanafi") return AsrMethod.Later;
+  return location == null ? AsrMethod.Earlier : defaultAsr(location);
+}
+
+/**
  * Brings a stored blob up to the current shape.
  *
  * Fields added since it was written fall back to their defaults, and the old
@@ -183,18 +194,25 @@ export function migrateSettings(stored: unknown): AppSettings {
   const storedTheme = (rest as { theme?: string }).theme;
   const theme: Theme | null =
     legacyTheme ?? (storedTheme === "maghrib" ? "sky" : null);
+  // A place a later version knew and this one does not is no place at all:
+  // setup asks again rather than failing to find its times.
+  const location = isKnownLocation(rest.location) ? rest.location : null;
   return {
     ...defaults,
     ...rest,
-    // A place a later version knew and this one does not is no place at all:
-    // setup asks again rather than failing to find its times.
-    location: isKnownLocation(rest.location) ? rest.location : null,
-    // Likewise a saved place: dropped, rather than a chip with no times.
+    location,
+    // Settings saved before MEL-429 say "shafi" or "hanafi". Kept as they
+    // were, neither is "earlier": London's Asr became the later one, and
+    // Belfast's and Istanbul's moved more than an hour before their own.
+    asrMethod: asrMethodFrom(rest.asrMethod, location),
+    // A saved place this version does not know is dropped too, rather than a
+    // chip with no times.
     places: Array.isArray(rest.places)
       ? rest.places
           .filter((place) => isKnownLocation(place?.location))
           .map((place) => ({
             ...place,
+            asrMethod: asrMethodFrom(place.asrMethod, place.location),
             method: isMethodId(place.method) ? place.method : "official",
           }))
       : [],

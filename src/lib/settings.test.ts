@@ -6,7 +6,8 @@ function legacyStored(overrides: Record<string, unknown> = {}) {
   return {
     notify: true,
     notifyMinutes: 10,
-    asrMethod: AsrMethod.Later,
+    // As stored before MEL-429 renamed the two "earlier" and "later".
+    asrMethod: "hanafi",
     nightMode: false,
     nightModeMaghrib: false,
     location: PrayerLocation.Belfast,
@@ -21,6 +22,24 @@ describe("migrateSettings", () => {
     expect(migrated.reminders.fajr.offset).toEqual(-10);
     expect(migrated.asrMethod).toEqual(AsrMethod.Later);
     expect(migrated.location).toEqual(PrayerLocation.Belfast);
+  });
+
+  it("Should read the Asr stored before MEL-429 by its new name", () => {
+    // "shafi" kept as it was would not be "earlier": London would show the
+    // later Asr, and Belfast and Istanbul one moved more than an hour early.
+    for (const location of [PrayerLocation.London, PrayerLocation.Belfast, PrayerLocation.Istanbul]) {
+      expect(migrateSettings(legacyStored({ location, asrMethod: "shafi" })).asrMethod).toBe(AsrMethod.Earlier);
+      expect(migrateSettings(legacyStored({ location, asrMethod: "hanafi" })).asrMethod).toBe(AsrMethod.Later);
+    }
+    // Missing or unknown: the Asr the place's own times print.
+    expect(migrateSettings({ location: "banuri:7488" }).asrMethod).toBe(AsrMethod.Later);
+    expect(migrateSettings({ location: PrayerLocation.London, asrMethod: "x" }).asrMethod).toBe(AsrMethod.Earlier);
+    // Saved places likewise.
+    const migrated = migrateSettings({
+      location: PrayerLocation.London,
+      places: [{ location: PrayerLocation.Belfast, asrMethod: "shafi" }],
+    });
+    expect(migrated.places?.[0].asrMethod).toBe(AsrMethod.Earlier);
   });
 
   it("Should map the old dark-mode booleans onto the theme they produced", () => {

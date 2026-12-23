@@ -48,6 +48,11 @@ describe("setupFromLink", () => {
     expect(setupFromLink("?location=belfast&asrMethod=later")?.asrMethod).toBe("later");
   });
 
+  it("reads a link's Asr by the names it had before MEL-429", () => {
+    expect(setupFromLink("?location=london&asrMethod=hanafi")?.asrMethod).toBe("later");
+    expect(setupFromLink("?location=london&asrMethod=shafi")?.asrMethod).toBe("earlier");
+  });
+
   it("leaves any other link to setup", () => {
     expect(setupFromLink("")).toBeNull();
     expect(setupFromLink("?location=paris")).toBeNull();

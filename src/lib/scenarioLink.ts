@@ -1,4 +1,4 @@
-import { AppSettings, getDefaultSettings } from "./settings";
+import { AppSettings, asrMethodFrom, getDefaultSettings } from "./settings";
 import { AsrMethod, defaultAsr } from "./PrayerTimes";
 import { isKnownLocation } from "./PrayerTimeData";
 import { THEMES } from "./theme";
@@ -47,8 +47,9 @@ export function settingsFromLink(params: URLSearchParams): Partial<AppSettings> 
   const theme = params.get("theme");
   if (isOneOf(theme, THEMES)) settings.theme = theme;
   const asrMethod = params.get("asrMethod");
-  if (isOneOf(asrMethod, Object.values(AsrMethod))) {
-    settings.asrMethod = asrMethod;
+  if (asrMethod != null && [...Object.values(AsrMethod), "shafi", "hanafi"].includes(asrMethod)) {
+    // Links made before MEL-429 name the Asr "shafi" or "hanafi".
+    settings.asrMethod = asrMethodFrom(asrMethod, settings.location ?? null);
   } else if (settings.location != null) {
     // The Asr the place's official times print (MEL-429).
     settings.asrMethod = defaultAsr(settings.location);
