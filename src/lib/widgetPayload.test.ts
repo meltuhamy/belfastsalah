@@ -110,6 +110,18 @@ describe("buildWidgetPayload", () => {
     expect(istanbul.place).toEqual({ lat: 41.014, lon: 28.972 });
   });
 
+  it("Should name home as the today card does, the city while following the phone round it", async () => {
+    // Çekmeköy, one of Istanbul's districts (MEL-429).
+    const cekmekoy = "diyanet:9539" as PrayerLocation;
+    const following = (await buildWidgetPayload(
+      settingsWith({ location: cekmekoy, home: "current", currentPlace: cekmekoy }),
+      MORNING
+    ))!;
+    expect(following.locationLabel).toEqual("Istanbul");
+    const fixed = (await buildWidgetPayload(settingsWith({ location: cekmekoy }), MORNING))!;
+    expect(fixed.locationLabel).toEqual("Çekmeköy");
+  });
+
   it("Should follow the location", async () => {
     const payload = (await buildWidgetPayload(
       settingsWith({ location: PrayerLocation.Belfast }),

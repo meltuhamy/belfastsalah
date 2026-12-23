@@ -24,6 +24,7 @@ import {
 } from "./PrayerTimes";
 import { locationName, locationTimeZone } from "./PrayerTimeData";
 import { AppSettings } from "./settings";
+import { homeName } from "./places";
 import {
   HijriCalendar,
   HijriDates,
@@ -517,7 +518,9 @@ export async function buildWidgetPayload(
   return attachPreview({
     version: WIDGET_PAYLOAD_VERSION,
     generatedAt: now.getTime(),
-    locationLabel: locationName(settings.location),
+    // As the today card names it: following the phone round Istanbul, the
+    // city, not each district it passes through (MEL-429).
+    locationLabel: homeName(settings) ?? locationName(settings.location),
     skyStyle: settings.theme === "skyV2" ? "sea" : "sky",
     place: skyPlaceFor(settings.location),
     hijriDates: settings.hijriDates,
