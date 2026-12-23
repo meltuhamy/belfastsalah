@@ -1583,6 +1583,10 @@ Both "Calculated".
 Italy (`Europe/Rome`) has no shared timetable either: a phone there gets `italy:<latitude>,<longitude>`, the Muslim
 World League's 18°/17° that the Union of Islamic Communities of Italy (UCOII) gives, "Calculated".
 
+Every other country and territory (185 of them, from Kenya to Canada) has a fallback until it is looked at: a phone
+on one of its clocks gets `world-<cc>:<latitude>,<longitude>` (`world-ke` for Kenya), named for the country, with the
+Muslim World League's 18°/17°, "Calculated" (`isMethodOnly`).
+
 The United States (`America/New_York`, `America/Chicago` and the country's other clocks) has no shared national or
 area timetable: a phone there gets `unitedstates:<latitude>,<longitude>` with ISNA's method (Fajr and Isha 15°,
 Shafi'i Asr, Dhuhr a minute after noon), "Calculated".

@@ -11,12 +11,16 @@ const PACKS = "node_modules/prayer-places/packs";
 
 // adhan reads the date from the Date's local calendar, so it is built from
 // local parts: the same day in every zone the tests run in.
-function nearer(place: { latitude: number; longitude: number }, date: Date, asr: Date): AsrMethod {
+function nearer(place: { latitude: number; longitude: number }, date: Date, asr: Date): AsrMethod | "either" {
   const at = (madhab: typeof Madhab.Shafi | typeof Madhab.Hanafi) => {
     const params = CalculationMethod.MuslimWorldLeague();
     params.madhab = madhab;
+    // In polar day or night (Svalbard, Greenland), the nearest latitude with a sunrise and sunset, as the methods do.
+    params.polarCircleResolution = "AqrabBalad";
     return new AdhanTimes(new Coordinates(place.latitude, place.longitude), date, params).asr.getTime();
   };
+  // Near the polar night the sun barely clears the horizon and the two rules fall minutes apart: no telling.
+  if (Math.abs(at(Madhab.Hanafi) - at(Madhab.Shafi)) < 10 * 60_000) return "either";
   const earlier = Math.abs(asr.getTime() - at(Madhab.Shafi));
   const later = Math.abs(asr.getTime() - at(Madhab.Hanafi));
   return earlier < later ? AsrMethod.Earlier : AsrMethod.Later;
@@ -31,7 +35,8 @@ describe("printedAsr", () => {
       const location = `${pack.authority}:${place.key}` as PrayerLocation;
       for (let month = 1; month <= 12; month++) {
         const day = computeDay(pack, place, `${year}-${String(month).padStart(2, "0")}-15`);
-        expect(nearer(place, new Date(year, month - 1, 15), day.times.asr)).toBe(printedAsr(location));
+        const asr = nearer(place, new Date(year, month - 1, 15), day.times.asr);
+        if (asr !== "either") expect(asr).toBe(printedAsr(location));
       }
     }
   });
@@ -45,7 +50,8 @@ describe("printedAsr", () => {
       const location = `${authority}:${place.latitude.toFixed(2)},${place.longitude.toFixed(2)}` as PrayerLocation;
       for (let month = 1; month <= 12; month++) {
         const day = await points.timesFor(location, `2026-${String(month).padStart(2, "0")}-15`);
-        expect(nearer(place, new Date(2026, month - 1, 15), day.times.asr)).toBe(printedAsr(location));
+        const asr = nearer(place, new Date(2026, month - 1, 15), day.times.asr);
+        if (asr !== "either") expect(asr).toBe(printedAsr(location));
       }
     }
   );

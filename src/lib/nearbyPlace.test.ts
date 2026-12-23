@@ -57,8 +57,9 @@ describe("nearestPlaceTo", () => {
     const result = nearestPlaceTo(12.0022, 8.592, "Africa/Lagos");
     expect(result.kind === "found" && result.place.id).toBe("nigeria:12.00,8.59");
     expect(result.kind === "found" && result.place.name).toBe("Nigeria");
-    // Across the border in Benin, on Benin's clock: nothing near.
-    expect(nearestPlaceTo(6.37, 2.42, "Africa/Porto-Novo").kind).toBe("none");
+    // Across the border in Benin, on Benin's clock: Benin's own fallback, not Nigeria.
+    const cotonou = nearestPlaceTo(6.37, 2.42, "Africa/Porto-Novo");
+    expect(cotonou.kind === "found" && cotonou.place.authority).toBe("world-bj");
   });
 
   it("calculates at the phone's own point in Iran, far from its provincial capitals", () => {
@@ -84,7 +85,7 @@ describe("nearestPlaceTo", () => {
     expect(result.kind === "found" && result.place.name).toBe("Ethiopia");
     // Across the border in Kenya, on Kenya's clock: no Ethiopian place.
     const moyale = nearestPlaceTo(3.52, 39.05, "Africa/Nairobi");
-    expect(moyale.kind === "found" && moyale.place.authority).not.toBe("ethiopia");
+    expect(moyale.kind === "found" && moyale.place.authority).toBe("world-ke");
   });
 
   it("calculates at the phone's own point in Sudan, including near Egypt's border", () => {
@@ -191,7 +192,7 @@ describe("nearestPlaceTo", () => {
     expect(zanzibar.kind === "found" && zanzibar.place.authority).toBe("tanzania");
     // Over the border at Namanga, Kenya's clock: never Tanzania.
     const namanga = nearestPlaceTo(-2.54, 36.8, "Africa/Nairobi");
-    expect(namanga.kind === "found" && namanga.place.authority).not.toBe("tanzania");
+    expect(namanga.kind === "found" && namanga.place.authority).toBe("world-ke");
   });
 
   it("calculates at the phone's own point in Mali, by its own clock", () => {

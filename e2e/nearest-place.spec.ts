@@ -989,6 +989,36 @@ test.describe("in Rome", () => {
   });
 });
 
+// Everywhere no authority covers yet: the Muslim World League's 18°/17° at the phone's point, under the country's name.
+test.describe("in Nairobi", () => {
+  test.use({
+    geolocation: { latitude: -1.2921, longitude: 36.8219 },
+    permissions: ["geolocation"],
+    timezoneId: "Africa/Nairobi",
+  });
+
+  test("calculates the times at the phone's point, as Calculated", async ({ page }) => {
+    await completeSetup(page);
+    await openSettings(page);
+    await useCurrentLocation(page);
+    await expect(page.getByTestId("place-row-current")).toContainText(
+      "Current location · KenyaMuslim World LeagueCalculated"
+    );
+    await backToSettings(page);
+    await expect(homeName(page)).toHaveText("Current location · Kenya");
+
+    await goHome(page);
+    await expect
+      .poll(() => todayTimes(page))
+      .toEqual({ Fajr: "05:32", Shuruq: "06:41", Duhr: "12:45", Asr: "15:56", Maghrib: "18:49", Isha: "19:54" });
+    await expect
+      .poll(() =>
+        page.evaluate(() => JSON.parse(localStorage.getItem("CapacitorStorage.settings") ?? "{}").location)
+      )
+      .toBe("world-ke:-1.29,36.82");
+  });
+});
+
 // Lyon: a method fitted to the shared calendar of the Rhône imams' theological council (CTIR).
 test.describe("in Lyon", () => {
   test.use({
