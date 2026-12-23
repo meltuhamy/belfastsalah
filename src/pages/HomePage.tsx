@@ -26,11 +26,13 @@ import { useSettings } from "../lib/useSettings";
 import TimeZoneNotice from "../components/TimeZoneNotice";
 import KeepAwakeButton from "../components/KeepAwakeButton";
 import PageTitle from "../components/PageTitle";
+import { fullScreenShowing } from "../lib/fullScreenCard";
 import { now as clockNow } from "../lib/clock";
 
 let shouldExitApp = false;
 App.addListener("backButton", () => {
-  if (shouldExitApp) {
+  // Full screen, back only leaves full screen (FullScreenCard).
+  if (shouldExitApp && !fullScreenShowing()) {
     App.exitApp();
   }
 });

@@ -44,6 +44,10 @@ export type SkyScene = {
   dusk: number;
   /** The horizon, in CSS px up from the card's bottom edge. */
   horizon: number;
+  /** Degrees across the canvas: SKY_LOOK's when absent (full screen, MEL-444). */
+  field?: number;
+  /** Degrees a CSS px of sea is worth, when not the sky's. */
+  seaPerPx?: number;
 };
 
 /**
@@ -307,8 +311,9 @@ export class RealSkyRenderer {
     const u = this.uniforms;
     const scene = this.current!;
     u.uRes.value.set(w, h);
-    u.uDegPx.value = SKY_LOOK.fieldOfView / w;
-    u.uSeaDegPx.value = u.uDegPx.value;
+    u.uDegPx.value = (scene.field ?? SKY_LOOK.fieldOfView) / w;
+    u.uSeaDegPx.value =
+      scene.seaPerPx == null ? u.uDegPx.value : scene.seaPerPx / cssScale;
     u.uHorizon.value = scene.horizon * cssScale;
   }
 
@@ -319,7 +324,7 @@ export class RealSkyRenderer {
     const horizon = scene.horizon * scale;
     const key = [
       scene.sun.el, scene.glowEl, scene.sun.az, scene.bearing, scene.exposure, horizon, w, h,
-      scene.fajrAge.toFixed(2), scene.dusk.toFixed(4), this.skyScale,
+      scene.fajrAge.toFixed(2), scene.dusk.toFixed(4), this.skyScale, scene.field,
     ].join("|");
     if (key === this.skyKey) return;
     const sw = Math.max(1, Math.round(w * this.skyScale));

@@ -88,8 +88,10 @@ class ReminderRearmDeviceTest {
         val afterJump = triggers().filter { near(it, far) }
         assertEquals("one alarm for the far reminder, not a duplicate\n${dump()}", 1, afterJump.size)
 
-        setTime(far + 5_000)
-        waitUntil("the far reminder to fire") {
+        // The clock runs the last seconds itself. Set past the reminder, it
+        // raced the alarm: the rearming TIME_SET brings replaced the reminder
+        // as it was being delivered, now and then, and nothing was posted.
+        waitUntil("the far reminder to fire", timeoutMs = 45_000) {
             notifications.activeNotifications.any { notification ->
                 notification.notification.extras.getString(Notification.EXTRA_TITLE) == "Forty days on"
             }

@@ -694,6 +694,44 @@ evening's, and from the reader's midnight the new day's (`dateAfter`), at
 which Android sets its redraw alarm (`nextRedrawAfter`) and iOS adds a
 timeline entry.
 
+## Full screen
+
+The round glass button on the today card opens it over the whole screen
+(MEL-444): `FullScreenCard.tsx`, whose CSS file holds that layout too.
+
+- **It is a second `DayCard`** (`onClose` set), in a portal on `ion-app`, over
+  the pages rather than one of them, so it works from Home and from the day
+  card preview. The page behind is `inert`; its own card's sky stops being
+  drawn (`covered`). `src/lib/fullScreenCard.ts` tells the rest of the app:
+  `App` keeps the screen awake while it is open, never touching
+  `settings.keepAwake`, and `HomePage` does not exit on Android's back
+  until it has gone.
+- **It opens the way the phone is held.** Only "Rotate to landscape" turns
+  it (`src/lib/screenRotation.ts`; `ScreenRotationPlugin` on both phones,
+  the Swift file added by `scripts/ios/add-screen-rotation-plugin.rb`), and
+  closing gives the orientation back. The button is upright only, folds to
+  its icon after five seconds, and is not there at all where the screen
+  cannot be turned: iPads, big Android screens, split screen, Safari on
+  iPhone and desktop browsers. So an iPhone's web preview never shows it.
+- **Sizes are the design's**, at 393 x 852 and 852 x 393, placed from the safe
+  areas. Read those as `--inset-*`, set on `.FullScreenCard`: `ion-card`
+  sets `--ion-safe-area-left` and `-right` to 0 on itself, which put the
+  times under the iPhone's cutout. The countdown shrinks to the room there is
+  (`countdownFit`), and on its side the times are always one row.
+- **Sea looks further up and less far down**: `fullScreenField` and
+  `fullScreenSea` in `realSky.ts`, with a navy tint over the daytime sea
+  that the words are judged through (`tintSea`). The shader is the same, so
+  the widgets are not affected.
+- **A turned screen outlives the page**: Android and the Swift plugin keep it
+  when the system ends the app or reloads the web view, so `App` gives it,
+  and the status bar, back when it starts.
+- **A widget notice's tap closes it** (`closeFullScreen`, from `HomeLink`):
+  the question it opens is on Home, behind.
+- **`&fullscreen=true`** on a day card preview link opens it there, once.
+- `e2e/full-screen.spec.ts` stands in for the wake lock and
+  `screen.orientation.lock`. That a real phone turns with its rotation lock
+  on can only be checked on one.
+
 ## The Hijri date
 
 Home, the Hijri date screen and settings show a Hijri date beside the

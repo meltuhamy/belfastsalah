@@ -16,6 +16,7 @@ class MainViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(DeviceClockPlugin())
         bridge?.registerPluginInstance(PrayerRemindersPlugin())
         bridge?.registerPluginInstance(KeepAwakePlugin())
+        bridge?.registerPluginInstance(ScreenRotationPlugin())
         NSLog("PrayerWidget: plugin registered")
     }
 }

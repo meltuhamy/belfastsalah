@@ -439,6 +439,66 @@ export function skyClock(now: number, times: SkyTimes): number {
   return Math.floor(now / step) * step;
 }
 
+// ---------------------------------------------------------------------------
+// Full screen (MEL-444): the same sky in a box of any shape.
+
+/** The highest the full screen card looks: in portrait, its 60 degrees across. */
+export const FULL_SCREEN_TOP = 97.5;
+/** The furthest down its sea looks, as the widgets' does (RealSky.seaDegreesPerPixel). */
+export const SEA_DEPTH = 25;
+
+/**
+ * How many degrees the full screen card spans, across. The card's own 130
+ * where the sky is wide; less where it is tall, or it would look past
+ * straight up and down the other side to a second horizon. 60 on a phone
+ * held upright, 130 on its side.
+ */
+export function fullScreenField(width: number, skyHeight: number): number {
+  return Math.min(SKY_LOOK.fieldOfView, (FULL_SCREEN_TOP * width) / Math.max(1, skyHeight));
+}
+
+/** Degrees a px of sea is worth, full screen: the sky's, but never more than SEA_DEPTH in all. */
+export function fullScreenSea(degreesPerPx: number, horizon: number): number {
+  return Math.min(degreesPerPx, SEA_DEPTH / Math.max(1, horizon));
+}
+
+/** The navy laid over the full screen sea by day, "r, g, b": pale names were lost on it near the horizon. */
+export const SEA_TINT = [10, 34, 60] as const;
+/** What is left of it at the foot of the screen, as a share. */
+const SEA_TINT_FOOT = 0.12;
+
+/** The tint's strength at the horizon: none while the sun is low, when the sea is dark and coloured. */
+export function seaTint(sunEl: number, landscape: boolean): number {
+  return (landscape ? 0.3 : 0.38) * smoothstep(3, 12, sunEl);
+}
+
+/** The tint at a share of the way down the sea: level for a third, then thinning. */
+export function seaTintAt(strength: number, down: number): number {
+  const foot = Math.min(strength, SEA_TINT_FOOT);
+  return strength + (foot - strength) * clamp((down - 0.35) / 0.65, 0, 1);
+}
+
+/** The tint as CSS, painted over the canvas. */
+export function seaTintBackground(strength: number): string {
+  const at = (down: number) => `rgba(${SEA_TINT.join(", ")}, ${seaTintAt(strength, down).toFixed(3)})`;
+  return `linear-gradient(180deg, ${at(0)} 0%, ${at(0.35)} 35%, ${at(1)} 100%)`;
+}
+
+/** The same tint on pixels read back from the canvas, which the words are judged on. */
+export function tintSea(pixels: Pixels, horizon: number, strength: number): Pixels {
+  if (strength <= 0) return pixels;
+  const top = Math.max(0, Math.round(pixels.height - horizon));
+  for (let y = top; y < pixels.height; y++) {
+    const a = seaTintAt(strength, (y - top) / Math.max(1, horizon));
+    for (let k = y * pixels.width * 4; k < (y + 1) * pixels.width * 4; k += 4) {
+      for (let c = 0; c < 3; c++) {
+        pixels.data[k + c] += (SEA_TINT[c] - pixels.data[k + c]) * a;
+      }
+    }
+  }
+  return pixels;
+}
+
 /** Everything the shader is told about the moment, apart from the layout. */
 export type SkyMoment = {
   sun: ShownSun;
@@ -453,12 +513,13 @@ export function skyMoment(
   now: number,
   times: SkyTimes,
   place: Place,
-  columns: ReadonlyArray<number>
+  columns: ReadonlyArray<number>,
+  span: number = SKY_LOOK.fieldOfView
 ): SkyMoment {
   const sun = shownSun(now, times, place);
   return {
     sun,
-    bearing: viewBearing(now, times, place, columns),
+    bearing: viewBearing(now, times, place, columns, span),
     exposure: exposure(sun.el),
     fajrAge: fajrAge(now, times),
     dusk: duskProgress(now, times),
@@ -535,13 +596,22 @@ export type Pixels = {
 };
 
 /**
+ * How far the full screen card's glass darkens what is behind it under pale
+ * text, before its white is mixed in: over the sun's reflection the plain
+ * pane was too pale to read on. The same number is in FullScreenCard.css.
+ */
+export const GLASS_BRIGHTNESS = 0.68;
+
+/**
  * The luminances under a box (in the pixels' own coordinates), every second
- * pixel each way, sorted, with the pane mixed in when there is one.
+ * pixel each way, sorted, with the pane mixed in when there is one, over
+ * pixels first dimmed to `brightness` (without a pane, neither applies).
  */
 export function luminancesUnder(
   pixels: Pixels,
   box: { left: number; top: number; right: number; bottom: number },
-  pane = 0
+  pane = 0,
+  brightness = 1
 ): number[] {
   const x0 = Math.max(0, Math.floor(box.left));
   const x1 = Math.min(pixels.width, Math.ceil(box.right));
@@ -555,6 +625,9 @@ export function luminancesUnder(
       let g = pixels.data[k + 1];
       let b = pixels.data[k + 2];
       if (pane) {
+        r *= brightness;
+        g *= brightness;
+        b *= brightness;
         r += (255 - r) * pane;
         g += (255 - g) * pane;
         b += (255 - b) * pane;
