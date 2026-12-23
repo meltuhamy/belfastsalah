@@ -210,7 +210,7 @@ async function daysIn(
     const days: Array<PrayerDayTimes | null> = [];
     for (let day = 1; day <= count; day++) {
       try {
-        days.push(await prayerTimes.getDay(middayOn(year, month, day)));
+        days.push(await prayerTimes.getDay(middayOn(year, month, day, prayerTimes.config.timeZone)));
       } catch {
         days.push(null);
       }

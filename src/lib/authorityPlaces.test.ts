@@ -6,6 +6,7 @@ import { isKnownLocation, isTurkish, locationName, locationTimeZone, timetableZo
 import { nearestPlaceTo } from "./nearbyPlace";
 import { migrateSettings } from "./settings";
 import { defaultHijriCalendar } from "./hijri";
+import { getZonedDateParts } from "./timeZone";
 import { announcementPolicy } from "./announcements";
 import { skyPlaceFor } from "./realSky";
 import { printedAsr } from "./PrayerTimes";
@@ -146,6 +147,23 @@ describe("an authority's place", () => {
     const next = await jakarta.getNext(new Date("2026-12-01T20:00:00Z"));
     expect(next.prayer).toBe(Prayer.Fajr);
     expect(next.time.getTime()).toBeGreaterThan(Date.parse("2026-12-01T20:00:00Z"));
+  });
+
+  it("reads every day in its own zone at UTC+12 and beyond: Auckland's month and next Fajr", async () => {
+    // New Zealand is UTC+13 in January: UTC's midday is already the next day there.
+    const zone = "Pacific/Auckland";
+    const auckland = createPrayerTimes("world-nz:-36.85,174.76", AsrMethod.Earlier);
+    const month = await auckland.getMonth(0, 2027);
+    expect(month).toHaveLength(31);
+    month.forEach((day, i) => {
+      for (const time of day) expect(getZonedDateParts(time.time, zone)).toEqual({ year: 2027, month: 1, day: i + 1 });
+    });
+    // After the 11th's Isha, the next prayer is the 12th's Fajr, not the 13th's.
+    const next = await auckland.getNext(new Date(month[10][Prayer.Isha].time.getTime() + 60_000));
+    expect(next.prayer).toBe(Prayer.Fajr);
+    expect(getZonedDateParts(next.time, zone)).toEqual({ year: 2027, month: 1, day: 12 });
+    const prev = await auckland.getPrev(new Date(month[11][Prayer.Fajr].time.getTime() - 60_000));
+    expect(getZonedDateParts(prev.time, zone)).toEqual({ year: 2027, month: 1, day: 11 });
   });
 
   it("is Turkish for Diyanet's districts, as Istanbul is", () => {

@@ -98,7 +98,7 @@ function useDayTimes(days: Array<NextDay>): Map<string, PrayerDayTimes> | null {
     let cancelled = false;
     const prayerTimes = createPrayerTimes(location, asrMethod, method);
     Promise.all(
-      days.map((d) => prayerTimes.getDay(middayOn(d.year, d.month, d.day)))
+      days.map((d) => prayerTimes.getDay(middayOn(d.year, d.month, d.day, timetableZoneFor(location))))
     ).then((all) => {
       if (cancelled) return;
       setLoaded({

@@ -90,7 +90,9 @@ export function zonesAgree(a: string, b: string, at: Date): boolean {
  * An instant safely inside the calendar day `days` away from this one, as seen
  * in `timeZone`. Anchored at midday so no daylight saving shift can push it
  * over a boundary - adding 24h to an instant can land on the wrong day, or the
- * same one, when the clocks change.
+ * same one, when the clocks change. The zone's own midday, not UTC's: in New
+ * Zealand, Fiji or Kamchatka (UTC+12 and beyond) UTC's midday is already the
+ * next day (MEL-429).
  */
 export function shiftZonedDay(
   instant: Date,
@@ -98,7 +100,7 @@ export function shiftZonedDay(
   days: number
 ): Date {
   const { year, month, day } = getZonedDateParts(instant, timeZone);
-  return new Date(Date.UTC(year, month - 1, day + days, 12));
+  return zonedTime(year, month, day + days, 12 * 60, timeZone);
 }
 
 /**
@@ -119,9 +121,12 @@ export function zonedTime(
   return new Date(instant);
 }
 
-/** An instant inside the given calendar day, for zones near UTC. */
-export function middayOn(year: number, month: number, day: number): Date {
-  return new Date(Date.UTC(year, month, day, 12));
+/**
+ * Midday of the given calendar day (month 0 to 11) in `timeZone`: an instant
+ * inside that day there. UTC's midday is not, at UTC+12 and beyond.
+ */
+export function middayOn(year: number, month: number, day: number, timeZone: string): Date {
+  return zonedTime(year, month + 1, day, 12 * 60, timeZone);
 }
 
 const timeFormatterCache = new Map<string, Intl.DateTimeFormat>();

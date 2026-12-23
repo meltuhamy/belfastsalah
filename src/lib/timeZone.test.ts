@@ -8,6 +8,7 @@ import {
   formatDateInZone,
   describeTimeZone,
   zonedTime,
+  middayOn,
 } from "./timeZone";
 
 describe("getZonedDateParts", () => {
@@ -96,6 +97,18 @@ describe("shiftZonedDay", () => {
       .toEqual({ year: 2026, month: 8, day: 6 });
     expect(getZonedDateParts(shiftZonedDay(instant, UK_TIME_ZONE, -1), UK_TIME_ZONE))
       .toEqual({ year: 2026, month: 8, day: 4 });
+  });
+
+  it("Should step one day, not two, at UTC+12 and beyond", () => {
+    // 21:00 on 10 January in Auckland (UTC+13), Fiji (UTC+12) and Kiritimati (UTC+14).
+    for (const [zone, instant] of [
+      ["Pacific/Auckland", "2027-01-10T08:00:00Z"],
+      ["Pacific/Fiji", "2027-01-10T09:00:00Z"],
+      ["Pacific/Kiritimati", "2027-01-10T07:00:00Z"],
+    ] as const) {
+      expect(getZonedDateParts(shiftZonedDay(new Date(instant), zone, 1), zone)).toEqual({ year: 2027, month: 1, day: 11 });
+      expect(getZonedDateParts(shiftZonedDay(new Date(instant), zone, -1), zone)).toEqual({ year: 2027, month: 1, day: 9 });
+    }
   });
 
   it("Should step exactly one day across the spring clock change", () => {
@@ -199,5 +212,15 @@ describe("zonedTime", () => {
     expect(zonedTime(2026, 3, 29, 12 * 60, "Europe/London").toISOString()).toBe(
       "2026-03-29T11:00:00.000Z"
     );
+  });
+});
+
+describe("middayOn", () => {
+  it("Should be inside the day in the zone asked for, however far east", () => {
+    for (const zone of [UK_TIME_ZONE, "Pacific/Auckland", "Pacific/Kiritimati", "Pacific/Pago_Pago"]) {
+      // Month 0 is January.
+      expect(getZonedDateParts(middayOn(2027, 0, 10, zone), zone)).toEqual({ year: 2027, month: 1, day: 10 });
+      expect(formatTimeInZone(middayOn(2027, 0, 10, zone), zone)).toBe("12:00");
+    }
   });
 });

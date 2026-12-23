@@ -120,7 +120,7 @@ export class PrayerTimes {
     for (let i = 0; i < numDays; i++) {
       // Midday keeps each lookup inside its own calendar day in the
       // timetable's zone, whatever the device is set to.
-      promises.push(this.getDay(middayOn(year, month, i + 1)));
+      promises.push(this.getDay(middayOn(year, month, i + 1, this.config.timeZone)));
     }
     return await Promise.all(promises);
   }
