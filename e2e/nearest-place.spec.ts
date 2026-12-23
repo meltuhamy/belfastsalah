@@ -233,6 +233,38 @@ test.describe("in Baghdad", () => {
   });
 });
 
+// Lebanon has no list of places either: its times are calculated at the phone's own point with the method that fits
+// the Beirut table Dar al-Fatwa's Quran radio shows (19.5°/17.5°, Shafi'i Asr, the sun 15 hours early, Maghrib +5),
+// on 1 March 2026 (that table: 04:36 06:06 11:50 15:05 17:39 18:55).
+test.describe("in Beirut", () => {
+  test.use({
+    geolocation: { latitude: 33.89, longitude: 35.48 },
+    permissions: ["geolocation"],
+    timezoneId: "Asia/Beirut",
+  });
+
+  test("calculates the times at the phone's point, as Calculated", async ({ page }) => {
+    await completeSetup(page);
+    await openSettings(page);
+    await useCurrentLocation(page);
+    await expect(page.getByTestId("place-row-current")).toContainText(
+      "Current location · LebanonDar al-Fatwa (Lebanon)Calculated"
+    );
+    await backToSettings(page);
+    await expect(homeName(page)).toHaveText("Current location · Lebanon");
+
+    await goHome(page);
+    await expect
+      .poll(() => todayTimes(page))
+      .toEqual({ Fajr: "04:36", Shuruq: "06:08", Duhr: "11:50", Asr: "15:05", Maghrib: "17:38", Isha: "18:53" });
+    await expect
+      .poll(() =>
+        page.evaluate(() => JSON.parse(localStorage.getItem("CapacitorStorage.settings") ?? "{}").location)
+      )
+      .toBe("lebanon:33.89,35.48");
+  });
+});
+
 // Yemen's six cities each have a method fitted to the Ministry of Endowments' 2026 table; the table is not shipped,
 // so they are Calculated. Its table for Aden on 1 March 2026 is within a minute of these.
 test.describe("in Aden", () => {

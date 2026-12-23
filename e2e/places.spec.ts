@@ -541,6 +541,41 @@ test.describe("following the phone to Prishtina", () => {
   });
 });
 
+test.describe("following the phone to Sofia", () => {
+  test.use({
+    geolocation: { latitude: 42.6975, longitude: 23.3242 },
+    permissions: ["geolocation"],
+    timezoneId: "Europe/Sofia",
+  });
+
+  test("takes the Chief Mufti's Office of Bulgaria's times", async ({ page }) => {
+    await completeSetup(page, { settings: { timeZoneNoticeSeen: "true" } });
+    await storeSettings(page, {
+      home: "current",
+      currentPlace: "london",
+      location: "london",
+    });
+
+    await expect(page.getByText("Now using Sofia's times")).toBeVisible();
+    // grandmufti.bg, Sofia, 1 March 2026.
+    await expect
+      .poll(() => todayTimes(page))
+      .toEqual({
+        Fajr: "05:29",
+        Shuruq: "06:57",
+        Duhr: "12:44",
+        Asr: "15:48",
+        Maghrib: "18:22",
+        Isha: "19:43",
+      });
+    await openSettings(page);
+    await openPlaces(page);
+    await openPlaceSettings(page, "current");
+    await expect(page.getByTestId("method-official")).toContainText("Bulgaria");
+    await expect(page.getByTestId("method-official")).toContainText("Official");
+  });
+});
+
 test.describe("following the phone to Sarajevo", () => {
   test.use({
     geolocation: { latitude: 43.8563, longitude: 18.4131 },

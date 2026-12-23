@@ -1490,7 +1490,7 @@ Gulf states, Jordan and Palestine, Kazakhstan, the Maldives, Brunei, and
 Albania. It also has 31 Kosovo towns (`kosovo:<GeoNames id>`) sharing the Islamic Community of
 Kosovo's one yearly Takvim (a few towns a minute or two apart), 118 Bosnia and Herzegovina towns
 (`bosnia:<GeoNames id>`) on the Islamic Community of Bosnia and Herzegovina's yearly vaktija (Sarajevo's table
-plus whole minutes that change by month; 11 of the towns are in the Sandzak, in Serbia and Montenegro), 292 Malaysian towns (`malaysia:<GeoNames
+plus whole minutes that change by month; 11 of the towns are in the Sandzak, in Serbia and Montenegro), 48 Bulgarian towns (`bulgaria:<GeoNames id>`) on the Chief Mufti's Office of Bulgaria's monthly times (Sofia's table moved by whole minutes all year), 292 Malaysian towns (`malaysia:<GeoNames
 id>`), each in its JAKIM zone, every town of a zone sharing the zone's
 published table (e-solat.gov.my), 10 Singapore towns
 (`singapore:<GeoNames id>`) sharing MUIS's one table (data.gov.sg), 9 Bahrain towns
@@ -1516,6 +1516,10 @@ Sudan likewise has no list of places: a phone on Sudan's clock (`Africa/Khartoum
 Iraq likewise has no list of places: a phone on Iraq's clock (`Asia/Baghdad`) gets
 `iraq:<latitude>,<longitude>`, named "Iraq", calculated with the Sunni Endowment Diwan's method
 (Fajr 18°, Isha 17°, Shafi'i Asr, nearest minute, Sunrise −1, Dhuhr +5, Asr +3, Maghrib +3), also "Calculated".
+Lebanon likewise has no list of places: a phone on Lebanon's clock (`Asia/Beirut`) gets
+`lebanon:<latitude>,<longitude>`, named "Lebanon", calculated with the method that fits the Beirut table Dar
+al-Fatwa's Quran radio shows (Fajr 19.5°, Isha 17.5°, Shafi'i Asr, the sun 15 hours early, Maghrib +5), also
+"Calculated".
 Niger likewise has no list of places: a phone on Niger's clock (`Africa/Niamey`) gets
 `niger:<latitude>,<longitude>`, named "Niger", calculated with the method of the Bureau of Islamic
 Translations' (BUTIN) Niamey calendar (Fajr 18°, Isha 75 minutes after sunset, Shafi'i Asr, nearest minute),
