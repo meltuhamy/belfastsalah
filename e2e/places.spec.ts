@@ -615,6 +615,43 @@ test.describe("following the phone to Sarajevo", () => {
   });
 });
 
+test.describe("following the phone to Colombo", () => {
+  test.use({
+    geolocation: { latitude: 6.9355, longitude: 79.8487 },
+    permissions: ["geolocation"],
+    timezoneId: "Asia/Colombo",
+  });
+
+  test("takes the All Ceylon Jamiyyathul Ulama's times", async ({ page }) => {
+    await completeSetup(page, { settings: { timeZoneNoticeSeen: "true" } });
+    await storeSettings(page, {
+      home: "current",
+      currentPlace: "london",
+      location: "london",
+    });
+
+    await expect(page.getByText("Now using Colombo's times")).toBeVisible();
+    // ACJU's zone 01 (Colombo, Gampaha, Kalutara) table, 1 March 2026, Shafi'i Asr.
+    await expect
+      .poll(() => todayTimes(page))
+      .toEqual({
+        Fajr: "05:07",
+        Shuruq: "06:24",
+        Duhr: "12:24",
+        Asr: "15:43",
+        Maghrib: "18:24",
+        Isha: "19:33",
+      });
+    await openSettings(page);
+    await openPlaces(page);
+    await openPlaceSettings(page, "current");
+    await expect(page.getByTestId("method-official")).toContainText(
+      "All Ceylon Jamiyyathul Ulama"
+    );
+    await expect(page.getByTestId("method-official")).toContainText("Official");
+  });
+});
+
 test.describe("following the phone to Dhaka", () => {
   test.use({
     geolocation: { latitude: 23.7104, longitude: 90.4074 },

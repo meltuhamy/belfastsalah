@@ -27,6 +27,8 @@ describe("nearestPlaceTo", () => {
     ["Potters Bar, just outside it", 51.698, -0.183, "uk:2639970"],
     ["St Albans, outside it", 51.75, -0.34, "uk:2638867"],
     ["Kuala Lumpur", 3.14, 101.69, "malaysia:1735161"],
+    ["Colombo", 6.93, 79.85, "srilanka:1248991"],
+    ["Padiyatalawa, in Badulla's ACJU zone", 7.4, 81.24, "srilanka:1232408"],
     ["Singapore", 1.29, 103.85, "singapore:1880252"],
     ["Manama", 26.2235, 50.586, "bahrain:290340"],
     ["Dhaka", 23.7104, 90.4074, "bangladesh:1185241"],

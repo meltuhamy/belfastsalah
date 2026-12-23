@@ -1492,7 +1492,7 @@ Kosovo's one yearly Takvim (a few towns a minute or two apart), 118 Bosnia and H
 (`bosnia:<GeoNames id>`) on the Islamic Community of Bosnia and Herzegovina's yearly vaktija (Sarajevo's table
 plus whole minutes that change by month; 11 of the towns are in the Sandzak, in Serbia and Montenegro), 48 Bulgarian towns (`bulgaria:<GeoNames id>`) on the Chief Mufti's Office of Bulgaria's monthly times (Sofia's table moved by whole minutes all year), 292 Malaysian towns (`malaysia:<GeoNames
 id>`), each in its JAKIM zone, every town of a zone sharing the zone's
-published table (e-solat.gov.my), 10 Singapore towns
+published table (e-solat.gov.my), 55 Sri Lankan towns (`srilanka:<GeoNames id>`), each in its ACJU zone, every town of a zone sharing the zone's published table (acju.lk/prayer-times), 10 Singapore towns
 (`singapore:<GeoNames id>`) sharing MUIS's one table (data.gov.sg), 9 Bahrain towns
 (`bahrain:<GeoNames id>`) sharing the Bahrain ministry's one table (from the MyGov app), 147
 Bangladeshi towns (`bangladesh:<GeoNames id>`) in the Islamic Foundation Bangladesh's 64 districts
