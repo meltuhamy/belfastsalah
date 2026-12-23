@@ -1050,6 +1050,37 @@ test.describe("in Gaza", () => {
   });
 });
 
+// United States: no shared national timetable; ISNA's 15°/15° at the phone's point, Dhuhr +1 minute, Shafi'i Asr.
+test.describe("in Washington", () => {
+  test.use({
+    geolocation: { latitude: 38.9072, longitude: -77.0369 },
+    permissions: ["geolocation"],
+    timezoneId: "America/New_York",
+  });
+
+  test("calculates the times at the phone's point, as Calculated", async ({ page }) => {
+    await pinDate(page, "2026-12-22T17:00:00Z");
+    await completeSetup(page);
+    await openSettings(page);
+    await useCurrentLocation(page);
+    await expect(page.getByTestId("place-row-current")).toContainText(
+      "Current location · United StatesIslamic Society of North America (ISNA)Calculated"
+    );
+    await backToSettings(page);
+    await expect(homeName(page)).toHaveText("Current location · United States");
+
+    await goHome(page);
+    await expect
+      .poll(() => todayTimes(page))
+      .toEqual({ Fajr: "06:04", Shuruq: "07:24", Duhr: "12:08", Asr: "14:32", Maghrib: "16:50", Isha: "18:10" });
+    await expect
+      .poll(() =>
+        page.evaluate(() => JSON.parse(localStorage.getItem("CapacitorStorage.settings") ?? "{}").location)
+      )
+      .toBe("unitedstates:38.91,-77.04");
+  });
+});
+
 // Israel's clock: calculated as Palestine (the Islamic Council for Fatwa's Jerusalem times are Jordan's method).
 test.describe("in Nazareth", () => {
   test.use({

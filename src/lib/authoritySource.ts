@@ -22,10 +22,10 @@ export function authoritySourceNote(location: string | null): string | null {
  * Places whose times are always a calculation method's, with no published table shipped: the UK's cities,
  * Pakistan's towns beyond Jamia Banuri's places, mainland India's towns, Nigeria, Ethiopia, Sudan, Iraq,
  * Niger, Afghanistan, China, Syria, Tanzania, Mali, Senegal, Russia, Tatarstan, Dagestan, Somalia, Burkina Faso,
- * Côte d'Ivoire, Guinea, Libya, Azerbaijan, Tajikistan, Kyrgyzstan, Chad, the Philippines, Sierra Leone, Mauritania, the Gambia, Turkmenistan, France (Lyon's shared timetable included) and Yemen (whose six cities each have a method fitted to the ministry's table, not the table itself).
+ * Côte d'Ivoire, Guinea, Libya, Azerbaijan, Tajikistan, Kyrgyzstan, Chad, the Philippines, Sierra Leone, Mauritania, the Gambia, Turkmenistan, the United States, France (Lyon's shared timetable included) and Yemen (whose six cities each have a method fitted to the ministry's table, not the table itself).
  */
 export function isMethodOnly(authority: string): boolean {
-  return authority === "uk" || authority === "pakistan" || authority === "india" || authority === "nigeria" || authority === "ethiopia" || authority === "sudan" || authority === "iraq" || authority === "yemen" || authority === "niger" || authority === "afghanistan" || authority === "china" || authority === "syria" || authority === "tanzania" || authority === "mali" || authority === "senegal" || authority === "russia" || authority === "tatarstan" || authority === "dagestan" || authority === "somalia" || authority === "burkinafaso" || authority === "cotedivoire" || authority === "guinea" || authority === "libya" || authority === "azerbaijan" || authority === "tajikistan" || authority === "kyrgyzstan" || authority === "chad" || authority === "philippines" || authority === "sierraleone" || authority === "mauritania" || authority === "gambia" || authority === "turkmenistan" || authority === "france" || authority === "lyon" || authority === "palestine";
+  return authority === "uk" || authority === "pakistan" || authority === "india" || authority === "nigeria" || authority === "ethiopia" || authority === "sudan" || authority === "iraq" || authority === "yemen" || authority === "niger" || authority === "afghanistan" || authority === "china" || authority === "syria" || authority === "tanzania" || authority === "mali" || authority === "senegal" || authority === "russia" || authority === "tatarstan" || authority === "dagestan" || authority === "somalia" || authority === "burkinafaso" || authority === "cotedivoire" || authority === "guinea" || authority === "libya" || authority === "azerbaijan" || authority === "tajikistan" || authority === "kyrgyzstan" || authority === "chad" || authority === "philippines" || authority === "sierraleone" || authority === "mauritania" || authority === "gambia" || authority === "turkmenistan" || authority === "france" || authority === "lyon" || authority === "unitedstates" || authority === "palestine";
 }
 
 /**
@@ -37,12 +37,13 @@ export function isCalculatedPlace(place: { authority: string; key: string }): bo
 }
 
 /** The method a calculated place's times are, so the method screen does not list it twice. */
-const SAME_AS_METHOD: Record<string, "moonsighting" | "karachi" | "mwl" | "tehran"> = {
+const SAME_AS_METHOD: Record<string, "moonsighting" | "karachi" | "mwl" | "isna" | "tehran"> = {
   uk: "moonsighting",
   pakistan: "karachi",
   india: "karachi",
   nigeria: "mwl",
   ethiopia: "mwl",
+  unitedstates: "isna",
   tehran: "tehran",
 };
 

@@ -9,7 +9,7 @@ import { defaultHijriCalendar } from "./hijri";
 import { announcementPolicy } from "./announcements";
 import { skyPlaceFor } from "./realSky";
 import { printedAsr } from "./PrayerTimes";
-import { authoritySourceNote } from "./authoritySource";
+import { authoritySourceNote, sameAsMethod } from "./authoritySource";
 import { officialBadge } from "./placeLabels";
 
 const utc = (d: Date) => d.toISOString().slice(11, 16);
@@ -24,6 +24,16 @@ describe("the nearest place", () => {
   it("is London's own timetable in London", () => {
     const result = nearestPlaceTo(51.5073, -0.12755);
     expect(result.kind === "found" && result.place.id).toBe("london");
+  });
+
+  it("is a US point, calculated with ISNA's method", () => {
+    const result = nearestPlaceTo(38.9072, -77.0369, "America/New_York");
+    expect(result.kind === "found" && result.place.id).toBe("unitedstates:38.91,-77.04");
+    expect(authoritySourceNote("unitedstates:38.91,-77.04")).toBe(
+      "Times calculated at your location in United States with the Islamic Society of North America (ISNA) method."
+    );
+    expect(officialBadge("unitedstates:38.91,-77.04")).toBe("Calculated");
+    expect(sameAsMethod({ authority: "unitedstates", key: "38.91,-77.04" })).toBe("isna");
   });
 
   it("is a UK city's own place, calculated, and still London's timetable near London", () => {
