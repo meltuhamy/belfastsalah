@@ -1143,6 +1143,37 @@ test.describe("in Nicosia", () => {
   });
 });
 
+// Belgium: the Executive of the Muslims of Belgium's 2026 booklet, one table for Brussels, Antwerp and Charleroi.
+test.describe("in Brussels", () => {
+  test.use({
+    geolocation: { latitude: 50.8467, longitude: 4.3525 },
+    permissions: ["geolocation"],
+    timezoneId: "Europe/Brussels",
+  });
+
+  test("shows the EMB's published times, as Official", async ({ page }) => {
+    await pinDate(page, "2026-12-23T10:00:00Z");
+    await completeSetup(page);
+    await openSettings(page);
+    await useCurrentLocation(page);
+    await expect(page.getByTestId("place-row-current")).toContainText(
+      "Current location · BrusselsExecutive of the Muslims of Belgium (EMB)Official"
+    );
+    await backToSettings(page);
+    await expect(homeName(page)).toHaveText("Current location · Brussels");
+
+    await goHome(page);
+    await expect
+      .poll(() => todayTimes(page))
+      .toEqual({ Fajr: "06:41", Shuruq: "08:41", Duhr: "12:42", Asr: "14:25", Maghrib: "16:42", Isha: "18:42" });
+    await expect
+      .poll(() =>
+        page.evaluate(() => JSON.parse(localStorage.getItem("CapacitorStorage.settings") ?? "{}").location)
+      )
+      .toBe("belgium:2800866");
+  });
+});
+
 // Palestine: no published timetable; the Jordanian ministry's method at the phone's point, Gaza's horizon at sea level.
 test.describe("in Gaza", () => {
   test.use({
